@@ -100,7 +100,7 @@ function doPost0_(e){
       const ment = !!mentioned[u.name];
       if(isDm){ if(dmKeys.indexOf(u.team + '_' + u.name) < 0) return; }
       else if(isGroup){ if(!gMembers[u.team + '_' + u.name]) return; }
-      else if(!ment && sc && !(u.team===sc[0] && (!sc[1] || u.office===sc[1])) && !(admins[id]===true && mute[id] && mute[id][room]===false)) return;   // 235: 관리자가 다른 팀 방 알림을 직접 켰으면 보냄
+      else if(!ment && sc && !(u.team===sc[0] && (!sc[1] || u.office===sc[1])) && !((admins[id]===true || u.team===sc[0]) && mute[id] && mute[id][room]===false)) return;   // 311: 같은 팀 다른 사무소방은 직접 켠 사람만   // 235: 관리자가 다른 팀 방 알림을 직접 켰으면 보냄
       const pk = u.team + '_' + u.name; st.people[pk] = true;
       const hasTok = Object.keys(tokens[id] || {}).some(function(k){ return tokens[id][k] && tokens[id][k].token; });
       if(!hasTok){ st.noPush[pk] = u.name; return; }
@@ -132,7 +132,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v71';
+const NOTIFY_VER = 'v72';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -328,11 +328,7 @@ function canReadFixedRoom_(uid, me, room){
   if(['all','notice','ts','cs','sk_cso','sk_night','sk_talk'].indexOf(room) >= 0) return true;   // 224: Slack 채널 방도 승인된 누구나
   if(db_('talk/admins/'+uid) === true) return true;
   const sc = ROOM_SCOPE[room];
-  if(!sc || !me || me.team !== sc[0]) return false;
-  if(!sc[1]) return true;
-  const r = db_('talk/roster/'+me.team+'/'+me.name);
-  const office = (r && typeof r === 'object') ? r.o : r;   // 명단: 사무소 문자열 또는 {o:사무소, lead:true}
-  return office === sc[1];
+  return !!(sc && me && me.team === sc[0]);   // 311: 사무소방은 같은 팀 모두(CENTRAL = 대전·광주, SOUTH = 부산·대구)
 }
 function summary_(req){
   const uid = verifyUser_(String(req.idToken||''));
@@ -1357,7 +1353,7 @@ function roomPushOk_(u, id, room, mute, admins){
   const sc = ROOM_SCOPE[room];
   if(!sc) return true;                                   // Slack 채널 방·공지 등 = 기본 켬
   if(u.team === sc[0] && (!sc[1] || u.office === sc[1])) return true;
-  return m === false && admins[id] === true;            // 다른 팀 방 = 관리자가 직접 켠 것만
+  return m === false && (admins[id] === true || u.team === sc[0]);   // 다른 팀 방 = 관리자가 직접 켠 것만, 같은 팀 다른 사무소방(311) = 직접 켠 사람
 }
 /* 277: 미확인 요청 알림(사용자 요청 「안 맡은 요청 경고」) — 새 요청인데 ✅ 확인·담당이 없고 요청(재요청이면 재요청) 뒤 30분이 지나면
  * 그 요청 팀(화면 slkTeams 와 같은 판정)의 팀장(명단 lead)에게 한 번 알림, 팀을 모르면 관리자에게.
