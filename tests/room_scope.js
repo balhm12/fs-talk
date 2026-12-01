@@ -39,14 +39,14 @@ ok(!can('u1', FSS, 'west'), '지원팀도 west 방 불가(규칙과 동일)');
 ok(can('adm', ADM, 'west') && can('adm', ADM, 'fss') && can('adm', ADM, 'daejeon'), '관리자는 모든 고정 방');
 ok(can('u2', DJ, 'daejeon'), 'FS CENTRAL 대전 소속은 daejeon 방');
 ok(can('u3', DJL, 'daejeon'), '팀장(명단이 객체 {o}) 도 사무소 방');
-ok(!can('u2', DJ, 'gwangju'), '대전 소속은 gwangju 방 불가');
-ok(can('u4', GJ, 'gwangju') && !can('u4', GJ, 'daejeon'), '광주 소속은 gwangju 방만');
+ok(can('u2', DJ, 'gwangju'), '311: 대전 소속도 gwangju 방(같은 팀 사무소방은 모두)');
+ok(can('u4', GJ, 'gwangju') && can('u4', GJ, 'daejeon'), '311: 광주 소속도 daejeon 방');
 ok(can('u2', DJ, 'central') && can('u4', GJ, 'central'), 'FS CENTRAL 은 central 방');
-ok(!can('u5', BS, 'daejeon') && can('u5', BS, 'busan') && can('u5', BS, 'south'), 'FS SOUTH 부산은 busan·south 방');
+ok(!can('u5', BS, 'daejeon') && !can('u5', BS, 'gwangju') && can('u5', BS, 'busan') && can('u5', BS, 'daegu') && can('u5', BS, 'south'), '311: FS SOUTH 는 busan·daegu·south 방, 다른 팀 사무소방은 불가');
 ok(can('u6', FSS, 'fss') && !can('u6', WEST, 'fss'), 'fss 방은 FSS Team 만');
 ok(!can('u7', WEST, 'nosuchroom'), '없는 방 불가');
 ok(!can('u8', null, 'west'), '사용자 정보가 없으면 불가');
-ok(!can('u9', { team: 'FS CENTRAL', name: '가명없음' }, 'daejeon'), '명단에 없으면 사무소 방 불가');
+ok(!can('u9', { team: 'FS WEST', name: '가명없음' }, 'daejeon'), '다른 팀은 사무소 방 불가');
 
 /* ---- 2) summary_ 가 고정 방에도 검사를 부른다 ---- */
 const sum = /function summary_\(req\)\{[\s\S]*?\n\}\n/.exec(gs);
