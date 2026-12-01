@@ -65,7 +65,7 @@ function doPost0_(e){
     const room = String(req.room||''), msgId = String(req.msgId||'');
     const isDm = /^dm_[^\/.#$\[\]]+__[^\/.#$\[\]]+$/.test(room);
     const isGroup = /^g_[-\w]{10,40}$/.test(room);
-    if((!ROOM_NAME[room] && !isDm && !isGroup) || !/^[-\w]{10,40}$/.test(msgId)) return out_({ok:false,err:'bad request',ver:NOTIFY_VER});
+    if((!roomKnown_(room) && !isDm && !isGroup) || !/^[-\w]{10,40}$/.test(msgId)) return out_({ok:false,err:'bad request',ver:NOTIFY_VER});
     const uid = verifyUser_(String(req.idToken||''));
     if(!uid) return out_({ok:false,err:'auth',ver:NOTIFY_VER});
     const msg = db_('talk/msgs/'+encodeURIComponent(room)+'/'+msgId);
@@ -90,7 +90,7 @@ function doPost0_(e){
     const mentioned = (isDm || isGroup) ? {} : mentions_(String(msg.text||''), users);
     const sc = ROOM_SCOPE[room], targets = [];
     const groupName = grp ? (grp.name || '그룹 대화') : '';
-    const roomLabel = isDm ? '1:1' : isGroup ? groupName : ROOM_NAME[room];
+    const roomLabel = isDm ? '1:1' : isGroup ? groupName : roomName_(room);
     // 왜 0대인지 알 수 있게 셈: 내 다른 기기 / 이 방 대상인 다른 사람 / 그중 알림 켠 기기 / 꺼 둔 기기
     const st = {myOther:0, people:{}, pushPeople:{}, noPush:{}, muted:0};
     Object.keys(users).forEach(function(id){
@@ -100,7 +100,7 @@ function doPost0_(e){
       const ment = !!mentioned[u.name];
       if(isDm){ if(dmKeys.indexOf(u.team + '_' + u.name) < 0) return; }
       else if(isGroup){ if(!gMembers[u.team + '_' + u.name]) return; }
-      else if(!ment && sc && !(u.team===sc[0] && (!sc[1] || u.office===sc[1])) && !((admins[id]===true || u.team===sc[0]) && mute[id] && mute[id][room]===false)) return;   // 311: 같은 팀 다른 사무소방은 직접 켠 사람만   // 235: 관리자가 다른 팀 방 알림을 직접 켰으면 보냄
+      else if(!ment && !roomPushAud_(room, u, id, mute, admins)) return;   // 312: 방 공개 범위(roomcfg) 반영 — 기본 켬 = 원래 그 팀·사무소(새 방은 고른 팀), 그 밖은 직접 켠 사람만   // 311: 같은 팀 다른 사무소방은 직접 켠 사람만   // 235: 관리자가 다른 팀 방 알림을 직접 켰으면 보냄
       const pk = u.team + '_' + u.name; st.people[pk] = true;
       const hasTok = Object.keys(tokens[id] || {}).some(function(k){ return tokens[id][k] && tokens[id][k].token; });
       if(!hasTok){ st.noPush[pk] = u.name; return; }
@@ -115,7 +115,7 @@ function doPost0_(e){
       noPush:Object.keys(st.noPush).filter(function(k){ return !st.pushPeople[k]; }).map(function(k){ return st.noPush[k]; }).slice(0,30)};
     if(!targets.length) return out_({ok:true,sent:0,targets:0,stats:stats,ver:NOTIFY_VER});
     const isNotice = room === 'notice';
-    const title = isDm ? '💬 ' + (msg.name||'') + ' (1:1)' : isGroup ? '👥 ' + groupName + ' · ' + (msg.name||'') : isNotice ? '📢 [공지] ' + (msg.name||'') : ROOM_NAME[room] + ' · ' + (msg.name||'');
+    const title = isDm ? '💬 ' + (msg.name||'') + ' (1:1)' : isGroup ? '👥 ' + groupName + ' · ' + (msg.name||'') : isNotice ? '📢 [공지] ' + (msg.name||'') : roomName_(room) + ' · ' + (msg.name||'');
     if(isNotice) targets.forEach(function(t){ t.title = null; });   // 공지는 멘션이 있어도 공지 제목으로
     let body = String(msg.text||'').replace(/\s+/g,' ');
     if(msg.file) body = (/^image\//.test(msg.file.mime||'') ? '📷 사진' : '📎 ' + (msg.file.name||'파일')) + (body ? ' ' + body : '');
@@ -132,7 +132,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v72';
+const NOTIFY_VER = 'v73';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -299,7 +299,7 @@ function deleteFile_(req){
   const uid = verifyUser_(String(req.idToken||''));
   if(!uid) return {ok:false,err:'auth',ver:NOTIFY_VER};
   const room = String(req.room||''), msgId = String(req.msgId||'');
-  if(!/^[-\w]{10,40}$/.test(msgId) || !(ROOM_NAME[room] || /^dm_[^\/.#$\[\]]+__[^\/.#$\[\]]+$/.test(room) || /^g_[-\w]{10,40}$/.test(room))) return {ok:false,err:'bad request',ver:NOTIFY_VER};
+  if(!/^[-\w]{10,40}$/.test(msgId) || !(roomKnown_(room) || /^dm_[^\/.#$\[\]]+__[^\/.#$\[\]]+$/.test(room) || /^g_[-\w]{10,40}$/.test(room))) return {ok:false,err:'bad request',ver:NOTIFY_VER};
   const msg = db_('talk/msgs/'+encodeURIComponent(room)+'/'+msgId);
   if(!msg || !msg.file || !msg.file.id) return {ok:false,err:'첨부가 없는 메시지',ver:NOTIFY_VER};
   const me = db_('talk/users/'+uid) || {}, author = msg.uid === uid ? me : (db_('talk/users/'+msg.uid) || {});
@@ -327,6 +327,8 @@ const FIXED_ROOMS = ['notice','ts','cs','west','east','central','daejeon','gwang
 function canReadFixedRoom_(uid, me, room){
   if(['all','notice','ts','cs','sk_cso','sk_night','sk_talk'].indexOf(room) >= 0) return true;   // 224: Slack 채널 방도 승인된 누구나
   if(db_('talk/admins/'+uid) === true) return true;
+  const cf = roomCfg_()[room];   // 312: 관리자가 정한 공개 범위가 있으면 그것만(규칙 talk/msgs/$room 과 같은 조건)
+  if(cf && cf.t) return !!(me && cf.x !== true && cf.t[me.team] === true);
   const sc = ROOM_SCOPE[room];
   return !!(sc && me && me.team === sc[0]);   // 311: 사무소방은 같은 팀 모두(CENTRAL = 대전·광주, SOUTH = 부산·대구)
 }
@@ -340,10 +342,10 @@ function summary_(req){
   const myKey = me.team + '_' + me.name;
   const room = String(req.room||'');
   const isDm = /^dm_[^\/.#$\[\]]+__[^\/.#$\[\]]+$/.test(room), isGroup = /^g_[-\w]{10,40}$/.test(room);
-  if(!(ROOM_NAME[room] || isDm || isGroup)) return {ok:false,err:'bad request',ver:NOTIFY_VER};
+  if(!(roomKnown_(room) || isDm || isGroup)) return {ok:false,err:'bad request',ver:NOTIFY_VER};
   if(isDm && room.slice(3).split('__').indexOf(myKey) < 0) return {ok:false,err:'이 방을 볼 수 없습니다',ver:NOTIFY_VER};
   if(!isDm && !isGroup && !canReadFixedRoom_(uid, me, room)) return {ok:false,err:'이 방을 볼 수 없습니다',ver:NOTIFY_VER};
-  let label = isDm ? '1:1 대화' : ROOM_NAME[room];
+  let label = isDm ? '1:1 대화' : roomName_(room);
   if(isGroup){ const gr = db_('talk/groups/'+room) || {}; if(!(gr.members||{})[myKey]) return {ok:false,err:'이 방을 볼 수 없습니다',ver:NOTIFY_VER}; label = gr.name || '그룹 대화'; }
   // 너무 잦은 요청 막기 (한 사람당 15초)
   const cache = CacheService.getScriptCache();
@@ -1350,10 +1352,30 @@ const SLK_PUSH_MAX = 6000;
 function roomPushOk_(u, id, room, mute, admins){
   const m = (mute[id] || {})[room];
   if(m === true) return false;
-  const sc = ROOM_SCOPE[room];
-  if(!sc) return true;                                   // Slack 채널 방·공지 등 = 기본 켬
-  if(u.team === sc[0] && (!sc[1] || u.office === sc[1])) return true;
-  return m === false && (admins[id] === true || u.team === sc[0]);   // 다른 팀 방 = 관리자가 직접 켠 것만, 같은 팀 다른 사무소방(311) = 직접 켠 사람
+  return roomPushAud_(room, u, id, mute, admins);
+}
+/* 312: 관리자가 포털에서 정하는 대화방 설정 talk/roomcfg/{방} = {n 이름, d 설명, t {팀:true} 볼 수 있는 팀, x 숨김, o 순서, c 만든 시각}.
+ * t 가 있으면 그 팀만(규칙과 같음), 없으면 예전 고정 규칙(ROOM_SCOPE). 새 방 id = r_xxxx. 한 번 실행 동안 한 번만 읽는다 */
+var ROOMCFG_ = null;
+function roomCfg_(){ if(ROOMCFG_ === null){ try{ ROOMCFG_ = db_('talk/roomcfg') || {}; }catch(e){ ROOMCFG_ = {}; } } return ROOMCFG_; }
+function roomKnown_(room){ if(ROOM_NAME[room]) return true; const c = /^r_[a-z0-9]{4,16}$/.test(room) ? roomCfg_()[room] : null; return !!(c && c.t); }
+function roomName_(room){ const c = roomCfg_()[room]; return (c && c.n) || ROOM_NAME[room] || room; }
+/* 알림 대상: 'on' 기본 켬 · 'opt' 방에서 직접 켠 사람만 · 'no' 안 보냄(관리자가 직접 켠 것만). 화면 roomAud 와 같은 기준 */
+function roomAud_(room, u){
+  const c = roomCfg_()[room], sc = ROOM_SCOPE[room];
+  if(c && c.t){
+    if(c.x === true || c.t[u.team] !== true) return 'no';
+    if(sc && (sc[0] !== u.team || (sc[1] && u.office !== sc[1]))) return 'opt';   // 원래 그 팀·사무소가 아니면 직접 켠 사람만(311 과 같은 방식)
+    return 'on';
+  }
+  if(!sc) return /^r_/.test(room) ? 'no' : 'on';         // Slack 채널 방·공지 등 = 기본 켬
+  if(u.team !== sc[0]) return 'no';
+  return (!sc[1] || u.office === sc[1]) ? 'on' : 'opt';
+}
+function roomPushAud_(room, u, id, mute, admins){
+  const a = roomAud_(room, u); if(a === 'on') return true;
+  const m = (mute[id] || {})[room];
+  return m === false && (a === 'opt' || admins[id] === true);
 }
 /* 277: 미확인 요청 알림(사용자 요청 「안 맡은 요청 경고」) — 새 요청인데 ✅ 확인·담당이 없고 요청(재요청이면 재요청) 뒤 30분이 지나면
  * 그 요청 팀(화면 slkTeams 와 같은 판정)의 팀장(명단 lead)에게 한 번 알림, 팀을 모르면 관리자에게.

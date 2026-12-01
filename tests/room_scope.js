@@ -25,7 +25,7 @@ const DB = {
 };
 const sb = { db_: p => (p in DB ? DB[p] : null) };
 vm.createContext(sb);
-vm.runInContext(scope[0].replace('const ROOM_SCOPE', 'var ROOM_SCOPE') + '\n' + fn[0], sb);
+vm.runInContext(scope[0].replace('const ROOM_SCOPE', 'var ROOM_SCOPE') + '\nfunction roomCfg_(){ return {}; }\n' + fn[0], sb);   // 312: 방 설정이 없을 때(설정이 있을 때는 tests/room_cfg.js)
 const can = (uid, me, room) => vm.runInContext('canReadFixedRoom_', sb)(uid, me, room);
 const WEST = { team: 'FS WEST', name: '가명서울' }, EAST = { team: 'FS EAST', name: '가명동부' };
 const DJ = { team: 'FS CENTRAL', name: '가명대전' }, GJ = { team: 'FS CENTRAL', name: '가명광주' }, DJL = { team: 'FS CENTRAL', name: '가명팀장' };
