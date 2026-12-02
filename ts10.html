@@ -127,7 +127,7 @@ details.adv[open] summary{margin-bottom:8px}
 .pg .its{margin-top:6px;display:flex;flex-wrap:wrap;gap:3px 10px}
 .pg .its i{font-style:normal;font-size:11.5px;font-weight:700;white-space:nowrap;display:flex;align-items:center}
 .pg .its u{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-.pg .map{display:flex;gap:8px;justify-content:center;--s:12px}
+.pg .map{display:flex;gap:2px;justify-content:center;--s:10px}.pg .map .g{padding:4px 1px;column-gap:1px}.pg .map .rl{font-size:6.5px;min-width:11px;padding-right:1px;color:#7A8694}.pg .map .rl.rr{padding:0 0 0 1px}.pg .map .rl.mk{color:#3F3F3F}.pg .map .c{font-size:7px}
 .pg .tr{text-align:center;flex:none}
 .pg .tr .n{font-size:13px;font-weight:700}
 .pg .tr .m{display:inline-block;font-size:10px;line-height:16px;height:16px;color:#fff;border-radius:8px;padding:0 9px;margin:3px 0 6px}
@@ -208,7 +208,8 @@ button,select,input{touch-action:manipulation}
   <p class="note" style="margin-top:0">아래 줄에서 검사 항목을 고르고 위치를 탭하세요. 다시 탭하면 지워집니다. 한 항목은 이어진 한 구간으로만 지정할 수 있습니다.</p>
   <div class="quick" id="quick"></div><div id="toast"></div><div class="status" id="status">칸을 탭하면 위치 정보가 표시됩니다.</div>
   <div class="stagewrap"><div class="stage" id="stage"></div></div>
-  <div class="row" style="margin-top:8px"><button class="btn" id="undo" disabled>되돌리기</button><button class="btn" id="rall">전체 초기화</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="undo" disabled>되돌리기</button><button class="btn" id="rall">전체 초기화</button><button class="btn" id="xbtn">장비 설정 파일(XML) 불러오기</button><input type="file" id="xfile" accept=".xml,text/xml,application/xml" style="display:none"></div>
+  <div id="xbox" class="card" style="display:none;margin-top:8px"></div>
 
   <details class="adv"><summary>표시 옵션</summary>
     <div class="row">
@@ -312,7 +313,7 @@ var S={cust:'',brush:'c0',cats:[
  {id:'c3',no:4,name:'ESR',color:'#E69E0B',pri:'',type:'archive'},
  {id:'c4',no:5,name:'응고',color:'#7E49DC',pri:'',type:'archive'},
  {id:'c5',no:6,name:'PB',color:'#26782D',pri:'',type:'sort'},
- {id:'c7',no:7,name:'ERROR',color:'#E7413E',pri:'',type:'sort',fix:1},
+ {id:'c7',no:0,name:'ERROR',color:'#E7413E',pri:'',type:'sort',fix:1},
  {id:'c6',name:'사용 안 함',color:'#9E9E9E',pri:'',type:'archive'}],
  mig2:1,cells:{},modes:{},bc:{},order:{rack:'ltr',cell:'rtl'},buf:[{use:'Not Use',name:'',time:10,tubes:10},{use:'Not Use',name:'',time:10,tubes:10},{use:'Not Use',name:'',time:10,tubes:10}],bfa:'through',rt:{},calc:{s:12,x:1,d:22,n:500,h:8,p:150,v:1000,w:10}};
 var $=function(i){return document.getElementById(i)};
@@ -338,7 +339,8 @@ function rngG(k,id,cap){if(!two(k))return rng0(k,id,1,cap,0);var f=rng0(k,id,1,5
 function lb(ct){return (ct.no&&ct.type!=='buffer'?ct.no+'. ':'')+ct.name}
 function tyName(t){return t==='archive'?'Archive':t==='buffer'?'Buffer':'Sorting'}
 function segsOf(id){var o=[],st=null,pv=null,idx=0,t,p;for(t=1;t<=NR;t++)for(p=1;p<=RC;p++){idx++;if(p>TC('R'+t))continue;var on=S.cells['R'+t+'-'+p]===id;if(on){if(st===null)st={i:idx,t:t,p:p};pv={i:idx,t:t,p:p}}else if(st!==null){o.push({a:st,b:pv});st=null}}if(st!==null)o.push({a:st,b:pv});return o}
-function fixNo(){var used={};S.cats.forEach(function(c){if(c.no)used[c.no]=1});S.cats.forEach(function(c){if(c.name==='사용 안 함'||c.no||c.type==='buffer')return;var n=1;while(used[n])n++;c.no=n;used[n]=1})}
+function nl(ct){return ct.fix?'E':(ct.no||'-')}
+function fixNo(){var used={};S.cats.forEach(function(c){if(c.fix)c.no=0});S.cats.forEach(function(c){if(c.no)used[c.no]=1});S.cats.forEach(function(c){if(c.name==='사용 안 함'||c.no||c.fix||c.type==='buffer')return;var n=1;while(used[n])n++;c.no=n;used[n]=1})}
 function catChips(k){var cap=TC(k),cnt={},p,id,h='';for(p=1;p<=cap;p++){id=S.cells[k+'-'+p];if(cat(id))cnt[id]=(cnt[id]||0)+1}
  S.cats.forEach(function(ct){var n=cnt[ct.id];if(n)h+='<span class="tc"><span class="dot" style="background:'+ct.color+'"></span>'+lb(ct)+(k[0]==='R'&&(mode(k)==='sort'||n<cap)?' <b>'+rngG(k,ct.id,cap)+'</b>':'')+'</span>'});
  return h||'<span class="tc" style="color:#bbb">미배정</span>'}
@@ -356,7 +358,7 @@ function gridHTML(k,cap,numbers,lab){
   for(var r=r1;r>=r2;r--){var gp=(r%5===1&&r>r2)?' gp':'',mk=r%5===0?' mk':'';
    var off=two(k)&&r>10?50:0;if(lab)h+='<span class="rl'+gp+mk+'">'+(r*COLS-off)+'</span>';
    for(var c=1;c<=COLS;c++){var p=(r-1)*COLS+(S.order.cell==='rtl'?COLS+1-c:c),id=k+'-'+p,ct=cat(S.cells[id]);
-    h+='<button class="c'+gp+(ct?'':' e')+'" data-k="'+id+'"'+(ct?' style="background:'+ct.color+'"':'')+'>'+(numbers==='no'?(ct&&ct.no?ct.no:''):(numbers?rp(k,p):''))+'</button>'}
+    h+='<button class="c'+gp+(ct?'':' e')+'" data-k="'+id+'"'+(ct?' style="background:'+ct.color+'"':'')+'>'+(numbers==='no'?(ct?(ct.fix?'E':(ct.no||'')):''):(numbers?rp(k,p):''))+'</button>'}
    if(lab)h+='<span class="rl rr'+gp+mk+'">'+((r-1)*COLS+1-off)+'</span>'}
   return h+'</div>'}
  return tw?'<div class="g2">'+blk(20,11)+blk(10,1)+'</div>':blk(rows,1);
@@ -409,7 +411,7 @@ function stats(){
  var pal='';
  S.cats.forEach(function(ct){
   var n=0;for(var k in S.cells)if(S.cells[k]===ct.id)n++;
-  pal+='<div class="chip'+(S.brush===ct.id?' on':'')+'" data-id="'+ct.id+'"><button class="sw" style="background:'+ct.color+'" data-pick="'+ct.id+'"></button>'+(ct.name==='사용 안 함'?'':ct.type==='buffer'?'<span style="width:46px;flex:none;text-align:center;font-size:11px;font-weight:700;color:#8F5C06">Buffer</span>':'<input type="number" inputmode="numeric" min="1" value="'+(ct.no||'')+'" data-no="'+ct.id+'" title="전산 항목 번호" style="width:46px;flex:none;padding:3px;text-align:center;font-weight:700">')+'<input type="text" value="'+ct.name.replace(/"/g,'&quot;')+'" data-name="'+ct.id+'"><input type="color" value="'+ct.color+'" data-color="'+ct.id+'">'+(ct.name==='사용 안 함'?'':'<select data-type="'+ct.id+'" style="width:auto;padding:3px;font-size:12px;flex:none"><option value="archive"'+(ct.type==='archive'?' selected':'')+'>Archive</option><option value="sort"'+(ct.type==='sort'?' selected':'')+'>Sorting</option>'+(ct.fix?'':'<option value="buffer"'+(ct.type==='buffer'?' selected':'')+'>Buffer</option>')+'</select>')+'<span class="n">'+n+'칸</span><button class="btn sm" data-del="'+ct.id+'">삭제</button><div class="as">'+assignText(ct.id)+'</div></div>';
+  pal+='<div class="chip'+(S.brush===ct.id?' on':'')+'" data-id="'+ct.id+'"><button class="sw" style="background:'+ct.color+'" data-pick="'+ct.id+'"></button>'+(ct.name==='사용 안 함'?'':ct.type==='buffer'?'<span style="width:46px;flex:none;text-align:center;font-size:11px;font-weight:700;color:#8F5C06">Buffer</span>':ct.fix?'<span title="ERROR 영역은 항목 번호가 없습니다" style="width:46px;flex:none;text-align:center;font-size:11px;color:#888">번호 없음</span>':'<input type="number" inputmode="numeric" min="1" value="'+(ct.no||'')+'" data-no="'+ct.id+'" title="전산 항목 번호" style="width:46px;flex:none;padding:3px;text-align:center;font-weight:700">')+'<input type="text" value="'+ct.name.replace(/"/g,'&quot;')+'" data-name="'+ct.id+'"><input type="color" value="'+ct.color+'" data-color="'+ct.id+'">'+(ct.name==='사용 안 함'?'':'<select data-type="'+ct.id+'" style="width:auto;padding:3px;font-size:12px;flex:none"><option value="archive"'+(ct.type==='archive'?' selected':'')+'>Archive</option><option value="sort"'+(ct.type==='sort'?' selected':'')+'>Sorting</option>'+(ct.fix?'':'<option value="buffer"'+(ct.type==='buffer'?' selected':'')+'>Buffer</option>')+'</select>')+'<span class="n">'+n+'칸</span><button class="btn sm" data-del="'+ct.id+'">삭제</button><div class="as">'+assignText(ct.id)+'</div></div>';
  });
 
  $('quick').innerHTML=S.cats.filter(function(ct){return ct.type!=='buffer'}).map(function(ct){return '<button data-q="'+ct.id+'" class="'+(S.brush===ct.id?'on':'')+'"><u style="background:'+ct.color+'"></u>'+esc(lb(ct))+(ct.name==='사용 안 함'?'':' <small>'+(ct.type==='archive'?'Archive':'Sorting')+'</small>')+'</button>'}).join('');
@@ -472,7 +474,7 @@ function renderProposal(c,r){fillAc();
    if(mode(k2)==='archive'){aH.push('<b>'+dk(k2)+'</b> : '+rg);aT.push(dk(k2)+' '+rg)}
    else{sH.push('<b>'+dk(k2)+'</b> : '+rg);sT.push(dk(k2)+' '+rg)}}
   for(var bi=1;bi<=3;bi++)if(baItem(bi)===ct.id){bH.push('<b>Buffer area '+bi+'</b>');bT.push('Buffer area '+bi)}
-  var wq=whereOf(ct),bfq=ct.type==='buffer';if(ct.name==='사용 안 함'&&!wq.cnt)return;t+='<tr><td><b>'+(bfq?(wq.buf.length?'B'+wq.buf.join(',B'):'-'):(ct.no||'-'))+'</b></td><td><span class="dot" style="background:'+ct.color+'"></span>'+esc(ct.name)+'</td><td>'+(ct.name==='사용 안 함'?'-':tyName(ct.type))+'</td><td>'+(bfq?(wq.buf.length?'Buffer area '+wq.buf.join(', '):'미배정'):(wq.tray.join('<br>')||'미배정'))+'</td><td class="r">'+(bfq?'':wq.cnt)+'</td></tr>';
+  var wq=whereOf(ct),bfq=ct.type==='buffer';if(ct.name==='사용 안 함'&&!wq.cnt)return;t+='<tr><td><b>'+(bfq?(wq.buf.length?'B'+wq.buf.join(',B'):'-'):nl(ct))+'</b></td><td><span class="dot" style="background:'+ct.color+'"></span>'+esc(ct.name)+'</td><td>'+(ct.name==='사용 안 함'?'-':tyName(ct.type))+'</td><td>'+(bfq?(wq.buf.length?'Buffer area '+wq.buf.join(', '):'미배정'):(wq.tray.join('<br>')||'미배정'))+'</td><td class="r">'+(bfq?'':wq.cnt)+'</td></tr>';
   txt.push('- '+lb(ct)+' | Archive: '+(aT.join(', ')||'없음')+' | Sorting: '+(sT.join(', ')||'없음')+' | Buffer: '+(bT.join(', ')||'없음'));
  });
  $('ptbl').innerHTML=t;
@@ -489,7 +491,7 @@ function renderProposal(c,r){fillAc();
   for(var i5=1;i5<tl.length;i5++)if(tl[i5]!==tl[i5-1]+1){ck.push(['b','"'+ct.name+'": Archive Tray가 연속되지 않았습니다(Tray '+tl.join(', ')+'). IFU상 Archive 작업영역은 연속된 랙만 1개로 지정할 수 있습니다.']);break}});
  for(var b7=1;b7<=NB;b7+=2){var ids7={};for(var b8=b7;b8<=b7+1;b8++)for(var p8=1;p8<=BC;p8++){var v8=S.cells['B'+b8+'-'+p8];if(cat(v8))ids7[v8]=1}if(Object.keys(ids7).length>1)ck.push(['b','Buffer area '+Math.ceil(b7/2)+': 항목이 2종류 이상입니다(작업영역당 1종류).'])}
  if(+S.calc.v>1000)ck.push(['w','입력한 장비 처리 속도('+S.calc.v+')가 Upgrade 시스템 사양(시간당 1,000검체)을 넘습니다.']);
- (function(){var seen={};S.cats.forEach(function(ct){if(ct.name==='사용 안 함')return;var used=0;for(var k in S.cells)if(k[0]==='R'&&S.cells[k]===ct.id){used=1;break}if(!used)return;if(!ct.no){ck.push(['b','"'+ct.name+'": 전산 항목 번호가 비어 있습니다.']);return}if(seen[ct.no])ck.push(['b','항목 번호 '+ct.no+'이(가) "'+seen[ct.no]+'"와(과) "'+ct.name+'"에 중복되었습니다. 전산과 일치해야 합니다.']);else seen[ct.no]=ct.name;var sg=segsOf(ct.id).length;if(sg>1)ck.push(['b','"'+lb(ct)+'": 위치가 '+sg+'구간으로 나뉘어 있습니다. 항목은 연속된 한 구간만 가능합니다.'])})})();
+ (function(){var seen={};S.cats.forEach(function(ct){if(ct.name==='사용 안 함')return;var used=0;for(var k in S.cells)if(k[0]==='R'&&S.cells[k]===ct.id){used=1;break}if(!used||ct.fix)return;if(!ct.no){ck.push(['b','"'+ct.name+'": 전산 항목 번호가 비어 있습니다.']);return}if(seen[ct.no])ck.push(['b','항목 번호 '+ct.no+'이(가) "'+seen[ct.no]+'"와(과) "'+ct.name+'"에 중복되었습니다. 전산과 일치해야 합니다.']);else seen[ct.no]=ct.name;var sg=segsOf(ct.id).length;if(sg>1)ck.push(['b','"'+lb(ct)+'": 위치가 '+sg+'구간으로 나뉘어 있습니다. 항목은 연속된 한 구간만 가능합니다.'])})})();
  if(r.assigned+r.bAsg===0)ck.push(['i','아직 배치된 항목이 없습니다.']);
  $('pchk').innerHTML=ck.length?ck.map(function(x){return '<div style="margin:3px 0;color:'+(x[0]==='b'?'#C8312E':x[0]==='w'?'#8F5C06':'#666')+'">'+(x[0]==='b'?'[확인 필요] ':x[0]==='w'?'[주의] ':'')+x[1]+'</div>'}).join(''):'<div style="color:#26782D">점검 항목에 이상이 없습니다.</div>';
  txt.push('[구성 점검] '+(ck.length?ck.map(function(x){return x[1]}).join(' / '):'이상 없음'));
@@ -500,7 +502,7 @@ function renderProposal(c,r){fillAc();
  var wt='<tr><th>No</th><th>IsUse</th><th>WorkAreaName</th><th>Type</th><th>Start Pos</th><th>End Pos</th></tr>',wn=0,wtxt=[],rows=[];
  S.cats.forEach(function(ct){if(ct.name==='사용 안 함')return;segsOf(ct.id).forEach(function(g){rows.push({ct:ct,a:g.a,b:g.b})})});
  rows.sort(function(x,y){return (x.ct.no||999)-(y.ct.no||999)||x.a.i-y.a.i});
- rows.forEach(function(g){wn++;var ty=mode('R'+g.a.t)==='archive'?'Archive':'Sorting';wt+='<tr><td><b>'+(g.ct.no||'-')+'</b></td><td>Use</td><td><span class="dot" style="background:'+g.ct.color+'"></span>'+g.ct.name+'</td><td>'+ty+'</td><td>'+pc(g.a.t,g.a.p)+'</td><td>'+pc(g.b.t,g.b.p)+'</td></tr>';wtxt.push((g.ct.no||'-')+'. '+g.ct.name+'('+ty+') '+pc(g.a.t,g.a.p)+' ~ '+pc(g.b.t,g.b.p))});
+ rows.forEach(function(g){wn++;var ty=mode('R'+g.a.t)==='archive'?'Archive':'Sorting';wt+='<tr><td><b>'+nl(g.ct)+'</b></td><td>Use</td><td><span class="dot" style="background:'+g.ct.color+'"></span>'+g.ct.name+'</td><td>'+ty+'</td><td>'+pc(g.a.t,g.a.p)+'</td><td>'+pc(g.b.t,g.b.p)+'</td></tr>';wtxt.push(nl(g.ct)+'. '+g.ct.name+'('+ty+') '+pc(g.a.t,g.a.p)+' ~ '+pc(g.b.t,g.b.p))});
  if(!wn)wt+='<tr><td colspan="6">배치된 항목이 없습니다.</td></tr>';
  $('pwa').innerHTML=wt;
  var bt='<tr><th>No</th><th>IsUse</th><th>BufferWorkAreaName</th><th>Time(분)</th><th>Tubes</th></tr>';
@@ -646,7 +648,7 @@ function whereOf(ct){var o=[],n=0;segsOf(ct.id).forEach(function(g){n+=g.b.i-g.a
  var bl=[];for(var b=1;b<=3;b++)if(baItem(b)===ct.id)bl.push(b);
  return {tray:o,cnt:cnt,buf:bl,pos:pos}}
 function pdfChips(k){var cap=TC(k),cnt={},p,id,h='';for(p=1;p<=cap;p++){id=S.cells[k+'-'+p];if(cat(id))cnt[id]=(cnt[id]||0)+1}
- S.cats.forEach(function(ct){var n=cnt[ct.id];if(!n)return;h+='<div><b style="background:'+ct.color+'">'+(ct.no||'-')+'</b>'+(n===cap?'전체':rngG(k,ct.id,cap))+'</div>'});
+ S.cats.forEach(function(ct){var n=cnt[ct.id];if(!n)return;h+='<div><b style="background:'+ct.color+'">'+nl(ct)+'</b>'+(n===cap?'전체':rngG(k,ct.id,cap))+'</div>'});
  return h||'<div style="color:#bbb">비어 있음</div>'}
 function pdfPages(){
  var d=new Date(),ds=d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일',c=counts(),r=calcRes();
@@ -654,15 +656,15 @@ function pdfPages(){
  used.sort(function(x,y){return (x.no||999)-(y.no||999)});
  function top(){return '<div class="top"><img src="'+LOGO+'" alt="sysmex"><span>TS-10 검체 보관 위치 구성안</span></div>'}
  function ft(n,T){return '<div class="ft"><span>'+esc(S.cust)+' · TS-10 Automated Tube Sorter</span><span>Sysmex Korea · '+ds+' · '+n+' / '+T+'</span></div>'}
- var map='';for(var i=1;i<=NR;i++){var k='R'+i,m=mode(k)==='archive';map+='<div class="tr"><div class="n">Tray '+i+'</div><span class="m" style="background:'+(m?'#005BAC':'#00B8EE')+'">'+(m?'Archive':'Sorting')+'</span>'+gridHTML(k,RC,'no',false)+'<div class="it">'+pdfChips(k)+'</div></div>'}
+ var map='';for(var i=1;i<=NR;i++){var k='R'+i,m=mode(k)==='archive';map+='<div class="tr"><div class="n">Tray '+i+'</div><span class="m" style="background:'+(m?'#005BAC':'#00B8EE')+'">'+(m?'Archive':'Sorting')+'</span>'+gridHTML(k,RC,'no',true)+'<div class="it">'+pdfChips(k)+'</div></div>'}
  var bf='';for(var b=1;b<=3;b++){var ct=cat(baItem(b)),bb=S.buf[b-1];bf+=ct?'<div style="background:'+ct.color+'"><b>Buffer No '+b+' · Buffer area '+b+'</b><strong>'+esc(ct.name)+'</strong><small>'+bb.time+'분이 지나거나 '+bb.tubes+'개가 모이면 배출</small></div>':'<div class="no"><b>Buffer area '+b+'</b><strong>사용 안 함</strong></div>'}
  var p1='<div class="pg">'+top()+'<div class="hosp">'+esc(S.cust)+'</div><div class="sub">Sysmex TS-10 Automated Tube Sorter · 검체 보관 위치 구성안 · '+ds+'</div>'
   +'<div class="k3"><div style="flex:1.7"><b>'+used.length+'개</b><span>보관·분류 항목 (Archive·Sorting)</span><div class="its">'+used.map(function(ct){return '<i><u style="background:'+ct.color+'"></u>'+esc(lb(ct))+'</i>'}).join('')+'</div></div><div><b>'+r.assigned+' / '+r.total+'</b><span>사용 위치 / 전체 위치</span></div><div><b>'+[1,2,3].filter(function(x){return baItem(x)}).length+' / 3</b><span>Buffer area 사용</span></div></div>'
-  +'<h3>한눈에 보는 배치도 (Storage area) · 원 안의 숫자는 항목 No</h3><div class="map">'+map+'</div><div class="gd"><div class="mg"><div class="g">'+[10,9,8,7,6,5,4,3,2,1].map(function(n){return '<button class="c e">'+n+'</button>'}).join('')+'</div></div><p>장비 앞에서 본 모습이며 왼쪽부터 Tray 1~8입니다. 각 Tray는 <b>앞쪽(아래) 오른쪽이 1번</b>이고 왼쪽으로 5번까지, 그다음 줄은 다시 오른쪽부터 6번으로 이어집니다. 위치는 <b>Tray번호-위치</b>로 적습니다(예: 4-21 = Tray 4의 21번).</p></div>'
+  +'<h3>한눈에 보는 배치도 (Storage area) · 원 안의 숫자는 항목 No (E = ERROR, 번호 없음)</h3><div class="map">'+map+'</div><div class="gd"><div class="mg"><div class="g">'+[10,9,8,7,6,5,4,3,2,1].map(function(n){return '<button class="c e">'+n+'</button>'}).join('')+'</div></div><p>장비 앞에서 본 모습이며 왼쪽부터 Tray 1~8입니다. 각 Tray는 <b>앞쪽(아래) 오른쪽이 1번</b>이고 왼쪽으로 5번까지, 그다음 줄은 다시 오른쪽부터 6번으로 이어집니다. 위치는 <b>Tray번호-위치</b>로 적습니다(예: 4-21 = Tray 4의 21번).</p></div>'
   +'<h3>Buffer area (임시 보관 후 자동 배출)</h3><div class="bf">'+bf+'</div>{FT1}</div>';
  var B=[];
  var rowsA=[];used.forEach(function(ct){var w=whereOf(ct),ar=[];if(w.cnt)ar.push('<i style="background:'+(ct.type==='archive'?'#005BAC':'#00B8EE')+'">'+(ct.type==='archive'?'Archive':'Sorting')+'</i>');
-  var wh=w.tray.map(function(t,i){return t+' <small>('+w.pos[i]+')</small>'});rowsA.push('<div class="prow"><div class="no" style="background:'+ct.color+'">'+(ct.no||'-')+'</div><div class="nm">'+esc(ct.name)+'</div><div class="ar">'+ar.join(' ')+'</div><div class="wh">'+wh.join('<br>')+'</div><div class="ct">'+(w.cnt?w.cnt+'개':'')+'</div></div>')});
+  var wh=w.tray.map(function(t,i){return t+' <small>('+w.pos[i]+')</small>'});rowsA.push('<div class="prow"><div class="no" style="background:'+ct.color+'">'+nl(ct)+'</div><div class="nm">'+esc(ct.name)+'</div><div class="ar">'+ar.join(' ')+'</div><div class="wh">'+wh.join('<br>')+'</div><div class="ct">'+(w.cnt?w.cnt+'개':'')+'</div></div>')});
  var hd='<h3>항목별 보관 위치</h3><div style="font-size:11.5px;color:#666;margin:-4px 0 10px">항목 No는 Archive·Sorting 공통 번호이며 전산(I/F)에 등록하는 번호와 같아야 합니다. Buffer는 별도 번호(Buffer No)를 씁니다. 괄호 안은 Start Pos ~ End Pos(Tray번호-위치)입니다.</div><div class="rowh"><span style="width:52px;text-align:center">항목 No</span><span style="width:170px">항목명</span><span style="width:92px">영역</span><span style="flex:1 1 auto">위치 (Start Pos ~ End Pos)</span><span style="width:78px;text-align:right;padding-right:14px">위치 수</span></div>';
  if(!rowsA.length)rowsA.push('<div class="prow"><div class="wh" style="padding:12px">배치된 항목이 없습니다.</div></div>');
  rowsA.forEach(function(r,i){B.push((i?'':hd)+r)});
@@ -711,6 +713,63 @@ function renderBuf(){
 }
 function onBuf(e){var i=e.target.getAttribute('data-bi');if(i===null)return;var f=e.target.getAttribute('data-f');S.buf[+i][f]=(f==='time'||f==='tubes')?(+e.target.value||0):e.target.value;save();renderProposal(counts(),calcRes())}
 $('bufcfg').addEventListener('input',onBuf);$('bufcfg').addEventListener('change',onBuf);
+
+/* 장비 설정 파일(UnitSettingData…S96M.xml) 불러오기 — 파일은 이 기기에서만 읽고 어디에도 보내지 않는다 */
+var XPAL=['#005BAC','#00B8EE','#3FBA46','#E69E0B','#7E49DC','#26782D','#D340DC','#0F766E','#B03060','#5E6977','#8F5C06','#1E6FD9'];
+var XDOC=null;
+function xk(el,n){for(var i=0;i<el.children.length;i++)if(el.children[i].tagName===n)return el.children[i];return null}
+function xt(el,n){var c=xk(el,n);return c?(c.textContent||'').trim():''}
+function xks(el,n){var o=[];if(!el)return o;for(var i=0;i<el.children.length;i++)if(el.children[i].tagName===n)o.push(el.children[i]);return o}
+function xParse(wc){
+ var R={trays:[],areas:[],err:[],buf:[],warn:[]};
+ xks(xk(wc,'DrawerTrayList'),'DrawerTray').slice(0,NR).forEach(function(d,i){R.trays.push({use:xt(d,'IsUse')==='2',rt:xt(d,'StorageRack')==='2'?'50':'125',mode:xt(d,'StorageRackClassification1')==='2'?'sort':'archive'})});
+ while(R.trays.length<NR)R.trays.push({use:false,rt:'125',mode:'archive'});
+ function area(w,no){var a={no:no,name:xt(w,'WorkAreaName'),t1:+xt(w,'FromDrawerTrayNo'),p1:+xt(w,'FromDrawerTrayPos'),t2:+xt(w,'ToDrawerTrayNo'),p2:+xt(w,'ToDrawerTrayPos')};
+  var cap1=a.t1>=1&&a.t1<=NR?(R.trays[a.t1-1].rt==='50'?100:RC):0,cap2=a.t2>=1&&a.t2<=NR?(R.trays[a.t2-1].rt==='50'?100:RC):0;
+  if(!cap1||!cap2||a.p1<1||a.p2<1||a.p1>cap1||a.p2>cap2||a.t1>a.t2||(a.t1===a.t2&&a.p1>a.p2)){R.warn.push((no?'항목 '+no:'ERROR 영역')+(a.name?' '+a.name:'')+': 위치 값이 범위를 벗어나 건너뜀');return null}
+  return a}
+ xks(xk(wc,'WorkAreaList'),'WorkArea').forEach(function(w,i){if(xt(w,'IsUse')!=='2')return;var a=area(w,i+1);if(a)R.areas.push(a)});
+ xks(xk(wc,'ErrorWorkAreaList'),'WorkArea').forEach(function(w){if(xt(w,'IsUse')!=='2')return;var a=area(w,0);if(a)R.err.push(a)});
+ xks(xk(wc,'BufferWorkAreaList'),'BufferWorkArea').slice(0,3).forEach(function(b,i){R.buf.push({use:xt(b,'IsUse')==='2',name:xt(b,'BufferWorkAreaName'),time:+xt(b,'RefillCondition_Time')||10,tubes:+xt(b,'RefillCondition_Number')||10})});
+ return R}
+function xApply(R){
+ var cats=[],cells={},modes={},rt={},i,warn=R.warn.slice();
+ R.trays.forEach(function(t,i){modes['R'+(i+1)]=t.mode;if(t.rt==='50')rt['R'+(i+1)]='50'});
+ function fill(a,id){for(var t=a.t1;t<=a.t2;t++){var cap=R.trays[t-1].rt==='50'?100:RC,f=t===a.t1?a.p1:1,e=t===a.t2?a.p2:cap;for(var p=f;p<=e;p++){var k='R'+t+'-'+p;if(cells[k]&&cells[k]!==id&&warn.indexOf('겹치는 위치가 있어 뒤 항목으로 표시했습니다')<0)warn.push('겹치는 위치가 있어 뒤 항목으로 표시했습니다');cells[k]=id}}}
+ R.areas.forEach(function(a,i){var id='x'+a.no;cats.push({id:id,no:a.no,name:a.name||('항목 '+a.no),color:XPAL[i%XPAL.length],pri:'',type:R.trays[a.t1-1].mode});fill(a,id)});
+ var et=R.err.length?R.trays[R.err[0].t1-1].mode:'sort';cats.push({id:'xerr',no:0,name:'ERROR',color:'#E7413E',pri:'',type:et,fix:1});
+ if(R.err.length>1)warn.push('ERROR 영역이 여러 개라 첫 번째만 불러왔습니다');
+ if(R.err.length)fill(R.err[0],'xerr');
+ var buf=[];for(i=0;i<3;i++){var b=R.buf[i]||{use:false,name:'',time:10,tubes:10};buf.push({use:b.use?'Use':'Not Use',name:b.use?b.name:'',time:b.time,tubes:b.tubes});
+  if(b.use){var bid='xb'+(i+1);cats.push({id:bid,name:b.name||('Buffer '+(i+1)),color:['#E69E0B','#C77700','#8F5C06'][i],pri:'',type:'buffer'});for(var r=2*i+1;r<=2*i+2;r++)for(var p=1;p<=BC;p++)cells['B'+r+'-'+p]=bid}}
+ cats.push({id:'xoff',name:'사용 안 함',color:'#9E9E9E',pri:'',type:'archive'});
+ R.trays.forEach(function(t,i){if(t.use)return;var cap=t.rt==='50'?100:RC;for(var p=1;p<=cap;p++){var k='R'+(i+1)+'-'+p;if(!cells[k])cells[k]='xoff'}});
+ S.cats=cats;S.cells=cells;S.modes=modes;S.rt=rt;S.buf=buf;S.brush=cats[0].id;fixNo();UNDO=[];updUndo();
+ save();load();init();save();return warn}
+function xShow(){
+ var box=$('xbox'),root=XDOC.documentElement,wcs=xks(xk(root,'WorkCycleList'),'WorkCycle');
+ if(!wcs.length){box.style.display='block';box.innerHTML='<div class="note">TS-10 설정 파일이 아닙니다. (WorkCycle 항목을 찾지 못했습니다)</div>';return}
+ var used=[];wcs.forEach(function(w,i){if(xt(w,'IsUse')==='2')used.push(i)});if(!used.length)used=[0];
+ var cur=+(box.dataset.wc||used[0]);if(used.indexOf(cur)<0)cur=used[0];box.dataset.wc=cur;
+ var R=xParse(wcs[cur]),tr=R.trays.map(function(t,i){return t.use?'Tray '+(i+1)+' '+(t.mode==='archive'?'Archive':'Sorting')+(t.rt==='50'?'(50×2)':''):'Tray '+(i+1)+' 미사용'}).join(' · ');
+ function pos(a){return a.t1+'-'+a.p1+' ~ '+a.t2+'-'+a.p2}
+ var h='<b style="font-size:14px">불러온 장비 설정</b><div class="note" style="margin:4px 0 8px">'+esc(xt(root,'DeviceName')||'TS-10')+(used.length>1?' · 사용 중인 Work cycle '+used.length+'개 중 ':' · Work cycle ')+(used.length>1?'<select id="xwc" style="width:auto;display:inline-block">'+used.map(function(u){return '<option value="'+u+'"'+(u===cur?' selected':'')+'>'+(u+1)+'번'+(xt(wcs[u],'WorkCycleName')?' '+esc(xt(wcs[u],'WorkCycleName')):'')+'</option>'}).join('')+'</select>':(cur+1)+'번')+'</div>'
+  +'<div style="overflow-x:auto"><table class="tbl"><tr><th>No</th><th>항목</th><th>Start ~ End Pos</th></tr>'
+  +R.areas.map(function(a){return '<tr><td>'+a.no+'</td><td>'+esc(a.name||'(이름 없음)')+'</td><td>'+pos(a)+'</td></tr>'}).join('')
+  +R.err.map(function(a){return '<tr><td>-</td><td>ERROR</td><td>'+pos(a)+'</td></tr>'}).join('')
+  +R.buf.map(function(b,i){return b.use?'<tr><td>B'+(i+1)+'</td><td>'+esc(b.name||'(이름 없음)')+' (Buffer)</td><td>'+b.time+'분 또는 '+b.tubes+'튜브</td></tr>':''}).join('')
+  +'</table></div><div class="note" style="margin:6px 0">'+tr+'</div>'
+  +(R.warn.length?'<div class="note" style="color:#C8312E">'+R.warn.map(esc).join('<br>')+'</div>':'')
+  +'<div class="note" style="margin:6px 0">지금 화면의 항목과 배치는 모두 이 내용으로 바뀝니다. 고객(기관)명과 용량 입력값은 그대로입니다.</div>'
+  +'<div class="row"><button class="btn fill" id="xok">이 설정으로 바꾸기</button><button class="btn" id="xno">취소</button></div>';
+ box.style.display='block';box.innerHTML=h;
+ if($('xwc'))$('xwc').onchange=function(){box.dataset.wc=this.value;xShow()};
+ $('xno').onclick=function(){box.style.display='none';box.innerHTML='';XDOC=null};
+ $('xok').onclick=function(){var w=xApply(R);box.style.display='none';box.innerHTML='';XDOC=null;toast('장비 설정을 불러왔습니다.'+(w.length?' ('+w.length+'건 확인 필요)':''))}}
+$('xbtn').onclick=function(){$('xfile').value='';$('xfile').click()};
+$('xfile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();
+ rd.onload=function(){var box=$('xbox');try{var d=new DOMParser().parseFromString(String(rd.result).replace(/^﻿/,''),'application/xml');if(d.getElementsByTagName('parsererror').length)throw 0;XDOC=d;box.dataset.wc='';xShow()}catch(e){box.style.display='block';box.innerHTML='<div class="note">파일을 읽지 못했습니다. TS-10 설정 XML 파일인지 확인하세요.</div>'}};
+ rd.readAsText(f)};
 function init(){renderBuf();
  $('cust').value=S.cust||'';
  $('cs').value=S.calc.s;$('cx').value=S.calc.x;$('cd').value=S.calc.d;$('cn').value=S.calc.n;$('ch').value=S.calc.h;$('cp').value=S.calc.p;$('cv').value=S.calc.v;
