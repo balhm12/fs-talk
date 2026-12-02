@@ -189,7 +189,7 @@ button,select,input{touch-action:manipulation}
 </style>
 </head>
 <body>
-<header><h1>TS-10 Sample Position 구성 툴</h1><p>Storage area(Drawer tray 8개) + Buffer area(작업영역 3개) · 항목을 고르고 칸을 칠하세요</p></header>
+<header><h1>TS-10 Sample Position 구성 툴</h1><p>Storage area(Drawer tray 8개) + Buffer area(작업영역 3개) · 검사 항목을 고르고 보관 위치를 지정하세요</p></header>
 <nav><button class="on" data-t="t1">구성</button><button data-t="t2">용량·처리량</button><button data-t="t3">제안 요약</button></nav>
 
 <section id="t1" class="on">
@@ -199,13 +199,13 @@ button,select,input{touch-action:manipulation}
     </div>
   </div>
 
-  <h2>1. 항목 선택</h2>
+  <h2>1. 검사 항목 선택</h2>
   <div class="pal" id="pal"></div>
   <div style="margin-top:6px"><button class="btn" id="addcat">+ 항목 추가</button></div>
   <p class="note">항목 앞 숫자는 전산의 항목(WorkArea) 번호이며 Archive·Sorting이 함께 씁니다. Buffer는 Buffer area 번호(1~3)를 따로 씁니다. 항목은 Archive·Sorting·Buffer 중 하나를 고릅니다(ERROR는 Archive·Sorting만).</p>
 
-  <h2>2. 칸 칠하기</h2>
-  <p class="note" style="margin-top:0">아래 줄에서 항목을 고르고 칸을 탭하세요. 다시 탭하면 지워집니다. 한 항목은 이어진 한 구간으로만 칠할 수 있습니다.</p>
+  <h2>2. 보관 위치 지정</h2>
+  <p class="note" style="margin-top:0">아래 줄에서 검사 항목을 고르고 위치를 탭하세요. 다시 탭하면 지워집니다. 한 항목은 이어진 한 구간으로만 지정할 수 있습니다.</p>
   <div class="quick" id="quick"></div><div id="toast"></div><div class="status" id="status">칸을 탭하면 위치 정보가 표시됩니다.</div>
   <div class="stagewrap"><div class="stage" id="stage"></div></div>
   <div class="row" style="margin-top:8px"><button class="btn" id="undo" disabled>되돌리기</button><button class="btn" id="rall">전체 초기화</button></div>
@@ -213,14 +213,11 @@ button,select,input{touch-action:manipulation}
   <details class="adv"><summary>표시 옵션</summary>
     <div class="row">
       <div style="flex:none"><label>크기</label><select id="zoom"><option value="auto" selected>화면에 맞춤</option><option value="12">작게 (한 줄에 8개)</option><option value="14">보통 (한 줄에 8개)</option><option value="26">크게 (한 줄에 8개)</option></select></div>
-      <div style="flex:2"><label>드래그 칠하기</label><label style="display:flex;gap:6px;align-items:center;font-size:13px;color:var(--tx)"><input type="checkbox" id="dragmode" style="width:auto"> 터치로도 드래그 (켜면 배치 화면 스크롤 잠김)</label></div>
+      <div style="flex:2"><label>드래그로 지정</label><label style="display:flex;gap:6px;align-items:center;font-size:13px;color:var(--tx)"><input type="checkbox" id="dragmode" style="width:auto"> 터치로도 드래그 (켜면 배치 화면 스크롤 잠김)</label></div>
     </div>
   </details>
 
-  <details class="adv"><summary>Buffer 상세 설정 (장비 BufferAreaSetting)</summary>
-    <div id="bufcfg"></div>
-    <p class="note" style="margin:6px 0 0">설정한 시간이 지나거나 튜브 수에 도달하면 Sysmex 랙으로 이송됩니다. Buffer 작업영역은 3개(각 20튜브)입니다.</p>
-  </details>
+  <div id="bufcfg" hidden></div>
 </section>
 
 <section id="t2">
@@ -589,7 +586,7 @@ function updUndo(){var b=$('undo');if(b)b.disabled=!UNDO.length}
 function undo(){var cur=snap(),x;while(UNDO.length){x=UNDO.pop();if(x!==cur)break;x=null}updUndo();if(!x){toast('되돌릴 작업이 없습니다.');return}var o=JSON.parse(x);S.cells=o.c;S.modes=o.m;S.rt=o.r;S.buf=o.b;(o.k||[]).forEach(function(c){var e=cat(c.id);if(e)e.type=c.type;else S.cats.push(c)});renderBuf();renderStage();save();toast('직전 작업을 되돌렸습니다.')}
 function guard(fn){var sc=JSON.stringify(S.cells),sm=JSON.stringify(S.modes),b=segCnt();fn();var a=segCnt(),bad=null;
  S.cats.forEach(function(ct){if(ct.name==='사용 안 함')return;if((a[ct.id]||0)>1&&(a[ct.id]||0)>(b[ct.id]||0))bad=ct});
- if(bad){S.cells=JSON.parse(sc);S.modes=JSON.parse(sm);needR=false;SPLITMSG='"'+lb(bad)+'"은(는) 한 구간으로 이어져야 합니다. 기존 위치에 바로 이어서 칠하거나, 끝에서부터 지우세요.';renderStage();toast(SPLITMSG);return false}
+ if(bad){S.cells=JSON.parse(sc);S.modes=JSON.parse(sm);needR=false;SPLITMSG='"'+lb(bad)+'"은(는) 한 구간으로 이어져야 합니다. 기존 위치에 바로 이어서 지정하거나, 끝에서부터 지우세요.';renderStage();toast(SPLITMSG);return false}
  return true}
 function paintAt(id){var k=id.split('-')[0];
  if(dmode!=='erase'&&k[0]==='R'&&cat(dmode)&&cat(dmode).type==='buffer'){toast('"'+cat(dmode).name+'"은(는) Buffer 항목입니다. 아래 Buffer area 카드에서 선택하세요.');return false}
