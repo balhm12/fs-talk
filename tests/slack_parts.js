@@ -13,6 +13,12 @@ const f2=P(t2);assert(f2&&f2.items.length===1&&f2.items[0].name==='CA-620 AVR'&&
 /* 320: 「부품명:」을 비우고 아래 줄에 나열한 양식(실제 채널 글) */
 const f3=P('부품출고\n병원명: 테스트\n장비명: XN\n\n부품명:\nHDMI 10m 1ea\nRGB 5m 1ea\nDVI 5m 1ea\n\n담당자: 테스트4\n받는곳: 사무실');
 assert(f3&&f3.items.length===3&&f3.items[0].name==='HDMI 10m'&&f3.items[0].n===1&&f3.owner==='테스트4'&&f3.dest==='사무실','나열 양식: 줄마다 부품 1개, 빈 줄에서 끝');
+/* 326: 부품번호가 없으면 부품 신청 아님(사용자 결정), 나열 줄 앞 부품번호·P/N 칸은 부품번호로 */
+const IP=new Function(src.match(/function slkPartsIsPart_\(f\)\{[^\n]*\}/)[0]+';return slkPartsIsPart_;')();
+assert(!IP(f3),'케이블 나열(부품번호 없음) → 부품 아님');
+const f4=P('부품출고\n병원명: 테스트\n\n부품명:\nAN965961 XN PIERCER 8ea\n4420554 tube 1ea\n\n받는곳: 사무실');
+assert(IP(f4)&&f4.items[0].no==='AN965961'&&f4.items[0].name==='XN PIERCER'&&f4.items[0].n===8&&f4.items[1].no==='4420554','나열 줄 앞 부품번호 → 부품번호 칸');
+const f5=P('P/N: CP422384\n부품명: VALVE\n수량: 1ea');assert(IP(f5)&&f5.items[0].no==='CP422384','P/N 칸 = 부품번호');
 /* 320: 답글 확인은 시간 트리거가 실제로 도는 분(Slack 이벤트를 받는 동안 0·5·10…분)에 돌아야 함 */
 assert(/\(force \|\| min % 10 === 0\)\)\{ try\{ const pn = slkPartsSync_/.test(src)&&/evOn && min % 5 !== 0/.test(src),'답글 확인 분 = 10의 배수(5분 단위 트리거와 겹침)');
 assert(P('감사합니다. 오늘 보내 드릴게요')===null&&P('수량: 3')===null,'부품번호·부품명이 없으면 신청 아님');

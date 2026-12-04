@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v80';
+const NOTIFY_VER = 'v81';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1837,9 +1837,11 @@ function slackAct_(req){
  *    보류 뒤에는 출고(재고가 들어오면) 또는 「출고 안 함」 종결(done + noShip). 바꾸기 = FSOM 팀·관리자(partsAct_), 바꿀 때마다 Slack 원래 글의 스레드에 한 줄
  *  - 글 양식은 사람마다 조금씩 달라(부품 여러 개·「받ㄴ는곳」 오타·급송 O/x) 읽지 못한 칸은 비워 두고 원문을 같이 보인다. Slack 에서 고친 글·스레드 답글은 옮기지 않음
  * ===================================================================== */
-const PT_KEYS = [['no',/^부품\s*번호|^part\s*(?:no|number)/i],['name',/^부품\s*명|^품명/],['qty',/^수\s*량/],['hosp',/^(?:병원|기관|거래처)\s*명?|^고객\s*명?/],['eq',/^장비\s*명?|^모델/],
+const PT_KEYS = [['no',/^부품\s*번호|^part\s*(?:no|number)|^p\/?n$|^품\s*번/i],['name',/^부품\s*명|^품명/],['qty',/^수\s*량/],['hosp',/^(?:병원|기관|거래처)\s*명?|^고객\s*명?/],['eq',/^장비\s*명?|^모델/],
   ['dest',/^받\S{0,2}\s*곳|^받는\s*분|^배송\s*지|^주\s*소/],['owner',/^담당\s*자?|^요청\s*자/],['rush',/^급송/],['note',/^비고|^메모|^요청\s*사항/]];
-const PT_PARSE_V = 2;   // 320: 나열 양식
+const PT_PARSE_V = 3;   // 320: 나열 양식, 326: 부품번호 없는 글은 부품 신청 아님
+/* 326: 부품 신청 = 부품번호가 하나라도 있는 글(사용자 결정 「부품번호가 없는 건은 부품이 아님」 — HDMI·RGB 케이블 같은 사무실 물품 글) */
+function slkPartsIsPart_(f){ return !!(f && (f.items||[]).some(function(it){ return it && it.no; })); }
 function slkPartsParse_(text){
   const lines = String(text||'').split(/\n/), f = {items:[]}; let cur = null, hit = 0, list = false;
   lines.forEach(function(ln){
@@ -1847,7 +1849,9 @@ function slkPartsParse_(text){
     if(!m){   // 320: 「부품명:」을 비우고 아래 줄마다 「HDMI 10m 1ea」처럼 나열한 양식 — 빈 줄이 나오면 나열 끝
       const t = ln.trim(); if(!t){ list = false; return; } if(!list) return;
       const q = /^(.*?)\s+(\d+(?:\.\d+)?\s*(?:ea|EA|Ea|개|pcs?|set|SET|box|BOX)?)$/.exec(t);
-      cur = {name:(q ? q[1] : t).slice(0,120)}; if(q) cur.qty = q[2]; f.items.push(cur); hit++; return;
+      cur = {name:(q ? q[1] : t).slice(0,120)}; if(q) cur.qty = q[2];
+      const pn = /^([A-Z]{2}\d{6}|\d{7,9})(?:\s+|$)(.*)$/.exec(cur.name); if(pn){ cur.no = pn[1]; cur.name = pn[2].trim() || null; if(!cur.name) delete cur.name; }   // 326: 「AN965961 XN PIERCER 8ea」처럼 줄 앞이 부품번호
+      f.items.push(cur); hit++; return;
     }
     list = false;
     const key = m[1].replace(/\s+/g,''), val = m[2].trim(); const k = (PT_KEYS.filter(function(x){ return x[1].test(key); })[0] || [])[0]; if(!k) return;
@@ -1869,6 +1873,8 @@ function slkPartsOne_(m, ch, C, names){
   const text = slkClean_(String(m.text||'')), f = slkPartsParse_(text); if(!f) return;
   const id = 'pt_'+slkKey_(m.ts); if(db_('talk/slack/parts/'+id)) return;   // 읽기를 다시 해도 상태를 덮어쓰지 않음
   const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username || '')), at = Math.round(+m.ts*1000);
+  if(!slkPartsIsPart_(f)){   // 326: 부품번호 없는 글(케이블 등) — FSOM 방에 글만 보이고 신청(담당·출고·엑셀)은 만들지 않음, 알림 없음
+    const v0 = {uid:'slack', name:(who||'Slack').slice(0,40), text:text.slice(0,4000), ts:at, slk:{ch:ch, ts:m.ts, cn:C.name}}, u0 = {}; u0[C.room+'/s'+slkKey_(m.ts)+'p'] = v0; slkMsgWrite_(u0, []); return; }
   slkBatchSet_('slack/parts/'+id, {ch:ch, ts:m.ts, at:at, by:who||'', t:text.slice(0,4000), f:f, st:'new'});
   const head = '부품 출고 신청'+(f.rush ? ' · 급송' : '')+(f.hosp || f.dest ? ' · '+(f.hosp || f.dest) : '');
   const v = {uid:'slack', name:(who||'Slack').slice(0,40), text:text.slice(0,4000), ts:at, slk:{ch:ch, ts:m.ts, cn:C.name}, pt:id};
@@ -1889,7 +1895,7 @@ function slkPartsImport_(since, names){
       if(m.subtype && ['bot_message','file_share','thread_broadcast'].indexOf(m.subtype) < 0) return;
       if(m.thread_ts && m.thread_ts !== m.ts) return;
       if(m.bot_id && m.username && /FS (?:포털|Portal)/.test(m.username)) return;
-      const text = slkClean_(String(m.text||'')), f = slkPartsParse_(text); if(!f) return;
+      const text = slkClean_(String(m.text||'')), f = slkPartsParse_(text); if(!slkPartsIsPart_(f)) return;   // 326: 부품번호 없는 글은 가져오지 않음
       const id = 'pt_'+slkKey_(m.ts); if(have[id] || upd['slack/parts/'+id]) return;
       const at = Math.round(+m.ts*1000), who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username || ''));
       upd['slack/parts/'+id] = {ch:ch, ts:m.ts, at:at, by:who||'', t:text.slice(0,4000), f:f, st:'done', old:true, shipAt:at, shipNote:'Slack 이전 자료', doneAt:at, doneBy:'이전 자료'};
@@ -1907,9 +1913,9 @@ function slkPartsImport_(since, names){
  *    재고 없음·품절·입고 예정·발주 → 출고 보류(재고 없음). 새 신청·담당·보류에서만 바꾸고, 포털에서 이미 출고·완료한 것은 바꾸지 않음.
  *    이전 자료(old, 사용자 지시 「기존 슬랙 부품요청건도 출고 여부 확인」): 출고 답글 → 출고 확인(chk ship, 출고일·담당·메모 = 답글), 재고 답글 → 출고 보류로 되돌림(chk hold),
  *    판단할 답글이 없거나 답글이 아예 없으면 「출고 확인 안 됨」(chk none — 완료로 두되 출고 메모에 표시). 출고 → 완료는 포털에서(또는 그대로 출고로 남음) */
-const PT_SHIP_RE = /(기\s*처리|처리\s*(?:됨|되었|됐|완료|했|하였|해\s*드렸)|출고\s*(?:완료|했|됨|됐|되었|하였|처리)|발송\s*(?:완료|했|됨|됐|되었|하였)|보냈|보내\s*드렸|택배\s*(?:접수|발송|보냄)|퀵\s*(?:접수|발송|보냄|불렀)|픽업|송장|운송장|전달\s*(?:완료|했|드렸))/;
+const PT_SHIP_RE = /(^(?:출고\s*)?완료\s*(?:했습니다|됐습니다|되었습니다|입니다|요)?\s*[.!~]*$|준비\s*완료|기\s*처리|처리\s*(?:됨|되었|됐|완료|했|하였|해\s*드렸)|출고\s*(?:완료|했|됨|됐|되었|하였|처리)|발송\s*(?:완료|했|됨|됐|되었|하였)|보냈|보내\s*드렸|택배\s*(?:접수|발송|보냄)|퀵\s*(?:접수|발송|보냄|불렀)|픽업|송장|운송장|전달\s*(?:완료|했|드렸))/;   // 326: 답글이 「완료」 한 마디·「준비완료」(사무소 수령) → 출고
 /* 323: 「불가·안 됨·못」 — 같은 문장에 처리 말이 있어도 보류(「출고불가 처리했습니다」「아직 출고 처리 안 됐습니다」「오늘 발송 못 합니다」) */
-const PT_NOT_RE = /((?:출고|발송|배송|공급|전달)\s*(?:처리\s*)?(?:가\s*|이\s*|는\s*)?(?:불가|안\s*(?:됨|돼|됐|되|됩|했|함|합)|못)|(?:못|안)\s*(?:보내|보냅|보냄|드려|드립)|불가\s*처리)/;
+const PT_NOT_RE = /((?:출고|발송|배송)\s*취소|취소\s*(?:함|했|됨|하였|합니다)|(?:출고|발송|배송|공급|전달)\s*(?:처리\s*)?(?:가\s*|이\s*|는\s*)?(?:불가|안\s*(?:됨|돼|됐|되|됩|했|함|합)|못)|(?:못|안)\s*(?:보내|보냅|보냄|드려|드립)|불가\s*처리)/;
 /* 재고 말 — 323: 넓던 「불가능」은 뺌(「방문 불가능」도 보류가 됐음 — 「출고 불가능」은 위 PT_NOT_RE) */
 const PT_HOLD_RE = /(재고\s*(?:가|는)?\s*(?:없|부족|0\s*개|소진)|품절|입고\s*(?:예정|후|되면|대기)|발주\s*(?:예정|중|했|넣)|백\s*오더|back\s*order)/i;
 /* 322: 보류 사유 — 재고 말이면 재고 없음, 그 밖(출고불가·외주창고 등)은 기타 */
@@ -1917,7 +1923,7 @@ const PT_STOCK_RE = /재고|품절|입고|발주|백\s*오더|back\s*order/i;
 /* 323: 묻는 말(「보냈나요?」「픽업 가능할까요?」)·송장 요청(「송장 번호 알려주세요」)은 판단하지 않음 */
 const PT_ASK_RE = /(\?|？|(?:나요|까요|니까|는지|인가요|었나|았나|했나|됐나|냐)\s*[~.!ㅠㅜ]*$)/;
 const PT_REQ_RE = /(?:송장|운송장)[^.!\n]{0,12}(?:알려|부탁|요청|주세요|주실)/;
-const PT_SYNC_V = 3;   // 판단 규칙이 바뀌면 올림 — 마지막 답글이 그대로여도 한 번 다시 읽음(322: 2, 323: 3)
+const PT_SYNC_V = 4;   // 판단 규칙이 바뀌면 올림 — 마지막 답글이 그대로여도 한 번 다시 읽음(322: 2, 323: 3, 326: 4 — 「완료」·「준비완료」·「출고취소」)
 /* 문장마다: 불가 말 → 보류, 처리 말 → 출고, 재고 말 → 보류. 한 답글에 출고 문장이 하나라도 있으면 출고 */
 function slkPartsKind_(t){
   let k = '';
@@ -1935,7 +1941,10 @@ function slkPartsSync_(names){
     cursor = j.response_metadata && j.response_metadata.next_cursor || ''; }while(cursor && ++page < 10);
   let n = 0, fetched = 0; const upd = {};
   // 320: 양식 읽기 규칙이 바뀌면(PT_PARSE_V) 이미 들어온 신청의 칸을 원문으로 다시 읽음(상태는 그대로)
-  Object.keys(all).forEach(function(id){ const r = all[id]; if(!r || !r.t || r.pv === PT_PARSE_V) return; const f = slkPartsParse_(r.t); if(f){ upd['slack/parts/'+id+'/f'] = f; all[id].f = f; } upd['slack/parts/'+id+'/pv'] = PT_PARSE_V; });
+  //  326: 다시 읽어 부품번호가 없으면(사용자 결정 「부품번호가 없는 건은 부품이 아님」) 신청 기록을 지우고 FSOM 방 글의 신청 카드만 뗌(글은 그대로)
+  Object.keys(all).forEach(function(id){ const r = all[id]; if(!r || !r.t || r.pv === PT_PARSE_V) return; const f = slkPartsParse_(r.t);
+    if(f && !slkPartsIsPart_(f)){ upd['slack/parts/'+id] = null; if(!r.old && r.ts) upd['msgs/'+((SLACK_CH[r.ch]||{}).room||'fsom')+'/s'+slkKey_(r.ts)+'p/pt'] = null; delete all[id]; n++; return; }
+    if(f){ upd['slack/parts/'+id+'/f'] = f; all[id].f = f; } upd['slack/parts/'+id+'/pv'] = PT_PARSE_V; });
   // 319-2: 가져온 이전 자료(출고일 = 신청일로 가정)의 출고 여부를 답글로 확인 — 답글이 없으면 「출고 확인 안 됨」(chk none)
   Object.keys(all).forEach(function(id){ const r = all[id];
     if(r && r.old && !r.chk && r.ts && !hist[r.ts]){ upd['slack/parts/'+id+'/chk'] = 'none'; upd['slack/parts/'+id+'/shipNote'] = 'Slack 답글 없음 — 출고 확인 안 됨'; n++; } });
