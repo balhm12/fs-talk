@@ -4521,7 +4521,7 @@ function ptSum(r){const f=r.f||{},it=f.items||[];const a=it.map(x=>x.name||x.no)
 function ptLastTh(r){const a=Object.values(r.th||{}).filter(x=>x&&x.at).sort((x,y)=>x.at-y.at);return a.length?{n:a.length,x:a[a.length-1]}:null;}
 function ptThLine(r){const t=ptLastTh(r);return t?"Slack 답글 "+t.n+" · "+(t.x.n?t.x.n+": ":"")+String(t.x.t||"").replace(/\s+/g," ").slice(0,60)+" · "+ptWhen(t.x.at):"";}
 function ptWhen(t){const d=new Date(t);return (d.getMonth()+1)+"/"+d.getDate()+" "+hm(d);}
-function ptLog(r){const L=[];if(r.who)L.push("담당 "+r.who+(r.whoAt?" · "+ptWhen(r.whoAt):""));if(r.holdAt)L.push("보류 "+(r.holdBy||"")+" · "+(PT_HOLD[r.holdWhy]||"")+" · "+ptWhen(r.holdAt)+(r.holdNote?" · "+r.holdNote:""));if(r.shipAt)L.push("출고 "+(r.shipBy||"")+" · "+ptWhen(r.shipAt)+(r.shipNote?" · "+r.shipNote:"")+(r.src==="slack"?" (Slack 답글)":""));if(r.doneAt)L.push((r.noShip?"종결(출고 안 함) ":"완료 ")+(r.doneBy||"")+" · "+ptWhen(r.doneAt));return L;}
+function ptLog(r){const L=[];if(r.who)L.push("담당 "+r.who+(r.whoAt?" · "+ptWhen(r.whoAt):""));if(r.holdAt)L.push("보류 "+(r.holdBy||"")+" · "+(PT_HOLD[r.holdWhy]||"")+" · "+ptWhen(r.holdAt)+(r.holdNote?" · "+r.holdNote:""));if(r.old&&r.chk==="none")L.push(r.shipNote||"출고 확인 안 됨");else if(r.shipAt)L.push("출고 "+(r.shipBy||"")+" · "+ptWhen(r.shipAt)+(r.shipNote?" · "+r.shipNote:"")+(r.src==="slack"?" (Slack 답글)":""));if(r.doneAt)L.push((r.noShip?"종결(출고 안 함) ":"완료 ")+(r.doneBy||"")+" · "+ptWhen(r.doneAt));return L;}
 function ptActs(r,box,after){const st=r.st||"new";if(!ptCan())return;
   const b=(t,cls,fn)=>{const x=el("button","btn"+(cls?" "+cls:""),t);x.type="button";x.onclick=ev=>{ev.stopPropagation();fn();};box.appendChild(x);};
   if(st==="new")b("담당하기","pri",()=>ptDo(r.id,"claim","",after));
