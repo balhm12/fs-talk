@@ -1306,6 +1306,12 @@ html[data-theme=dark] .kpt2 td.good,html[data-theme=dark] .kpt2 td small.up{colo
 .lnkrow{align-items:stretch}.lnkrow input{flex:1 1 auto!important;min-width:150px!important;font-size:22px!important;height:48px;box-sizing:border-box}
 .lnkrow .btn,.lnkrow #lnkBtn{flex:0 0 auto!important;width:auto!important;min-width:84px;padding:0 18px!important}
 .lnkbox.hl{border:2px solid #005BAC;background:#EAF2FB}html[data-theme=dark] .lnkbox.hl{background:#16273A}
+/* 315: 아이폰 홈 화면 앱 연결 — 붙여넣기 버튼·사파리 쪽 연결 준비 */
+.lnkbox .lnpaste{display:block;width:100%!important;margin:10px 0 0!important;min-height:44px;font-size:14px;color:#005BAC;border-color:#005BAC}html[data-theme=dark] .lnkbox .lnpaste{color:#8CC4F5;border-color:#8CC4F5}
+.lnprep{margin-top:10px;background:var(--card,#fff);border:1px solid var(--selline);border-radius:10px;padding:10px 12px}
+.lnprep .btn{width:100%;min-height:44px;margin:0}
+.lnprep .lcode{font-size:30px;margin:2px 0 0}.lnprep .ltime{margin:0 0 2px;font-size:12.5px}
+.lnprep .lnnote{font-size:12px;color:var(--sub);text-align:center}
 
 /* 처음 화면(등록·대기): 일반 앱처럼 로고 + 두 갈래 + 단계 표시. 화면보다 길면 스크롤 */
 .gate{overflow-y:auto;align-items:flex-start;-webkit-overflow-scrolling:touch}
@@ -1963,6 +1969,7 @@ html[data-theme=dark] .postkb.on{background:#16324F;color:#8CC4F5;border-color:#
       <b>쓰던 기기의 FS Portal과 연결</b>
       <p id="lnkTip">쓰던 기기에서 만든 6자리 코드를 넣으면 관리자 승인 없이 바로 열립니다.</p>
       <div class="lnkrow"><label for="lnkCode" class="vh">연결 코드</label><input id="lnkCode" inputmode="numeric" maxlength="6" placeholder="6자리 코드" autocomplete="one-time-code"><button class="btn pri" type="button" id="lnkBtn">연결</button></div>
+      <button class="btn lnpaste" type="button" id="lnkPaste">복사한 코드 붙여넣고 연결</button>
     </div>
       <ol class="ghow"><li>쓰던 기기(PC·휴대폰)에서 FS Portal을 엽니다</li><li>메뉴 → 설정 → 「다른 기기 연결」을 누릅니다</li><li>화면에 나온 6자리 숫자를 위 칸에 넣고 「연결」</li></ol>
     </div>
@@ -2141,7 +2148,7 @@ html[data-theme=dark] .postkb.on{background:#16324F;color:#8CC4F5;border-color:#
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-03.314";
+const APP_VERSION="2026-12-04.315";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -2383,6 +2390,59 @@ async function linkWithCode(){
   }catch(e){toast("연결 실패: "+e.message);}
   b.disabled=false;b.textContent="연결";
 }
+/* 315: 아이폰은 사파리와 홈 화면 앱의 저장 공간이 따로라 앱을 처음 열면 새 기기로 보임 →
+   승인된 사파리에서 한 번 쓰는 연결 코드를 만들어 ①앱 주소(?lc=)에 붙이고 ②클립보드에 복사. 앱은 주소의 코드로 자동 연결, 안 되면 「붙여넣고 연결」 한 번 */
+let iosLc="",iosLcTried=false;
+try{const m=/[?&]lc=(\d{6})(?!\d)/.exec(location.search);if(m){iosLc=m[1];history.replaceState(null,"",location.pathname+location.hash);}}catch(e){}
+async function linkPaste(){
+  let t="";try{t=await navigator.clipboard.readText();}catch(e){}
+  const m=/(?:^|\D)(\d{6})(?!\d)/.exec(t||"");
+  if(!m){toast("복사한 코드가 없습니다. 코드 칸을 길게 눌러 붙여넣거나 숫자를 직접 넣어 주세요.");$("lnkCode").focus();return;}
+  $("lnkCode").value=m[1];linkWithCode();
+}
+let iosPrepSt=null,iosPrepTimer=0;
+function setManifestStart(q){
+  const l=document.querySelector('link[rel="manifest"]');if(!l)return;
+  if(!l.dataset.orig)l.dataset.orig=l.getAttribute("href");
+  if(!q){l.setAttribute("href",l.dataset.orig);return;}
+  fetch(l.dataset.orig).then(r=>r.json()).then(m=>{const base=new URL("./",location.href).href;
+    m.id=base;m.scope=base;m.start_url=base+"?lc="+q;m.icons=(m.icons||[]).map(i=>Object.assign({},i,{src:new URL(i.src,base).href}));
+    l.setAttribute("href",URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"})));}).catch(()=>{});
+}
+function iosPrepEnd(drop){
+  clearInterval(iosPrepTimer);const st=iosPrepSt;iosPrepSt=null;
+  if(st&&drop)R("linkcodes/"+st.code).remove().catch(()=>{});
+  try{if(/[?&]lc=/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);}catch(e){}
+  setManifestStart("");
+}
+function iosPrepBox(){
+  const b=el("div","lnprep");b.onclick=e=>e.stopPropagation();
+  if(!iosPrepSt){
+    const btn=el("button","btn pri","홈 화면 앱 연결 준비");btn.type="button";
+    btn.onclick=()=>{
+      const code=String(Math.floor(100000+Math.random()*900000)),exp=Date.now()+9.5*60*1000;
+      try{navigator.clipboard&&navigator.clipboard.writeText(code).catch(()=>{});}catch(e){}   // 누른 순간에 복사해야 아이폰이 허용
+      btn.disabled=true;btn.textContent="준비 중…";
+      R("linkcodes/"+code).set({p:myKey,uid,exp}).then(()=>{
+        iosPrepSt={code,exp};
+        try{history.replaceState(null,"",location.pathname+"?lc="+code+location.hash);}catch(e){}
+        setManifestStart(code);track("ios_prep");
+        clearInterval(iosPrepTimer);iosPrepTimer=setInterval(()=>{const t=$("lnprepT");const r=Math.max(0,Math.round((exp-Date.now())/1000));
+          if(!r){iosPrepEnd(true);renderInstall();return;}if(t)t.textContent="복사됨 · 남은 시간 "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0");},1000);
+        renderInstall();
+      }).catch(e=>{btn.disabled=false;btn.textContent="홈 화면 앱 연결 준비";toast("연결 코드를 만들지 못했습니다: "+(e.code||e.message));});
+    };
+    b.appendChild(btn);
+    b.appendChild(el("div","lnnote","이미 홈 화면에 추가했다면 이 버튼을 누른 뒤 앱에서 「복사한 코드 붙여넣고 연결」"));
+  }else{
+    b.appendChild(el("div","lnnote","홈 화면 앱 연결 코드"));
+    b.appendChild(el("div","lcode",iosPrepSt.code));
+    const r=Math.max(0,Math.round((iosPrepSt.exp-Date.now())/1000));
+    const t=el("div","ltime","복사됨 · 남은 시간 "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0"));t.id="lnprepT";b.appendChild(t);
+    b.appendChild(el("div","lnnote","지금 「홈 화면에 추가」하면 앱이 이 코드로 바로 연결됩니다. 다른 사람에게 보여 주지 마세요."));
+  }
+  return b;
+}
 let linkTimer=0;
 async function openLinkCode(){
   if(!me||!myKey)return;
@@ -2412,6 +2472,7 @@ function applyMe(){
       if(me&&me.status==="rejected")toast("등록이 거절되었습니다. 정보를 확인해 다시 요청하세요.");
       if(me){$("rName").value=me.name||"";$("rTeam").value=me.team||"";syncOffice();$("rOffice").value=me.office||"";}
       syncPickMode();
+      if(iosLc&&!iosLcTried&&!me){iosLcTried=true;gSeg(true);$("lnkCode").value=iosLc;$("lnkTip").textContent="Safari에서 만든 연결 코드로 연결하고 있어요…";setTimeout(linkWithCode,300);}
     }else if(me.status==="pending"){
       show("gReg",false);show("gWait",true);show("app",false);
       $("waitMsg").textContent=me.name+" ("+me.team+(me.office?" · "+me.office:"")+") 님의 등록 요청을 보냈습니다. 관리자가 승인하면 이 화면이 자동으로 바뀝니다.";
@@ -2479,11 +2540,12 @@ $("rTeam").addEventListener("change",syncOffice);
 /* 처음 화면 두 갈래: 처음 사용 / 쓰던 기기와 연결 */
 function gSeg(old){$("gsNew").setAttribute("aria-selected",old?"false":"true");$("gsOld").setAttribute("aria-selected",old?"true":"false");$("gpNew").hidden=!!old;$("gpOld").hidden=!old;if(old)setTimeout(()=>{try{$("lnkCode").focus()}catch(e){}},50);}
 $("gsNew").onclick=()=>gSeg(false);$("gsOld").onclick=()=>gSeg(true);
-$("lnkBtn").onclick=linkWithCode;
+$("lnkBtn").onclick=linkWithCode;$("lnkPaste").onclick=linkPaste;
+$("lnkCode").addEventListener("paste",()=>setTimeout(()=>{const v=$("lnkCode").value.replace(/\D/g,"");if(v.length===6){$("lnkCode").value=v;linkWithCode();}},0));
 $("lnkCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();linkWithCode();}});
 /* 홈 화면에 추가한 앱(아이폰)은 사파리와 저장 공간이 따로라 처음 열면 새 기기로 보임 → 연결 안내를 그 상황에 맞게 */
 setTimeout(function(){try{if(!isStandalone())return;const t=$("lnkTip");if(!t)return;
-  t.textContent="홈 화면에 추가한 앱은 "+(isIOS?"사파리와 ":"브라우저와 ")+"기록이 따로 저장돼서 처음 한 번만 연결이 필요해요. 쓰던 "+(isIOS?"사파리":"브라우저")+"(또는 다른 기기)의 FS Portal → 설정 → 「다른 기기 연결」에서 6자리 코드를 만들어 아래에 넣으세요. 관리자 승인 없이 바로 열립니다.";
+  t.textContent=isIOS?"홈 화면 앱은 사파리와 기록이 따로라 처음 한 번만 연결해요. 사파리에서 「홈 화면 앱 연결 준비」를 눌렀다면 아래 「복사한 코드 붙여넣고 연결」만 누르세요.":"홈 화면에 추가한 앱은 브라우저와 기록이 따로 저장돼서 처음 한 번만 연결이 필요해요. 쓰던 브라우저(또는 다른 기기)의 FS Portal → 설정 → 「다른 기기 연결」에서 6자리 코드를 만들어 아래에 넣으세요.";
   $("lnkBox").classList.add("hl");gSeg(true);}catch(e){}},0);   // isIOS 등이 아래에서 선언되므로 다음 틈에
 $("regForm").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -5056,7 +5118,7 @@ async function openScan(){
 }
 /* ===== 사용 현황(관리자용) — 기기마다 기능별 「하루 한 번」만 숫자 +1. 이름·uid·시각 등 개인 기록은 남기지 않음 =====
    talk/usage/{날짜}/{기능} = 그날 그 기능을 쓴 기기 수. 규칙이 +1만 허용 */
-const TRK={poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
+const TRK={ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
   open:"앱 열기(기기)",search:"검색 실행",scan:"바코드 스캔",sil:"실마리 상세",sch_add:"일정 등록",dm:"1:1 대화 시작",call:"조직도 전화",guide:"사용 안내"};
 function track(f){
   try{if(!me||me.status!=="approved"||!/^[a-z0-9_]{1,24}$/.test(f))return;const d=ymd(new Date()),k="fstalk-trk-"+d;
@@ -7035,7 +7097,9 @@ function renderInstall(){
   if(!instOpen){const mo=el("span","instmore","방법 보기 ›");c.appendChild(mo);c.onclick=()=>{instOpen=true;renderInstall();};box.appendChild(c);return;}
   if(isIOS){
     c.appendChild(document.createTextNode("앱처럼 전체 화면으로 열리고, 다음 단계에서 알림도 받을 수 있어요."));
-    const ol=el("ol");["Safari 주소창 옆 ⋯ 버튼(또는 공유 □↑)을 누르세요","「공유」 → 「홈 화면에 추가」 → 「추가」를 누르세요","홈 화면의 FS Portal 아이콘으로 여세요"].forEach(t=>ol.appendChild(el("li",null,t)));c.appendChild(ol);
+    const ok=me&&me.status==="approved";
+    const ol=el("ol");(ok?["아래 「홈 화면 앱 연결 준비」를 누르세요 (연결 코드가 복사돼요)","Safari 공유(□↑) → 「홈 화면에 추가」 → 「추가」","홈 화면의 FS Portal 아이콘으로 열면 승인 없이 바로 연결돼요"]:["Safari 주소창 옆 ⋯ 버튼(또는 공유 □↑)을 누르세요","「공유」 → 「홈 화면에 추가」 → 「추가」를 누르세요","홈 화면의 FS Portal 아이콘으로 여세요"]).forEach(t=>ol.appendChild(el("li",null,t)));c.appendChild(ol);
+    if(ok)c.appendChild(iosPrepBox());
     if(!/Safari/.test(navigator.userAgent)||/CriOS|FxiOS|EdgiOS|NAVER|KAKAOTALK/.test(navigator.userAgent))c.appendChild(el("div",null,"※ 지금 브라우저에서 안 되면 Safari로 이 주소를 열어 주세요."));
   }else if(deferredInstall){
     c.appendChild(document.createTextNode("앱처럼 바로 열고, 다음 단계에서 알림도 받을 수 있어요."));c.appendChild(el("br"));
