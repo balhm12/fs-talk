@@ -35,7 +35,7 @@ if(require.main===module){
   const m=db.talk.slack.meta, R=Object.values(db.talk.slack.req);
   assert(m.ok && !m.err, 'meta 오류 없음: '+m.err);
   assert(R.length===1 && R[0].st==='done' && R[0].ackDone===true && R[0].ack.n==='테스트2' && !R[0].mv, '요청·✅ 확인 → 확인 완료(266), 담당·확인자가 아닌 사람(테스트1)의 「이동」은 방문 중으로 안 바뀜(258)');
-  assert(Object.keys(props).filter(k=>k.startsWith('SLK_TS_')).length===3, '세 채널 모두 읽은 시각 저장');
+  assert(Object.keys(props).filter(k=>k.startsWith('SLK_TS_')).length===4, '네 채널(317 부품 출고 포함) 모두 읽은 시각 저장');
   assert(!calls.some(u=>/[" ]/.test(u)), '따옴표·공백 없는 주소');
   const n=calls.filter(u=>u.includes('conversations.replies')).length; g.slackPull(true);
   assert(calls.filter(u=>u.includes('conversations.replies')).length===n, '답글이 그대로면 스레드 다시 안 읽음');
