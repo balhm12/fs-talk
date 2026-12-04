@@ -4,12 +4,17 @@ const H=require('./slack_pull.js');const {g,db,hist,sent,cache}=H;cache.at='tok'
 const CH='C0CKH9GLFJN',now=Date.now()/1000;
 /* 1) 양식 읽기 — 실제 채널에서 본 두 모양(부품 여러 개 · 「부품출고/병원명/장비명」 머리말 · 「받ㄴ는곳」 오타 · 급송 O/x) */
 const src=fs.readFileSync(path.join(__dirname,'../apps-script/notify.gs'),'utf8');
-const P=new Function(src.match(/const PT_KEYS = [\s\S]*?\n(?=function slkPartsParse_)/)[0]+src.match(/function slkPartsParse_\(text\)\{[\s\S]*?\n\}\n/)[0]+';return slkPartsParse_;')();
+const P=new Function(src.match(/const PT_KEYS = [\s\S]*?\n(?=const PT_PARSE_V)/)[0]+src.match(/function slkPartsParse_\(text\)\{[\s\S]*?\n\}\n/)[0]+';return slkPartsParse_;')();
 const t1='부품번호: 442533387\n부품명: tube polyurethane 6*4\n수량: 1ea\n\n부품번호: 4420554\n부품명: tube polyurethane 1.8*3.4\n수량: 1ea\n\n받ㄴ는곳: 테스트병원\n담당자: 테스트2\n급송여부: O';
 const f1=P(t1);assert(f1&&f1.items.length===2&&f1.items[1].no==='4420554'&&f1.items[0].n===1,'부품 두 개');
 assert(f1.dest==='테스트병원'&&f1.owner==='테스트2'&&f1.rush===true,'받는 곳(오타)·담당자·급송 O');
 const t2='부품출고\n병원명: 테스트의원\n장비명: CA-620\n\n부품명:  CA-620 AVR\n수량 : 1EA\n\n담당자: 테스트3\n받는곳: 경기 테스트시 1번지\n급송여부 : x';
 const f2=P(t2);assert(f2&&f2.items.length===1&&f2.items[0].name==='CA-620 AVR'&&f2.hosp==='테스트의원'&&f2.eq==='CA-620'&&f2.rush===false&&/^경기/.test(f2.dest),'병원명·장비명 양식, 급송 x');
+/* 320: 「부품명:」을 비우고 아래 줄에 나열한 양식(실제 채널 글) */
+const f3=P('부품출고\n병원명: 테스트\n장비명: XN\n\n부품명:\nHDMI 10m 1ea\nRGB 5m 1ea\nDVI 5m 1ea\n\n담당자: 테스트4\n받는곳: 사무실');
+assert(f3&&f3.items.length===3&&f3.items[0].name==='HDMI 10m'&&f3.items[0].n===1&&f3.owner==='테스트4'&&f3.dest==='사무실','나열 양식: 줄마다 부품 1개, 빈 줄에서 끝');
+/* 320: 답글 확인은 시간 트리거가 실제로 도는 분(Slack 이벤트를 받는 동안 0·5·10…분)에 돌아야 함 */
+assert(/\(force \|\| min % 10 === 0\)\)\{ try\{ const pn = slkPartsSync_/.test(src)&&/evOn && min % 5 !== 0/.test(src),'답글 확인 분 = 10의 배수(5분 단위 트리거와 겹침)');
 assert(P('감사합니다. 오늘 보내 드릴게요')===null&&P('수량: 3')===null,'부품번호·부품명이 없으면 신청 아님');
 /* 2) 가져오기 → 신청 + FSOM 팀방 글 + 알림 대기, 스레드 답글·봇 글은 무시 */
 hist[CH]=[{ts:(now-50).toFixed(6),user:'U1',text:t1},{ts:(now-40).toFixed(6),user:'U2',text:'네 확인했습니다'},{ts:(now-30).toFixed(6),user:'U2',text:t2,thread_ts:(now-50).toFixed(6)}];

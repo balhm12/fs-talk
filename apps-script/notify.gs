@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v76';
+const NOTIFY_VER = 'v77';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1019,8 +1019,9 @@ function slackPull(force, opt){
     // 213: 확인(✅)·답글 맞추기를 1분마다(요청 채널 기록 2번 읽기로 가볍게). Slack 이벤트가 들어오고 있으면 5분마다만(이벤트가 바로 처리함)
     // 214: 이벤트가 잠금에 막혀 못 한 확인 맞추기(slkSyncPend)는 다음 1분 트리거가 바로 함
     if(!opt.newOnly && (force || !evOn || min % 5 === 0 || cch.get('slkSyncPend'))){ cch.remove('slkSyncPend'); try{ slkSync_(names); }catch(e){ meta.err = '확인 맞추기: '+String(e.message||e).slice(0,160); console.error(e); } }
-    // 319: 부품 출고 신청의 Slack 스레드 답글 읽기(포털·Slack 어느 쪽에서 처리해도 기록되게) — 10분마다(3·13·23…분, 5분째 확인 맞추기와 겹치지 않게 — 외부 호출 한도 tests/slack_poll.js), 답글이 바뀐 글만
-    if(!opt.newOnly && (force || min % 10 === 3)){ try{ const pn = slkPartsSync_(names); if(pn) meta.ptSync = pn; }catch(e){ meta.err = '부품 출고 답글: '+String(e.message||e).slice(0,160); console.error(e); } }
+    // 319: 부품 출고 신청의 Slack 스레드 답글 읽기(포털·Slack 어느 쪽에서 처리해도 기록되게) — 10분마다(0·10·20…분), 답글이 바뀐 글만
+    // 320: 처음에 3·13·23…분으로 잡았는데, Slack 이벤트를 받는 동안 시간 트리거는 5분 단위(0·5·10…분)에만 돌아 한 번도 실행되지 않았음(사용자 화면 「새 신청 15 · 출고 0」)
+    if(!opt.newOnly && (force || min % 10 === 0)){ try{ const pn = slkPartsSync_(names); if(pn) meta.ptSync = pn; }catch(e){ meta.err = '부품 출고 답글: '+String(e.message||e).slice(0,160); console.error(e); } }
     if(!opt.newOnly && min % 30 === 0){ try{ slkTrimFeed_(); }catch(e){ console.error(e); } }
     if(!opt.newOnly && (force || min % 5 === 0)){ try{ const er = slkEscalate_(); if(er) meta.esc = er; }catch(e){ console.error(e); } }
     // 299-2: 학술 응대 건수를 KPI 대시보드로 — 3시간에 한 번(하루 약 8번, 외부 호출 3번씩). 계정이 없으면 아무것도 안 함
@@ -1824,11 +1825,19 @@ function slackAct_(req){
  * ===================================================================== */
 const PT_KEYS = [['no',/^부품\s*번호|^part\s*(?:no|number)/i],['name',/^부품\s*명|^품명/],['qty',/^수\s*량/],['hosp',/^(?:병원|기관|거래처)\s*명?|^고객\s*명?/],['eq',/^장비\s*명?|^모델/],
   ['dest',/^받\S{0,2}\s*곳|^받는\s*분|^배송\s*지|^주\s*소/],['owner',/^담당\s*자?|^요청\s*자/],['rush',/^급송/],['note',/^비고|^메모|^요청\s*사항/]];
+const PT_PARSE_V = 2;   // 320: 나열 양식
 function slkPartsParse_(text){
-  const lines = String(text||'').split(/\n/), f = {items:[]}; let cur = null, hit = 0;
+  const lines = String(text||'').split(/\n/), f = {items:[]}; let cur = null, hit = 0, list = false;
   lines.forEach(function(ln){
-    const m = /^\s*[-•·*]?\s*([^:：]{1,12}?)\s*[:：]\s*(.*)$/.exec(ln); if(!m) return;
+    const m = /^\s*[-•·*]?\s*([^:：]{1,12}?)\s*[:：]\s*(.*)$/.exec(ln);
+    if(!m){   // 320: 「부품명:」을 비우고 아래 줄마다 「HDMI 10m 1ea」처럼 나열한 양식 — 빈 줄이 나오면 나열 끝
+      const t = ln.trim(); if(!t){ list = false; return; } if(!list) return;
+      const q = /^(.*?)\s+(\d+(?:\.\d+)?\s*(?:ea|EA|Ea|개|pcs?|set|SET|box|BOX)?)$/.exec(t);
+      cur = {name:(q ? q[1] : t).slice(0,120)}; if(q) cur.qty = q[2]; f.items.push(cur); hit++; return;
+    }
+    list = false;
     const key = m[1].replace(/\s+/g,''), val = m[2].trim(); const k = (PT_KEYS.filter(function(x){ return x[1].test(key); })[0] || [])[0]; if(!k) return;
+    if(k === 'name' && !val){ list = true; return; }   // 320: 아래 줄에 나열
     if(k === 'no' || k === 'name' || k === 'qty'){
       if(!cur || cur[k] != null) { cur = {}; f.items.push(cur); }
       cur[k] = val.slice(0,120); if(k !== 'qty') hit++;
@@ -1895,6 +1904,8 @@ function slkPartsSync_(names){
     const j = slackApi_('conversations.history', prm); (j.messages||[]).forEach(function(m){ if(m.reply_count) hist[m.ts] = m; });
     cursor = j.response_metadata && j.response_metadata.next_cursor || ''; }while(cursor && ++page < 10);
   let n = 0, fetched = 0; const upd = {};
+  // 320: 양식 읽기 규칙이 바뀌면(PT_PARSE_V) 이미 들어온 신청의 칸을 원문으로 다시 읽음(상태는 그대로)
+  Object.keys(all).forEach(function(id){ const r = all[id]; if(!r || !r.t || r.pv === PT_PARSE_V) return; const f = slkPartsParse_(r.t); if(f){ upd['slack/parts/'+id+'/f'] = f; all[id].f = f; } upd['slack/parts/'+id+'/pv'] = PT_PARSE_V; });
   // 319-2: 가져온 이전 자료(출고일 = 신청일로 가정)의 출고 여부를 답글로 확인 — 답글이 없으면 「출고 확인 안 됨」(chk none)
   Object.keys(all).forEach(function(id){ const r = all[id];
     if(r && r.old && !r.chk && r.ts && !hist[r.ts]){ upd['slack/parts/'+id+'/chk'] = 'none'; upd['slack/parts/'+id+'/shipNote'] = 'Slack 답글 없음 — 출고 확인 안 됨'; n++; } });
