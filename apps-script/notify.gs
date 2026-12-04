@@ -62,6 +62,7 @@ function doPost0_(e){
     if(req.type === 'slackStats') return out_(slackStats_(req));
     if(req.type === 'acadKpi') return out_(acadKpiReq_(req));   // 299-2: 학술 응대 → KPI 대시보드(관리자 「지금 보내기」)   // 290: 학술요청 집계(관리자) · 293: talk/slack/stat 에 쌓아 둔 기록으로
     if(req.type === 'slackBulk') return out_(slackBulk_(req));
+    if(req.type === 'parts') return out_(partsAct_(req));   // 317: 부품 출고 담당·출고·완료
     const room = String(req.room||''), msgId = String(req.msgId||'');
     const isDm = /^dm_[^\/.#$\[\]]+__[^\/.#$\[\]]+$/.test(room);
     const isGroup = /^g_[-\w]{10,40}$/.test(room);
@@ -132,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v73';
+const NOTIFY_VER = 'v74';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -771,7 +772,8 @@ function removeDigestTrigger(){
 const SLACK_CH = {
   C0AT8RP3QDN: {k:'cso',   name:'handover-cso-fsg',      type:'req',  pr:'sk_cso'},     // CSO → FSG 기술 문의 이관
   C0AHFJGKMTL: {k:'night', name:'handover-cssharing-fsg', type:'req',  pr:'sk_night'},   // 야간 전화 접수(CS쉐어링) 인계
-  C0C6U7RQ44D: {k:'talk',  name:'group-sysmex-talk',      type:'feed', pr:'sk_talk'}     // 현장 대화
+  C0C6U7RQ44D: {k:'talk',  name:'group-sysmex-talk',      type:'feed', pr:'sk_talk'},    // 현장 대화
+  C0CKH9GLFJN: {k:'parts', name:'group-부품출고신청_seoul', type:'parts', pr:null, room:'fsom'}   // 317: 부품 출고 신청 → FSOM 팀방(담당·출고·완료)
   // 224: pr = 포털의 채널 방(Slack ↔ 포털 양쪽). 채널 글은 그 방 + 해당 팀·사무소방에도 보임(slkToChan_)
 };
 const SLK_FEED_KEEP_DAYS = 30;
@@ -888,7 +890,7 @@ function slackPull(force, opt){
     let added = 0;
     Object.keys(SLACK_CH).forEach(function(ch){
       const C = SLACK_CH[ch];
-      if(!PR['SLK_CHAN_BF_'+ch]){   // 224: 처음 한 번 — 최근 7일 채널 글을 채널 방에(팀 방에는 새 글부터)
+      if(C.pr && !PR['SLK_CHAN_BF_'+ch]){   // 224: 처음 한 번 — 최근 7일 채널 글을 채널 방에(팀 방에는 새 글부터)
         try{ slkChanBackfill_(ch, C, names, now - 7*864e5); props.setProperty('SLK_CHAN_BF_'+ch, '1'); }catch(e){ meta.err = '채널 방 채우기: '+String(e.message||e).slice(0,160); console.error(e); }
       }
       const oldLast = PR['SLK_TS_'+ch] || String((now - 3*864e5)/1000);
@@ -899,6 +901,7 @@ function slackPull(force, opt){
       function slkOne_(m){
           if(+m.ts <= +last) return;
           if(+m.ts > +maxTs) maxTs = m.ts;
+          if(C.type === 'parts'){ if(+m.ts > +oldLast) slkPartsOne_(m, ch, C, names); return; }   // 317: 부품 출고 신청 채널은 따로(요청함·채널 방과 섞지 않음)
           if(C.type === 'req' && +m.ts > +oldLast) slkStatRecs_(C, m).forEach(function(x){ slkBatchSet_('slack/stat/'+x.k, x.v); });   // 293: 집계용 기록 쌓기
           if(m.subtype && ['bot_message','thread_broadcast','file_share'].indexOf(m.subtype) < 0) return;   // 들어옴·나감 등. 308: 요청 채널도 사진·파일이 붙은 글(file_share)을 읽음 — 「재인입」 글이 캡처와 함께 올라오면 통째로 빠졌음
           if(m.bot_id && m.app_id && m.username && /FS (?:포털|Portal)/.test(m.username)) return;          // 우리가 보낸 글
@@ -1557,7 +1560,7 @@ function slkMig224_(){
   Object.keys(ROOM_SCOPE).forEach(function(room){
     const all = dbQuery_('talk/msgs/'+room,'orderBy="$key"&startAt="s"&endAt="s~"') || {};
     Object.keys(all).forEach(function(k){
-      const v = all[k]; if(!v || v.uid !== 'slack' || !v.slk || /t$/.test(k)) return;
+      const v = all[k]; if(!v || v.uid !== 'slack' || !v.slk || v.pt || /t$/.test(k)) return;   // 317: 부품 출고 글(FSOM 팀방, 키 s{ts}p)은 그대로
       dbPut_('talk/msgs/'+room+'/'+k+'t', v); dbDelete_('talk/msgs/'+room+'/'+k); moved++;
     });
   });
@@ -1807,6 +1810,72 @@ function slackAct_(req){
   dbPatch_('talk/slack/req/'+id, patch);
   if(op === 'ack'){ try{ slkAckSiblings_(dbQuery_('talk/slack/req','orderBy="at"&startAt='+(Date.now()-3*864e5)) || {}, id, r, patch.ack); }catch(e){} }   // 282: 같은 건 다른 채널 요청도
   return {ok:true,ver:NOTIFY_VER};
+}
+/* =====================================================================
+ * 317: 부품 출고 신청(#group-부품출고신청_seoul) → 포털 FSOM 팀방 (사용자 지시 2026-12-04)
+ *  - 맨 위 글 중 부품번호·부품명이 있는 글 = 신청 1건 → talk/slack/parts/pt_{ts} + FSOM 팀방 글(키 s{ts}p, pt = 신청 id) + FSOM 팀 알림
+ *  - 상태: new(새 신청) → claim(담당) → ship(출고) → done(완료). 출고가 안 되면 hold(출고 보류 — 사유: 재고 없음·기타, 사용자 지적·결정 2026-12-04),
+ *    보류 뒤에는 출고(재고가 들어오면) 또는 「출고 안 함」 종결(done + noShip). 바꾸기 = FSOM 팀·관리자(partsAct_), 바꿀 때마다 Slack 원래 글의 스레드에 한 줄
+ *  - 글 양식은 사람마다 조금씩 달라(부품 여러 개·「받ㄴ는곳」 오타·급송 O/x) 읽지 못한 칸은 비워 두고 원문을 같이 보인다. Slack 에서 고친 글·스레드 답글은 옮기지 않음
+ * ===================================================================== */
+const PT_KEYS = [['no',/^부품\s*번호|^part\s*(?:no|number)/i],['name',/^부품\s*명|^품명/],['qty',/^수\s*량/],['hosp',/^(?:병원|기관|거래처)\s*명?|^고객\s*명?/],['eq',/^장비\s*명?|^모델/],
+  ['dest',/^받\S{0,2}\s*곳|^받는\s*분|^배송\s*지|^주\s*소/],['owner',/^담당\s*자?|^요청\s*자/],['rush',/^급송/],['note',/^비고|^메모|^요청\s*사항/]];
+function slkPartsParse_(text){
+  const lines = String(text||'').split(/\n/), f = {items:[]}; let cur = null, hit = 0;
+  lines.forEach(function(ln){
+    const m = /^\s*[-•·*]?\s*([^:：]{1,12}?)\s*[:：]\s*(.*)$/.exec(ln); if(!m) return;
+    const key = m[1].replace(/\s+/g,''), val = m[2].trim(); const k = (PT_KEYS.filter(function(x){ return x[1].test(key); })[0] || [])[0]; if(!k) return;
+    if(k === 'no' || k === 'name' || k === 'qty'){
+      if(!cur || cur[k] != null) { cur = {}; f.items.push(cur); }
+      cur[k] = val.slice(0,120); if(k !== 'qty') hit++;
+    }else if(k === 'rush'){ f.rushRaw = val.slice(0,40); f.rush = /^(o|O|○|◯|y|Y|예|네|급송|필요)/.test(val) ? true : /^(x|X|×|n|N|아니|불필요|일반)/.test(val) ? false : null; }
+    else if(f[k] == null) f[k] = val.slice(0,200);
+  });
+  if(!hit) return null;   // 부품번호·부품명이 없는 글(감사·문의 등)은 신청이 아님
+  f.items.forEach(function(it){ const q = /(\d+(?:\.\d+)?)/.exec(it.qty||''); it.n = q ? +q[1] : null; });
+  return f;
+}
+function slkPartsOne_(m, ch, C, names){
+  if(m.subtype && ['bot_message','file_share','thread_broadcast'].indexOf(m.subtype) < 0) return;
+  if(m.thread_ts && m.thread_ts !== m.ts) return;   // 스레드 답글
+  if(m.bot_id && m.username && /FS (?:포털|Portal)/.test(m.username)) return;
+  const text = slkClean_(String(m.text||'')), f = slkPartsParse_(text); if(!f) return;
+  const id = 'pt_'+slkKey_(m.ts); if(db_('talk/slack/parts/'+id)) return;   // 읽기를 다시 해도 상태를 덮어쓰지 않음
+  const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username || '')), at = Math.round(+m.ts*1000);
+  slkBatchSet_('slack/parts/'+id, {ch:ch, ts:m.ts, at:at, by:who||'', t:text.slice(0,4000), f:f, st:'new'});
+  const head = '부품 출고 신청'+(f.rush ? ' · 급송' : '')+(f.hosp || f.dest ? ' · '+(f.hosp || f.dest) : '');
+  const v = {uid:'slack', name:(who||'Slack').slice(0,40), text:text.slice(0,4000), ts:at, slk:{ch:ch, ts:m.ts, cn:C.name}, pt:id};
+  const upd = {}; upd[C.room+'/s'+slkKey_(m.ts)+'p'] = v; slkMsgWrite_(upd, []);
+  SLK_PUSHQ.push({rooms:[C.room], name:v.name, text:head, at:at});
+}
+/* 담당·출고·완료 — FSOM 팀(이름이 FSOM 으로 시작하는 팀)·관리자. 바꿀 때마다 Slack 스레드에 한 줄(사용자 지시 「처리하면 Slack 스레드에 자동으로」) */
+function partsAct_(req){
+  const uid = verifyUser_(String(req.idToken||'')); if(!uid) return {ok:false,err:'auth',ver:NOTIFY_VER};
+  const me = db_('talk/users/'+uid); if(!me || me.status !== 'approved') return {ok:false,err:'승인된 직원만 할 수 있습니다',ver:NOTIFY_VER};
+  const isAdm = db_('talk/admins/'+uid) === true;
+  if(!isAdm && !/^FSOM/i.test(String(me.team||''))) return {ok:false,err:'담당·출고·완료는 FSOM 팀과 관리자만 할 수 있습니다',ver:NOTIFY_VER};
+  const id = String(req.id||''); if(!/^pt_\d{6,12}_\d{1,8}$/.test(id)) return {ok:false,err:'bad id',ver:NOTIFY_VER};
+  const r = db_('talk/slack/parts/'+id); if(!r || !SLACK_CH[r.ch]) return {ok:false,err:'신청이 없습니다',ver:NOTIFY_VER};
+  const op = String(req.op||''), name = String(me.name||'').slice(0,20), text = String(req.text||'').trim().slice(0,300), now = Date.now(), p = {};
+  let line = '';
+  const PT_HOLD = {stock:'재고 없음', etc:'기타'};   // 사유는 두 가지만(사용자 결정 2026-12-04)
+  if(op === 'claim'){ if(r.st !== 'new') return {ok:false,err:'이미 담당자가 있습니다 ('+(r.who||'')+')',ver:NOTIFY_VER}; p.st = 'claim'; p.who = name; p.whoAt = now; line = '[출고 담당] '+name; }
+  else if(op === 'ship'){ if(r.st === 'done') return {ok:false,err:'완료된 신청입니다',ver:NOTIFY_VER}; p.st = 'ship'; p.shipBy = name; p.shipAt = now; p.shipNote = text || null; if(!r.who){ p.who = name; p.whoAt = now; } line = '[출고] '+name+(text ? ' · '+text : ''); }
+  else if(op === 'hold'){ if(r.st === 'done' || r.st === 'ship') return {ok:false,err:'이미 출고·완료된 신청입니다',ver:NOTIFY_VER};
+    const why = PT_HOLD[String(req.why||'')]; if(!why) return {ok:false,err:'보류 사유를 골라 주세요',ver:NOTIFY_VER};
+    p.st = 'hold'; p.holdWhy = String(req.why); p.holdBy = name; p.holdAt = now; p.holdNote = text || null; if(!r.who){ p.who = name; p.whoAt = now; }
+    line = '[출고 보류] '+name+' · '+why+(text ? ' · '+text : ''); }
+  else if(op === 'done'){ p.st = 'done'; p.doneBy = name; p.doneAt = now; if(!r.who){ p.who = name; p.whoAt = now; }
+    if(r.st === 'hold' && !r.shipAt){ p.noShip = true; line = '[종결 · 출고 안 함] '+name+(text ? ' · '+text : ''); }   // 보류에서 바로 끝냄 = 출고하지 않음(엑셀 「출고 여부」)
+    else { if(!r.shipAt){ p.shipBy = name; p.shipAt = now; } p.noShip = null; line = '[완료] '+name+(text ? ' · '+text : ''); } }
+  else if(op === 'reopen'){ p.st = r.shipAt ? 'ship' : r.holdAt ? 'hold' : (r.who ? 'claim' : 'new'); p.doneBy = null; p.doneAt = null; p.noShip = null; line = '[다시 열림] '+name; }
+  else return {ok:false,err:'bad op',ver:NOTIFY_VER};
+  let slackOk = true;
+  if(P_('SLACK_BOT_TOKEN')){ try{ slackApi_('chat.postMessage',{channel:r.ch, thread_ts:r.ts, text:line, username:name+' (FS Portal)', unfurl_links:false}, true); }catch(e){ slackOk = false; } }
+  else slackOk = false;
+  p['log/'+now+'_'+op] = {op:op, n:name, t:text||null};
+  dbPatch_('talk/slack/parts/'+id, p);
+  return {ok:true, slack:slackOk, ver:NOTIFY_VER};
 }
 /* 관리 화면 「Slack 연결 시험」 — 관리자만. 토큰·채널 초대 상태와 마지막 가져오기 결과 */
 /* 208: 관리자 「목록 정리」 — 요청 여러 건을 완료로 정리(Slack 에는 아무것도 안 보냄) 또는 포털에서 삭제.

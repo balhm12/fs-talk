@@ -630,6 +630,11 @@
       "slack": {
         ".read": "auth != null && root.child('talk/users/' + auth.uid + '/status').val() === 'approved'",
         ".write": false,
+        "parts": {
+          ".indexOn": [
+            "at"
+          ]
+        },
         "req": {
           ".indexOn": [
             "at"
