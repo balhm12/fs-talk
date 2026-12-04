@@ -2173,7 +2173,7 @@ html[data-theme=dark] .ptxst{background:#1d3550;color:#8cc4ff}html[data-theme=da
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-04.324";
+const APP_VERSION="2026-12-04.325";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -4588,7 +4588,7 @@ function ptXlsDlg(){const c=$("pCard");c.textContent="";c.appendChild(el("h3",nu
   const fld=(id,lab,node)=>{const w=el("div");const l=el("label",null,lab);l.htmlFor=id;node.id=id;w.appendChild(l);w.appendChild(node);g.appendChild(w);return node;};
   const a=fld("ptxFrom","시작일",el("input"));a.type="date";a.value=ymd(d0);const b=fld("ptxTo","종료일",el("input"));b.type="date";b.value=ymd(now);
   const k=fld("ptxKind","내용",el("select"));[["out","출고 목록 — 출고일 기준"],["all","전체 신청 — 신청일 기준"]].forEach(([v,t])=>{const o=el("option",null,t);o.value=v;k.appendChild(o);});k.parentNode.classList.add("ptxfw");
-  const nt=el("p","hp ptxnote");const note=()=>{nt.textContent=k.value==="out"?"출고(또는 출고 뒤 완료)로 표시한 부품만, 출고일 기준입니다. 열: 출고일 · 병원명 · 요청자 · 부품번호 · 부품명 · 수량 · 장비 · 받는 곳 · 급송 · 출고 담당 · 출고 메모 · 신청일.":"고른 기간에 들어온 신청 전체(보류·출고 안 함 포함)와 처리 기록입니다. 부품 한 종류가 한 줄입니다.";};k.onchange=note;note();
+  const nt=el("p","hp ptxnote");const note=()=>{nt.textContent=k.value==="out"?"출고(또는 출고 뒤 완료)로 표시한 부품만, 출고일 기준입니다. Slack 답글로 출고를 확인하지 못한 이전 자료는 빠집니다(「전체 신청」에는 있음). 열: 출고일 · 병원명 · 요청자 · 부품번호 · 부품명 · 수량 · 장비 · 받는 곳 · 급송 · 출고 담당 · 출고 메모 · 신청일.":"고른 기간에 들어온 신청 전체(보류·출고 안 함 포함)와 처리 기록입니다. 부품 한 종류가 한 줄입니다.";};k.onchange=note;note();
   c.appendChild(g);
   const bt=el("div","slkcb");const ok=el("button","btn pri","엑셀 받기");ok.onclick=async()=>{const s0=new Date(a.value+"T00:00:00").getTime(),e0=new Date(b.value+"T23:59:59").getTime();if(!(s0<=e0)){toast("기간을 확인해 주세요.");return;}
     ok.disabled=true;try{await ptXls(s0,e0,k.value);closeProfile();}catch(e){toast("엑셀을 만들지 못했습니다: "+(e.message||e));}ok.disabled=false;};bt.appendChild(ok);
@@ -4597,7 +4597,7 @@ function ptXlsDlg(){const c=$("pCard");c.textContent="";c.appendChild(el("h3",nu
    병원명 = 글의 병원명(없으면 받는 곳 — 「부품번호…받는곳: ○○병원」 양식), 요청자 = 글의 담당자(없으면 Slack 에 올린 사람) */
 async function ptXls(s0,e0,kind){track("pt_xls_"+kind);const out=kind==="out";
   const snap=await R("slack/parts").orderByChild("at").startAt(out?s0-180*864e5:s0).endAt(e0).once("value");const all=snap.val()||{};
-  const L=Object.values(all).filter(r=>out?(r.shipAt&&r.shipAt>=s0&&r.shipAt<=e0&&(r.st==="ship"||r.st==="done")):(r.at>=s0&&r.at<=e0)).sort((x,y)=>out?x.shipAt-y.shipAt:x.at-y.at);
+  const L=Object.values(all).filter(r=>out?(r.shipAt&&r.shipAt>=s0&&r.shipAt<=e0&&(r.st==="ship"||r.st==="done")&&!(r.old&&r.chk==="none")):(r.at>=s0&&r.at<=e0)).sort((x,y)=>out?x.shipAt-y.shipAt:x.at-y.at);
   if(!L.length){toast(out?"이 기간에 출고한 부품이 없습니다.":"이 기간에 들어온 신청이 없습니다.");return;}
   const XL=await loadXlsx(),dt=t=>t?ymd(new Date(t))+" "+pad(new Date(t).getHours())+":"+pad(new Date(t).getMinutes()):"",dd=t=>t?ymd(new Date(t)):"";
   const src=r=>r.old?(r.chk==="ship"?"이전 자료 · Slack 답글로 출고 확인":r.chk==="hold"?"이전 자료 · 보류":r.chk==="none"?"이전 자료 · 출고 확인 안 됨":"이전 자료"):r.src==="slack"?"Slack 답글":"포털",hosp=f=>f.hosp||f.dest||"",who=(r,f)=>f.owner||r.by||"",rush=f=>f.rush===true?"O":f.rush===false?"X":(f.rushRaw||""),rows=[];let H,W;

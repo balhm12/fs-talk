@@ -61,5 +61,6 @@ assert(/PT_HOLD=\{stock:"재고 없음",etc:"기타"\}/.test(html)&&/const PT_HO
 assert(/"출고 여부"/.test(html)&&/r\.noShip\?"출고 안 함"/.test(html),'엑셀(전체 신청) 출고 여부');
 assert(/H=\["출고일","병원명","요청자","부품번호","부품명","수량"/.test(html),'출고 목록 엑셀 열(날짜·병원명·요청자·부품번호·부품명)');
 assert(/r\.shipAt&&r\.shipAt>=s0&&r\.shipAt<=e0&&\(r\.st==="ship"\|\|r\.st==="done"\)/.test(html),'출고 목록 = 출고일 기준, 출고한 것만(보류·출고 안 함 제외)');
+assert(/\(r\.st==="ship"\|\|r\.st==="done"\)&&!\(r\.old&&r\.chk==="none"\)/.test(html),'325: 출고 목록에서 이전 자료 「출고 확인 안 됨」 제외');
 assert(/XL\.writeFile\(wb,\(out\?"부품출고목록_":"부품출고신청_"\)/.test(html),'기간을 골라 엑셀');
 console.log('slack_parts: 통과 (양식 읽기 · FSOM 팀방 · 담당→출고→완료 · 보류·출고 안 함 · 스레드 · 권한 · 규칙 · 엑셀)');
