@@ -12,7 +12,7 @@ replies[CH+'|'+c]=[{ts:T(now-85),user:'U1',text:'혹시 보냈나요?'},{ts:T(no
 replies[CH+'|'+f]=[{ts:T(now-6*day),user:'U2',text:'재고 없어 입고 후 보내드리겠습니다'}];
 replies[CH+'|'+d]=[{ts:T(now-9*day),user:'U2',text:'택배 발송했습니다 CJ 1234'}];
 const n0=sent.length;g.slackPull(true);
-const P=db.talk.slack.parts,by=n=>Object.values(P).find(r=>new RegExp('부품'+n).test(r.t));
+const P=db.talk.slack.parts,by=n=>Object.values(P).find(r=>r&&new RegExp('부품'+n).test(r.t));
 const A=by(100),B=by(200),C=by(300),D=by(400),E=by(500),F=by(600),G=by(700);
 assert(A.st==='ship'&&A.src==='slack'&&A.shipBy==='테스트2'&&A.shipNote==='기처리됨'&&Object.keys(A.th).length===2,'「기처리됨」(신청자 아닌 사람) → 출고, 답글 2개 보관');
 assert(G.st==='hold'&&G.holdWhy==='etc'&&/출고불가/.test(G.holdNote),'322: 「출고불가」 → 출고 보류(기타)');
@@ -45,6 +45,17 @@ g.slackPull(true);assert(by(500).st==='hold'&&by(500).chk==='hold'&&!by(500).shi
 /* 포털에서 처리한 신청은 앞으로만(Slack 묻는 말·되돌림 없음) */
 {const k100=Object.keys(P).find(k=>P[k]===by(100));db.talk.slack.parts[k100].log[Date.now()+'_done']={op:'done',n:'테스트오'};db.talk.slack.parts[k100].st='done';
  hist[CH].find(m=>m.ts===a).latest_reply=T(now-10);replies[CH+'|'+a].push({ts:T(now-10),user:'U2',text:'재고 없음'});g.slackPull(true);assert(by(100).st==='done','포털에서 끝낸 것은 그대로');}
+/* 326: 이미 들어온 신청 중 부품번호 없는 것 → 다시 읽을 때 신청 기록을 지우고 FSOM 방 글의 카드만 뗌. 새 글은 방에 글만 */
+{const cab='부품출고\n병원명: 테스트케이블\n\n부품명:\nHDMI 10m 1ea\nRGB 5m 1ea\n\n받는곳: 사무실',ts1=T(now-35),k1=ts1.replace('.','_');
+ db.talk.slack.parts['pt_'+k1]={ch:CH,ts:ts1,at:Math.round(+ts1*1000),by:'테스트8',t:cab,f:{items:[{name:'HDMI 10m'}]},st:'new',pv:2};
+ db.talk.msgs=db.talk.msgs||{};db.talk.msgs.fsom=db.talk.msgs.fsom||{};db.talk.msgs.fsom['s'+k1+'p']={uid:'slack',text:cab,ts:1,pt:'pt_'+k1};
+ const ts2=T(now-25);hist[CH].push({ts:ts2,user:'U1',text:cab.replace('테스트케이블','테스트케이블2')});g.slackPull(true);
+ assert(!db.talk.slack.parts['pt_'+k1]&&db.talk.msgs.fsom['s'+k1+'p']&&!db.talk.msgs.fsom['s'+k1+'p'].pt,'부품번호 없는 기존 신청 → 기록 지움, 방 글은 남기고 카드만 뗌');
+ const k2=ts2.replace('.','_');assert(!db.talk.slack.parts['pt_'+k2]&&db.talk.msgs.fsom['s'+k2+'p']&&!db.talk.msgs.fsom['s'+k2+'p'].pt,'새 케이블 글 → 방에 글만, 신청 없음');}
+/* 326: 「출고취소함」 → 보류(기타), 「준비완료」 → 출고 */
+{const x1=T(now-22),x2=T(now-21);hist[CH].push({ts:x1,user:'U1',text:form(910),reply_count:1,latest_reply:T(now-12)},{ts:x2,user:'U1',text:form(920),reply_count:1,latest_reply:T(now-11)});
+ replies[CH+'|'+x1]=[{ts:T(now-12),user:'U2',text:'출고취소함. 담주에 다시 출고하기로 함'}];replies[CH+'|'+x2]=[{ts:T(now-11),user:'U2',text:'준비완료'}];g.slackPull(true);
+ assert(by(910).st==='hold'&&by(910).holdWhy==='etc','출고취소 → 보류(기타)');assert(by(920).st==='ship','준비완료 → 출고');}
 const html=require('fs').readFileSync(require('path').join(__dirname,'../index.html'),'utf8');
 assert(/function ptThLine\(r\)/.test(html)&&/"기록 출처"/.test(html)&&/"마지막 Slack 답글"/.test(html),'화면·엑셀에 Slack 답글·기록 출처');
 console.log('slack_parts_thread: 통과 (이전 자료 출고 확인·확인 안 됨·보류 · 답글 보관 · 기처리/택배/픽업 → 출고 · 재고 없음 → 보류 · 신청자·포털 답글 제외 · 이전 자료 출고일 · 다시 안 읽음)');
