@@ -1907,9 +1907,25 @@ function slkPartsImport_(since, names){
  *    재고 없음·품절·입고 예정·발주 → 출고 보류(재고 없음). 새 신청·담당·보류에서만 바꾸고, 포털에서 이미 출고·완료한 것은 바꾸지 않음.
  *    이전 자료(old, 사용자 지시 「기존 슬랙 부품요청건도 출고 여부 확인」): 출고 답글 → 출고 확인(chk ship, 출고일·담당·메모 = 답글), 재고 답글 → 출고 보류로 되돌림(chk hold),
  *    판단할 답글이 없거나 답글이 아예 없으면 「출고 확인 안 됨」(chk none — 완료로 두되 출고 메모에 표시). 출고 → 완료는 포털에서(또는 그대로 출고로 남음) */
-const PT_SHIP_RE = /(기\s*처리|처리\s*(?:됨|되었|완료|했|하였|해\s*드렸)|출고\s*(?:완료|했|됨|되었|하였|처리)|발송\s*(?:완료|했|됨|되었|하였)|보냈|보내\s*드렸|택배\s*(?:접수|발송|보냄)|퀵\s*(?:접수|발송|보냄|불렀)|픽업|송장|운송장|전달\s*(?:완료|했|드렸))/;
+const PT_SHIP_RE = /(기\s*처리|처리\s*(?:됨|되었|됐|완료|했|하였|해\s*드렸)|출고\s*(?:완료|했|됨|됐|되었|하였|처리)|발송\s*(?:완료|했|됨|됐|되었|하였)|보냈|보내\s*드렸|택배\s*(?:접수|발송|보냄)|퀵\s*(?:접수|발송|보냄|불렀)|픽업|송장|운송장|전달\s*(?:완료|했|드렸))/;
+/* 323: 「불가·안 됨·못」 — 같은 문장에 처리 말이 있어도 보류(「출고불가 처리했습니다」「아직 출고 처리 안 됐습니다」「오늘 발송 못 합니다」) */
+const PT_NOT_RE = /((?:출고|발송|배송|공급|전달)\s*(?:처리\s*)?(?:가\s*|이\s*|는\s*)?(?:불가|안\s*(?:됨|돼|됐|되|됩|했|함|합)|못)|(?:못|안)\s*(?:보내|보냅|보냄|드려|드립)|불가\s*처리)/;
+/* 재고 말 — 323: 넓던 「불가능」은 뺌(「방문 불가능」도 보류가 됐음 — 「출고 불가능」은 위 PT_NOT_RE) */
 const PT_HOLD_RE = /(재고\s*(?:가|는)?\s*(?:없|부족|0\s*개|소진)|품절|입고\s*(?:예정|후|되면|대기)|발주\s*(?:예정|중|했|넣)|백\s*오더|back\s*order)/i;
-function slkPartsKind_(t){ t = String(t||''); return PT_SHIP_RE.test(t) ? 'ship' : PT_HOLD_RE.test(t) ? 'hold' : ''; }
+/* 322: 보류 사유 — 재고 말이면 재고 없음, 그 밖(출고불가·외주창고 등)은 기타 */
+const PT_STOCK_RE = /재고|품절|입고|발주|백\s*오더|back\s*order/i;
+/* 323: 묻는 말(「보냈나요?」「픽업 가능할까요?」)·송장 요청(「송장 번호 알려주세요」)은 판단하지 않음 */
+const PT_ASK_RE = /(\?|？|(?:나요|까요|니까|는지|인가요|었나|았나|했나|됐나|냐)\s*[~.!ㅠㅜ]*$)/;
+const PT_REQ_RE = /(?:송장|운송장)[^.!\n]{0,12}(?:알려|부탁|요청|주세요|주실)/;
+const PT_SYNC_V = 3;   // 판단 규칙이 바뀌면 올림 — 마지막 답글이 그대로여도 한 번 다시 읽음(322: 2, 323: 3)
+/* 문장마다: 불가 말 → 보류, 처리 말 → 출고, 재고 말 → 보류. 한 답글에 출고 문장이 하나라도 있으면 출고 */
+function slkPartsKind_(t){
+  let k = '';
+  (String(t||'').match(/[^\n.!?？。]+[.!?？。]*/g) || []).forEach(function(s){ s = s.trim(); if(!s || PT_ASK_RE.test(s) || PT_REQ_RE.test(s)) return;
+    const c = PT_NOT_RE.test(s) ? 'hold' : PT_SHIP_RE.test(s) ? 'ship' : PT_HOLD_RE.test(s) ? 'hold' : '';
+    if(c === 'ship' || (c && !k)) k = c; });
+  return k;
+}
 function slkPartsSync_(names){
   const ch = Object.keys(SLACK_CH).filter(function(c){ return SLACK_CH[c].type === 'parts'; })[0]; if(!ch) return 0;
   const all = dbQuery_('talk/slack/parts','orderBy="at"&startAt='+(Date.now()-35*864e5)) || {}; if(!Object.keys(all).length) return 0;
@@ -1924,26 +1940,39 @@ function slkPartsSync_(names){
   Object.keys(all).forEach(function(id){ const r = all[id];
     if(r && r.old && !r.chk && r.ts && !hist[r.ts]){ upd['slack/parts/'+id+'/chk'] = 'none'; upd['slack/parts/'+id+'/shipNote'] = 'Slack 답글 없음 — 출고 확인 안 됨'; n++; } });
   Object.keys(all).forEach(function(id){
-    const r = all[id]; if(!r || !r.ts || r.ch !== ch) return; const h = hist[r.ts]; if(!h || String(h.latest_reply||'') === String(r.thLast||'') || fetched >= 40) return;
+    const r = all[id]; if(!r || !r.ts || r.ch !== ch) return; const h = hist[r.ts]; if(!h || (String(h.latest_reply||'') === String(r.thLast||'') && r.sv === PT_SYNC_V) || fetched >= 40) return;
     fetched++; let j; try{ j = slackApi_('conversations.replies', {channel:ch, ts:r.ts, limit:100}); }catch(e){ return; }
     const msgs = (j.messages||[]).filter(function(m){ return m.ts !== r.ts && !(m.username && /\(FS (?:포털|Portal)\)/.test(m.username)) && !(m.bot_id && /FS (?:포털|Portal)/.test(m.username||'')); });
-    const p = {thLast:h.latest_reply||null}, base = 'slack/parts/'+id+'/';
+    const p = {thLast:h.latest_reply||null, sv:PT_SYNC_V}, base = 'slack/parts/'+id+'/';
     let pick = null;
     msgs.forEach(function(m){ const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username||'')), t = slkClean_(String(m.text||'')).slice(0,300), at = Math.round(+m.ts*1000);
       p['th/'+slkKey_(m.ts)] = {n:who||'', t:t, at:at};
       if(who && who === r.by) return;   // 신청한 사람의 답글(감사합니다 등)은 상태 판단에 쓰지 않음
-      const k = slkPartsKind_(t); if(k && (!pick || k === 'ship' || pick.k !== 'ship')) pick = {k:k, n:who, t:t, at:at};   // 출고 말이 보류 말보다 앞섬
+      const k = slkPartsKind_(t); if(k && (!pick || (k === 'ship' && pick.k !== 'ship'))) pick = {k:k, n:who, t:t, at:at};   // 출고 말이 보류 말보다 앞섬, 같은 종류는 처음 답글(처리한 시각)
     });
-    if(r.old && !r.chk){   // 이전 자료: 답글로 출고 확인 · 보류(아직 출고 안 됨) · 확인 안 됨
-      if(pick && pick.k === 'ship'){ p.chk = 'ship'; p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; }
-      else if(pick && pick.k === 'hold'){ p.chk = 'hold'; p.st = 'hold'; p.holdWhy = 'stock'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p.shipAt = null; p.shipNote = null; p.doneAt = null; p.doneBy = null; }
-      else { p.chk = 'none'; p.shipNote = 'Slack 답글로 출고 확인 안 됨'; }
-      n++;
+    /* 323: 포털에서 아무도 손대지 않은 신청(상태가 Slack 답글로만 정해진 것)은 답글이 바뀔 때마다 답글 전체로 다시 정함 —
+     *  잘못 읽은 것이 바로잡히고(규칙을 고치면 PT_SYNC_V 로 한 번 다시 읽음), 이전 자료 「출고 확인 안 됨」에 나중에 재고 답글이 붙으면 보류로.
+     *  포털에서 처리한 신청(로그에 포털 기록)은 앞으로만: 새·담당·보류 → 출고, 새·담당 → 보류 */
+    const byPortal = Object.keys(r.log||{}).some(function(k){ const x = r.log[k]; return !!x && x.s !== 'slack'; });
+    const setShip = function(){ p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; p.holdWhy = null; p.holdAt = null; p.holdBy = null; p.holdNote = null; };
+    const setHold = function(){ p.st = 'hold'; p.holdWhy = PT_STOCK_RE.test(pick.t) ? 'stock' : 'etc'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p.shipAt = null; p.shipBy = null; p.shipNote = null; };
+    if(r.old && !byPortal){   // 이전 자료: 답글로 출고 확인 · 보류(아직 출고 안 됨) · 확인 안 됨
+      if(pick && pick.k === 'ship'){ setShip(); p.chk = 'ship'; p.st = 'done'; p.doneAt = r.at; p.doneBy = '이전 자료'; }
+      else if(pick && pick.k === 'hold'){ setHold(); p.chk = 'hold'; p.doneAt = null; p.doneBy = null; }
+      else { p.chk = 'none'; p.st = 'done'; p.doneAt = r.at; p.doneBy = '이전 자료'; p.shipAt = r.at; p.shipBy = null; p.shipNote = 'Slack 답글로 출고 확인 안 됨'; p.src = null; p.holdWhy = null; p.holdAt = null; p.holdBy = null; p.holdNote = null; }
+      if(p.chk !== r.chk || p.shipAt !== r.shipAt) n++;
+    }
+    else if(!r.old && !byPortal){   // Slack 답글로만 처리된 새 신청
+      const st0 = r.st||'new';
+      if(pick && pick.k === 'ship'){ setShip(); p.st = 'ship'; p.who = pick.n||null; p.whoAt = pick.at; }
+      else if(pick && pick.k === 'hold'){ setHold(); p.who = null; p.whoAt = null; }
+      else if(st0 !== 'new'){ p.st = 'new'; p.src = null; p.who = null; p.whoAt = null; p.shipAt = null; p.shipBy = null; p.shipNote = null; p.holdWhy = null; p.holdAt = null; p.holdBy = null; p.holdNote = null; }
+      if(p.st && p.st !== st0){ const at = pick ? pick.at : Date.now(); p['log/'+at+'_slack'] = {op:pick ? pick.k : 'undo', n:pick ? pick.n||'' : '', t:pick ? pick.t.slice(0,120) : '답글로 다시 판단 — 처리 말 없음', s:'slack'}; n++; }
     }
     else if(pick){
-      if(r.old && r.st === 'done' && pick.k === 'ship'){ p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; p.chk = 'ship'; }
+      if(r.old && r.st === 'done' && pick.k === 'ship' && !r.noShip){ p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; p.chk = 'ship'; }
       else if(pick.k === 'ship' && ['new','claim','hold'].indexOf(r.st||'new') >= 0){ p.st = 'ship'; p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; if(!r.who){ p.who = pick.n||null; p.whoAt = pick.at; } p['log/'+pick.at+'_slack'] = {op:'ship', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
-      else if(pick.k === 'hold' && ['new','claim'].indexOf(r.st||'new') >= 0){ p.st = 'hold'; p.holdWhy = 'stock'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p['log/'+pick.at+'_slack'] = {op:'hold', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
+      else if(pick.k === 'hold' && ['new','claim'].indexOf(r.st||'new') >= 0){ p.st = 'hold'; p.holdWhy = PT_STOCK_RE.test(pick.t) ? 'stock' : 'etc'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p['log/'+pick.at+'_slack'] = {op:'hold', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
     }
     Object.keys(p).forEach(function(k){ upd[base+k] = p[k]; });
   });
@@ -1958,22 +1987,23 @@ function partsAct_(req){
   if(!isAdm && !/^FSOM/i.test(String(me.team||''))) return {ok:false,err:'담당·출고·완료는 FSOM 팀과 관리자만 할 수 있습니다',ver:NOTIFY_VER};
   const id = String(req.id||''); if(!/^pt_\d{6,12}_\d{1,8}$/.test(id)) return {ok:false,err:'bad id',ver:NOTIFY_VER};
   const r = db_('talk/slack/parts/'+id); if(!r || !SLACK_CH[r.ch]) return {ok:false,err:'신청이 없습니다',ver:NOTIFY_VER};
-  const op = String(req.op||''), name = String(me.name||'').slice(0,20), text = String(req.text||'').trim().slice(0,300), now = Date.now(), p = {};
+  const op = String(req.op||''), name = String(me.name||'').slice(0,20), text = String(req.text||'').trim().slice(0,300), now = Date.now(), p = {}, st = r.st||'new';
   let line = '';
+  const esc = function(x){ return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };   // 323: 메모의 <!channel>·<@U…> 가 Slack 에서 전체 알림·멘션이 되지 않게
   const PT_HOLD = {stock:'재고 없음', etc:'기타'};   // 사유는 두 가지만(사용자 결정 2026-12-04)
   if(op === 'claim'){ if(r.st !== 'new') return {ok:false,err:'이미 담당자가 있습니다 ('+(r.who||'')+')',ver:NOTIFY_VER}; p.st = 'claim'; p.who = name; p.whoAt = now; line = '[출고 담당] '+name; }
-  else if(op === 'ship'){ if(r.st === 'done') return {ok:false,err:'완료된 신청입니다',ver:NOTIFY_VER}; p.st = 'ship'; p.shipBy = name; p.shipAt = now; p.shipNote = text || null; if(!r.who){ p.who = name; p.whoAt = now; } line = '[출고] '+name+(text ? ' · '+text : ''); }
+  else if(op === 'ship'){ if(['new','claim','hold'].indexOf(st) < 0) return {ok:false,err:st === 'ship' ? '이미 출고한 신청입니다' : '완료된 신청입니다',ver:NOTIFY_VER}; p.st = 'ship'; p.src = null; p.shipBy = name; p.shipAt = now; p.shipNote = text || null; if(!r.who){ p.who = name; p.whoAt = now; } line = '[출고] '+name+(text ? ' · '+text : ''); }
   else if(op === 'hold'){ if(r.st === 'done' || r.st === 'ship') return {ok:false,err:'이미 출고·완료된 신청입니다',ver:NOTIFY_VER};
     const why = PT_HOLD[String(req.why||'')]; if(!why) return {ok:false,err:'보류 사유를 골라 주세요',ver:NOTIFY_VER};
-    p.st = 'hold'; p.holdWhy = String(req.why); p.holdBy = name; p.holdAt = now; p.holdNote = text || null; if(!r.who){ p.who = name; p.whoAt = now; }
+    p.st = 'hold'; p.src = null; p.holdWhy = String(req.why); p.holdBy = name; p.holdAt = now; p.holdNote = text || null; if(!r.who){ p.who = name; p.whoAt = now; }
     line = '[출고 보류] '+name+' · '+why+(text ? ' · '+text : ''); }
-  else if(op === 'done'){ p.st = 'done'; p.doneBy = name; p.doneAt = now; if(!r.who){ p.who = name; p.whoAt = now; }
+  else if(op === 'done'){ if(st !== 'ship' && st !== 'hold') return {ok:false,err:'출고 또는 보류 상태에서만 끝낼 수 있습니다',ver:NOTIFY_VER}; p.st = 'done'; p.doneBy = name; p.doneAt = now; if(!r.who){ p.who = name; p.whoAt = now; }
     if(r.st === 'hold' && !r.shipAt){ p.noShip = true; line = '[종결 · 출고 안 함] '+name+(text ? ' · '+text : ''); }   // 보류에서 바로 끝냄 = 출고하지 않음(엑셀 「출고 여부」)
     else { if(!r.shipAt){ p.shipBy = name; p.shipAt = now; } p.noShip = null; line = '[완료] '+name+(text ? ' · '+text : ''); } }
-  else if(op === 'reopen'){ p.st = r.shipAt ? 'ship' : r.holdAt ? 'hold' : (r.who ? 'claim' : 'new'); p.doneBy = null; p.doneAt = null; p.noShip = null; line = '[다시 열림] '+name; }
+  else if(op === 'reopen'){ if(st !== 'done') return {ok:false,err:'완료된 신청만 다시 열 수 있습니다',ver:NOTIFY_VER}; p.st = r.shipAt ? 'ship' : r.holdAt ? 'hold' : (r.who ? 'claim' : 'new'); p.doneBy = null; p.doneAt = null; p.noShip = null; line = '[다시 열림] '+name; }
   else return {ok:false,err:'bad op',ver:NOTIFY_VER};
   let slackOk = true;
-  if(P_('SLACK_BOT_TOKEN')){ try{ slackApi_('chat.postMessage',{channel:r.ch, thread_ts:r.ts, text:line, username:name+' (FS Portal)', unfurl_links:false}, true); }catch(e){ slackOk = false; } }
+  if(P_('SLACK_BOT_TOKEN')){ try{ slackApi_('chat.postMessage',{channel:r.ch, thread_ts:r.ts, text:esc(line), username:name+' (FS Portal)', unfurl_links:false}, true); }catch(e){ slackOk = false; } }
   else slackOk = false;
   p['log/'+now+'_'+op] = {op:op, n:name, t:text||null};
   dbPatch_('talk/slack/parts/'+id, p);

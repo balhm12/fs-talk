@@ -45,6 +45,12 @@ k=act('u_fsom','done','신청 취소','',id2);assert(k.ok&&db.talk.slack.parts[i
 k=act('u_fsom','reopen','','',id2);assert(k.ok&&db.talk.slack.parts[id2].st==='hold'&&!db.talk.slack.parts[id2].noShip,'다시 열면 보류로');
 k=act('u_fsom','ship','퀵','',id2);assert(k.ok&&db.talk.slack.parts[id2].st==='ship','보류 → 재고 입고 뒤 출고');
 assert(!act('u_fsom','hold','','etc',id2).ok,'출고한 뒤에는 보류 못 함');
+/* 323: 서버도 화면과 같은 순서만 — 새 신청을 바로 완료·출고 뒤 다시 출고·완료 아닌 것 다시 열기 못 함, 메모의 Slack 특수 문법은 글자로 */
+assert(!act('u_fsom','ship','',null,id2).ok&&!act('u_fsom','reopen','',null,id2).ok,'출고한 것은 다시 출고·다시 열기 못 함');
+{const t4='부품번호: 888\n부품명: pump\n수량: 1';hist[CH].push({ts:(now-10).toFixed(6),user:'U1',text:t4});g.slackPull(true);
+ const id3=Object.keys(db.talk.slack.parts).find(k=>k!==id&&k!==id2);assert(!act('u_fsom','done','',null,id3).ok,'새 신청은 바로 완료 못 함');
+ const s0=sent.length;assert(act('u_fsom','ship','<!channel> 확인 <@U1>',null,id3).ok&&sent.length===s0+1&&!/<!channel>|<@U1>/.test(sent[sent.length-1].text)&&/&lt;!channel&gt;/.test(sent[sent.length-1].text),'메모의 <!channel>·멘션은 Slack 에서 알림이 되지 않게');
+ assert(db.talk.slack.parts[id3].src==null,'포털 출고 = 기록 출처 포털');}
 /* 4) 규칙·화면 */
 const rules=JSON.parse(fs.readFileSync(path.join(__dirname,'../database.rules.json'),'utf8'));
 const sl=rules.rules.talk.slack;assert(sl['.write']===false&&sl.parts&&sl.parts['.indexOn'].includes('at')&&!('.write' in sl.parts),'parts = 서버만 쓰기, 날짜 색인');
