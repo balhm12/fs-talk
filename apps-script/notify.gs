@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v74';
+const NOTIFY_VER = 'v75';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1006,6 +1006,8 @@ function slackPull(force, opt){
       if(fetchOk && !batchFail && String(maxTs) !== String(PR['SLK_TS_'+ch])) props.setProperty('SLK_TS_'+ch, String(maxTs));   // 262: 바뀔 때만 씀   // maxTs 는 oldLast 에서 시작해 처리한 글까지 커짐(오래된 글부터 처리)
     });
     if(!PR.SLK_RESCAN_227) props.setProperty('SLK_RESCAN_227','1');
+    // 318: 부품 출고 채널의 지난 신청(사용자 지시 「11/20 부터」)을 한 번만 「이전 자료」(완료)로 가져옴 — 팀방 글·알림·Slack 답글 없음
+    if(!opt.newOnly && !PR.SLK_PT_IMP_1120){ try{ const n = slkPartsImport_(PT_IMPORT_SINCE, names); props.setProperty('SLK_PT_IMP_1120', String(n)); meta.ptImp = n; }catch(e){ meta.err = '부품 출고 이전 자료: '+String(e.message||e).slice(0,160); console.error(e); } }
     if(!PR.SLK_DEDUP_232){ try{ slkDedup232_(); props.setProperty('SLK_DEDUP_232','1'); }catch(e){ console.error(e); } }
     if(!PR.SLK_REQDUP_233){ try{ slkReqDedup233_(); props.setProperty('SLK_REQDUP_233','1'); }catch(e){ console.error(e); } }
     if(!PR.SLK_MERGE_287){ try{ slkMerge287_(); props.setProperty('SLK_MERGE_287','1'); }catch(e){ console.error(e); } }
@@ -1847,6 +1849,31 @@ function slkPartsOne_(m, ch, C, names){
   const v = {uid:'slack', name:(who||'Slack').slice(0,40), text:text.slice(0,4000), ts:at, slk:{ch:ch, ts:m.ts, cn:C.name}, pt:id};
   const upd = {}; upd[C.room+'/s'+slkKey_(m.ts)+'p'] = v; slkMsgWrite_(upd, []);
   SLK_PUSHQ.push({rooms:[C.room], name:v.name, text:head, at:at});
+}
+/* 318: 지난 신청 가져오기 — since(YYYY-MM-DD, 서울 0시)부터 지금까지 채널 맨 위 글 중 신청 양식인 것을 완료(old)로.
+ *  실제 출고일을 알 수 없어 출고일 = 신청일, 출고 메모 「Slack 이전 자료」(출고 목록 엑셀에 들어감 — 사용자 결정). 이미 있는 신청(최근 3일 자동 가져오기 등)은 그대로 둠 */
+const PT_IMPORT_SINCE = '2026-11-20';
+function slkPartsImport_(since, names){
+  const ch = Object.keys(SLACK_CH).filter(function(c){ return SLACK_CH[c].type === 'parts'; })[0]; if(!ch) return 0;
+  const oldest = String(new Date(since+'T00:00:00+09:00').getTime()/1000), have = db_('talk/slack/parts') || {}, upd = {};
+  let cursor = '', page = 0, n = 0;
+  do{
+    const prm = {channel:ch, oldest:oldest, limit:200}; if(cursor) prm.cursor = cursor;
+    const j = slackApi_('conversations.history', prm);
+    (j.messages||[]).forEach(function(m){
+      if(m.subtype && ['bot_message','file_share','thread_broadcast'].indexOf(m.subtype) < 0) return;
+      if(m.thread_ts && m.thread_ts !== m.ts) return;
+      if(m.bot_id && m.username && /FS (?:포털|Portal)/.test(m.username)) return;
+      const text = slkClean_(String(m.text||'')), f = slkPartsParse_(text); if(!f) return;
+      const id = 'pt_'+slkKey_(m.ts); if(have[id] || upd['slack/parts/'+id]) return;
+      const at = Math.round(+m.ts*1000), who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username || ''));
+      upd['slack/parts/'+id] = {ch:ch, ts:m.ts, at:at, by:who||'', t:text.slice(0,4000), f:f, st:'done', old:true, shipAt:at, shipNote:'Slack 이전 자료', doneAt:at, doneBy:'이전 자료'};
+      n++;
+    });
+    cursor = j.response_metadata && j.response_metadata.next_cursor || '';
+  }while(cursor && ++page < 20);
+  if(n) dbTalk_(upd);
+  return n;
 }
 /* 담당·출고·완료 — FSOM 팀(이름이 FSOM 으로 시작하는 팀)·관리자. 바꿀 때마다 Slack 스레드에 한 줄(사용자 지시 「처리하면 Slack 스레드에 자동으로」) */
 function partsAct_(req){

@@ -2173,7 +2173,7 @@ html[data-theme=dark] .ptxst{background:#1d3550;color:#8cc4ff}html[data-theme=da
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-04.317";
+const APP_VERSION="2026-12-04.318";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -4573,7 +4573,7 @@ function ptListDlg(tab){const c=$("pCard");c.textContent="";c.appendChild(el("h3
   const fn=(T.find(x=>x[0]===tab)||T[0])[2],L=Object.entries(ptData).map(([id,r])=>Object.assign({id},r)).filter(fn).sort((a,b)=>tab==="open"?((b.f&&b.f.rush?1:0)-(a.f&&a.f.rush?1:0))||(a.at-b.at):b.at-a.at);
   const ls=el("div","ptxlist");if(!L.length)ls.appendChild(el("p","hp","해당하는 신청이 없습니다 (최근 45일)."));
   L.forEach(r=>{const row=el("div","ptxrow");row.tabIndex=0;row.setAttribute("role","button");const w=el("span","ptxw");
-    const t=el("span","ptxt");t.appendChild(el("span","ptxst "+(r.st||"new"),PT_ST[r.st||"new"]));if(r.f&&r.f.rush){t.appendChild(document.createTextNode(" "));t.appendChild(el("span","ptxrush","급송"));}t.appendChild(document.createTextNode(" "+ptSum(r)));w.appendChild(t);
+    const t=el("span","ptxt");t.appendChild(el("span","ptxst "+(r.st||"new"),PT_ST[r.st||"new"]));if(r.f&&r.f.rush){t.appendChild(document.createTextNode(" "));t.appendChild(el("span","ptxrush","급송"));}if(r.old){t.appendChild(document.createTextNode(" "));t.appendChild(el("span","ptxst done","이전 자료"));}t.appendChild(document.createTextNode(" "+ptSum(r)));w.appendChild(t);
     w.appendChild(el("span","ptxs",[ptWhen(r.at),r.by,(r.f||{}).hosp||(r.f||{}).dest].filter(Boolean).join(" · ")));const lg=ptLog(r);if(lg.length)w.appendChild(el("span","ptxs",lg.join(" → ")));
     const a=el("div","ptxacts");ptActs(r,a,()=>ptListDlg(tab));if(a.childNodes.length)w.appendChild(a);row.appendChild(w);
     const go2=()=>{closeProfile();if(room!==PT_ROOM||view!=="chat")go("room-"+PT_ROOM);setTimeout(()=>jumpTo(ptMsgId(r)),120);};row.onclick=go2;row.onkeydown=e=>{if(e.key==="Enter"&&e.target===row)go2();};ls.appendChild(row);});
