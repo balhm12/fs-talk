@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v79';
+const NOTIFY_VER = 'v80';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -917,7 +917,7 @@ function slackPull(force, opt){
             slkToChan_(m, raw, text, slkPerson_(who), at, ch, C);   // 224: 모든 맨 위 글 → 채널 방 + 해당 팀·사무소방
           }
           if(C.type === 'feed' && /<\s*(기술|학술)\s*요청\s*>/.test(text)){   // 202: 요청 양식은 요청함 쪽으로
-            if(!hTeam && (/학술\s*요청/.test(text) || (!/<\s*인계\s*:\s*FS/i.test(text) && !/<\s*완료\s*:/.test(text)))) return;   // 321: CSO 「<기술요청><완료 : 이름>」 글은 요청(사용자 결정 — 예전 PR #76). 학술요청·CSO 인계는 FSG 요청 아님(머리말에 FS 팀으로 전달하면 요청)
+            if(!hTeam && (/학술\s*요청/.test(text) || !/<\s*인계\s*:\s*FS/i.test(text))) return;   // 학술요청·CSO 인계·CSO 완료(<완료 : 이름>)는 FSG 요청 아님(머리말에 FS 팀으로 전달하면 요청). 324: 321 에서 넣었던 CSO 완료 글은 다시 뺌(사용자 결정 「CSO에서 완료된건은 요청에서 제외」)
           }
           else if(C.type === 'feed'){
             if(seen) return;
@@ -941,6 +941,7 @@ function slackPull(force, opt){
             SLK_REQC = null;   // 261: 이 블록이 요청을 쓸 수 있으므로 현장 판정용 요청 목록 캐시를 비움
             if(blocks.length === 1 && hTeam) f.team = hTeam;   // 227: 「CSO Team 먼저 인계드렸으나, FS WEST … 전달」 같은 머리말 = FS 요청(양식이 학술요청이어도)
             else if(/학술\s*요청/.test(b) || (f.team && !/^FS/.test(f.team))) return;   // 202: 학술요청·CSO/SA 인계는 FSG 요청함에 넣지 않음
+            if(slkCsoDone_(f)) return;   // 324: CSO 가 끝낸 글(<완료 : 이름>)은 FS 팀으로 넘긴 것(인계 : FS·머리말)이 아니면 요청함에 넣지 않음 — 요청 채널도 같게
             const day = Utilities.formatDate(new Date(at), 'Asia/Seoul', 'yyyyMMdd');
             const id = (blocks.length > 1 || isSum) ? C.k+'_n'+slkHash_([f.hosp,f.eq,f.req].join('|')) : (C.k === 'talk' ? 'cso' : C.k)+'_d'+slkHash_([day,f.hosp,f.eq,f.req].join('|'));
             const cur = db_('talk/slack/req/'+id);
@@ -1008,6 +1009,7 @@ function slackPull(force, opt){
     });
     if(!PR.SLK_RESCAN_227) props.setProperty('SLK_RESCAN_227','1');
     if(!PR.SLK_RESCAN_321) props.setProperty('SLK_RESCAN_321','1');
+    if(!PR.SLK_CSO_324){ try{ meta.cso324 = slkCsoClean324_(); props.setProperty('SLK_CSO_324', String(meta.cso324)); }catch(e){ console.error(e); } }
     // 318: 부품 출고 채널의 지난 신청(사용자 지시 「11/20 부터」)을 한 번만 「이전 자료」(완료)로 가져옴 — 팀방 글·알림·Slack 답글 없음
     if(!opt.newOnly && !PR.SLK_PT_IMP_1120){ try{ const n = slkPartsImport_(PT_IMPORT_SINCE, names); props.setProperty('SLK_PT_IMP_1120', String(n)); meta.ptImp = n; }catch(e){ meta.err = '부품 출고 이전 자료: '+String(e.message||e).slice(0,160); console.error(e); } }
     if(!PR.SLK_DEDUP_232){ try{ slkDedup232_(); props.setProperty('SLK_DEDUP_232','1'); }catch(e){ console.error(e); } }
@@ -1303,6 +1305,16 @@ function slkExpandLink_(m, text){
   if(!body) return text;
   const cn = (SLACK_CH[lch] && SLACK_CH[lch].name) || 'Slack';
   return '↪ #'+cn+' 글\n'+body;
+}
+/* 324: CSO 완료 글 = 양식에 「<완료 : 이름>」(f.cso)이 있고 FS 팀으로 넘기지 않은 것(f.team 이 FS… 가 아님) — 요청함에서 제외(사용자 결정 2026-12-04) */
+function slkCsoDone_(f){ return !!(f && f.cso && !/^FS/i.test(String(f.team||''))); }
+/* 324: 한 번 — 321 로 요청함에 들어온 CSO 완료 글(최근 14일, Slack 에서 읽은 것)을 요청함에서 지움. 누가 담당을 잡은 것은 그대로 둠(진행 중일 수 있음).
+ *  Slack 원래 글·채널 방 글은 그대로(요청함 기록만 지움) */
+function slkCsoClean324_(){
+  const all = dbQuery_('talk/slack/req','orderBy="at"&startAt='+(Date.now()-14*864e5)) || {}, upd = {}; let n = 0;
+  Object.keys(all).forEach(function(id){ const r = all[id]; if(!r || r.kind === 'paste' || r.who || !slkCsoDone_(r.f)) return; upd['slack/req/'+id] = null; n++; });
+  if(n) dbTalk_(upd);
+  return n;
 }
 function slkDedup232_(){   // 한 번 — 팀 방에 두 번 들어간 같은 Slack 글(같은 사람·같은 내용·15분 안) 중 나중 것을 지움
   let n = 0;
