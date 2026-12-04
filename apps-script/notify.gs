@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v81';
+const NOTIFY_VER = 'v82';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1012,6 +1012,8 @@ function slackPull(force, opt){
     if(!PR.SLK_CSO_324){ try{ meta.cso324 = slkCsoClean324_(); props.setProperty('SLK_CSO_324', String(meta.cso324)); }catch(e){ console.error(e); } }
     // 318: 부품 출고 채널의 지난 신청(사용자 지시 「11/20 부터」)을 한 번만 「이전 자료」(완료)로 가져옴 — 팀방 글·알림·Slack 답글 없음
     if(!opt.newOnly && !PR.SLK_PT_IMP_1120){ try{ const n = slkPartsImport_(PT_IMPORT_SINCE, names); props.setProperty('SLK_PT_IMP_1120', String(n)); meta.ptImp = n; }catch(e){ meta.err = '부품 출고 이전 자료: '+String(e.message||e).slice(0,160); console.error(e); } }
+    // 327: 한 번 — 가져온 지난 신청(이전 자료)도 FSOM 방에 글·카드로(사용자 지적 「11월 데이터 없음」 — 목록·엑셀에만 있고 방에는 12월 글부터 보였음). 알림 없음
+    if(!opt.newOnly && !PR.SLK_PT_ROOM_327 && (PR.SLK_PT_IMP_1120 || meta.ptImp != null)){ try{ meta.ptRoom = slkPartsRoom327_(); props.setProperty('SLK_PT_ROOM_327', String(meta.ptRoom)); }catch(e){ console.error(e); } }
     if(!PR.SLK_DEDUP_232){ try{ slkDedup232_(); props.setProperty('SLK_DEDUP_232','1'); }catch(e){ console.error(e); } }
     if(!PR.SLK_REQDUP_233){ try{ slkReqDedup233_(); props.setProperty('SLK_REQDUP_233','1'); }catch(e){ console.error(e); } }
     if(!PR.SLK_MERGE_287){ try{ slkMerge287_(); props.setProperty('SLK_MERGE_287','1'); }catch(e){ console.error(e); } }
@@ -1906,6 +1908,14 @@ function slkPartsImport_(since, names){
   if(n) dbTalk_(upd);
   return n;
 }
+/* 327: 이전 자료(old) — 가져올 때는 방에 글을 만들지 않았던 것. 같은 열쇠(s{ts}p)·같은 모양으로 FSOM 방에 넣음(이전 자료는 가져올 때 방 글이 없던 것만이라 덮어쓰지 않음) */
+function slkPartsRoom327_(){
+  const all = dbQuery_('talk/slack/parts','orderBy="at"&startAt='+new Date(PT_IMPORT_SINCE+'T00:00:00+09:00').getTime()) || {}, upd = {}; let n = 0;
+  Object.keys(all).forEach(function(id){ const r = all[id], C = r && SLACK_CH[r.ch]; if(!r || !r.old || !r.ts || !C || !C.room) return;
+    upd['msgs/'+C.room+'/s'+slkKey_(r.ts)+'p'] = {uid:'slack', name:String(r.by||'Slack').slice(0,40), text:String(r.t||'').slice(0,4000), ts:r.at, slk:{ch:r.ch, ts:r.ts, cn:C.name}, pt:id}; n++; });
+  if(n) dbTalk_(upd);
+  return n;
+}
 /* 319: Slack 스레드 답글 → 신청 기록 (사용자 지시 「슬랙 답변을 보고 출고했는지 기록」, 포털과 Slack 모두 쓸 수 있음)
  *  - 10분마다 최근 35일 맨 위 글을 한 번 읽어(답글 수·마지막 답글 시각) 마지막 답글이 바뀐 신청만 conversations.replies 로 읽음(한 번에 40개까지, 나머지는 다음 5분)
  *  - 답글은 신청에 th/{ts} = {n, t, at} 로 남김(포털 카드·목록에 「Slack 답글」). 포털이 보낸 답글(「… (FS Portal)」)은 건너뜀
@@ -1915,7 +1925,7 @@ function slkPartsImport_(since, names){
  *    판단할 답글이 없거나 답글이 아예 없으면 「출고 확인 안 됨」(chk none — 완료로 두되 출고 메모에 표시). 출고 → 완료는 포털에서(또는 그대로 출고로 남음) */
 const PT_SHIP_RE = /(^(?:출고\s*)?완료\s*(?:했습니다|됐습니다|되었습니다|입니다|요)?\s*[.!~]*$|준비\s*완료|기\s*처리|처리\s*(?:됨|되었|됐|완료|했|하였|해\s*드렸)|출고\s*(?:완료|했|됨|됐|되었|하였|처리)|발송\s*(?:완료|했|됨|됐|되었|하였)|보냈|보내\s*드렸|택배\s*(?:접수|발송|보냄)|퀵\s*(?:접수|발송|보냄|불렀)|픽업|송장|운송장|전달\s*(?:완료|했|드렸))/;   // 326: 답글이 「완료」 한 마디·「준비완료」(사무소 수령) → 출고
 /* 323: 「불가·안 됨·못」 — 같은 문장에 처리 말이 있어도 보류(「출고불가 처리했습니다」「아직 출고 처리 안 됐습니다」「오늘 발송 못 합니다」) */
-const PT_NOT_RE = /((?:출고|발송|배송)\s*취소|취소\s*(?:함|했|됨|하였|합니다)|(?:출고|발송|배송|공급|전달)\s*(?:처리\s*)?(?:가\s*|이\s*|는\s*)?(?:불가|안\s*(?:됨|돼|됐|되|됩|했|함|합)|못)|(?:못|안)\s*(?:보내|보냅|보냄|드려|드립)|불가\s*처리)/;
+const PT_NOT_RE = /((?:출고|발송|배송)\s*(?:취소|보류)|취소\s*(?:함|했|됨|하였|합니다)|(?:출고|발송|배송|공급|전달)\s*(?:처리\s*)?(?:가\s*|이\s*|는\s*)?(?:불가|안\s*(?:됨|돼|됐|되|됩|했|함|합)|못)|(?:못|안)\s*(?:보내|보냅|보냄|드려|드립)|불가\s*처리)/;
 /* 재고 말 — 323: 넓던 「불가능」은 뺌(「방문 불가능」도 보류가 됐음 — 「출고 불가능」은 위 PT_NOT_RE) */
 const PT_HOLD_RE = /(재고\s*(?:가|는)?\s*(?:없|부족|0\s*개|소진)|품절|입고\s*(?:예정|후|되면|대기)|발주\s*(?:예정|중|했|넣)|백\s*오더|back\s*order)/i;
 /* 322: 보류 사유 — 재고 말이면 재고 없음, 그 밖(출고불가·외주창고 등)은 기타 */
@@ -1923,7 +1933,7 @@ const PT_STOCK_RE = /재고|품절|입고|발주|백\s*오더|back\s*order/i;
 /* 323: 묻는 말(「보냈나요?」「픽업 가능할까요?」)·송장 요청(「송장 번호 알려주세요」)은 판단하지 않음 */
 const PT_ASK_RE = /(\?|？|(?:나요|까요|니까|는지|인가요|었나|았나|했나|됐나|냐)\s*[~.!ㅠㅜ]*$)/;
 const PT_REQ_RE = /(?:송장|운송장)[^.!\n]{0,12}(?:알려|부탁|요청|주세요|주실)/;
-const PT_SYNC_V = 4;   // 판단 규칙이 바뀌면 올림 — 마지막 답글이 그대로여도 한 번 다시 읽음(322: 2, 323: 3, 326: 4 — 「완료」·「준비완료」·「출고취소」)
+const PT_SYNC_V = 5;   // 판단 규칙이 바뀌면 올림 — 마지막 답글이 그대로여도 한 번 다시 읽음(322: 2, 323: 3, 326: 4 — 「완료」·「준비완료」·「출고취소」, 327: 5 — 「출고 보류」)
 /* 문장마다: 불가 말 → 보류, 처리 말 → 출고, 재고 말 → 보류. 한 답글에 출고 문장이 하나라도 있으면 출고 */
 function slkPartsKind_(t){
   let k = '';
