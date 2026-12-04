@@ -7,7 +7,7 @@ const n0=sent.length;g.slackPull(true);
 const P=db.talk.slack.parts||{},V=Object.values(P);
 const old=V.find(r=>/101/.test(r.t)),neu=V.find(r=>/202/.test(r.t));
 assert(V.length===2,'신청 2건(잡담 제외): '+V.length);
-assert(old&&old.st==='done'&&old.old===true&&old.shipAt===old.at&&old.shipNote==='Slack 이전 자료','지난 신청 = 완료 · 이전 자료 · 출고일 = 신청일');
+assert(old&&old.st==='done'&&old.old===true&&old.shipAt===old.at&&(old.shipNote==='Slack 이전 자료'||(old.chk==='none'&&/확인 안 됨/.test(old.shipNote))),'지난 신청 = 완료 · 이전 자료 · 출고일 = 신청일(319: 답글이 없으면 같은 실행에서 「출고 확인 안 됨」 표시)');
 assert(neu&&neu.st==='new'&&!neu.old,'최근 신청은 그대로 새 신청');
 const fm=(db.talk.msgs||{}).fsom||{};assert(!Object.values(fm).some(m=>m&&m.pt==='pt_'+String(old.ts).replace('.','_')),'이전 자료는 팀방에 글을 만들지 않음');
 assert(sent.length===n0,'Slack 에 아무것도 보내지 않음');
