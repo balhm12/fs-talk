@@ -1934,7 +1934,7 @@ html[data-theme=dark] .postkb.on{background:#16324F;color:#8CC4F5;border-color:#
 .ptxtabs{display:flex;gap:6px;margin:4px 0 10px}.ptxtabs button{min-height:36px}
 .ptxtabs .btn{flex:1;width:auto!important;margin:0!important}
 @media(max-width:520px){.ptxbar{flex-wrap:nowrap;gap:8px;padding:6px 12px}.ptxbar>b{display:none}.ptxbar .ptxn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ptxbar button{padding:6px 10px;white-space:nowrap}}
-.ptxf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ptxf label{text-align:left;display:block;font-size:12px;color:var(--sub);margin-bottom:4px}.ptxf input,.ptxf select{width:100%;min-height:40px;box-sizing:border-box}
+.ptxf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ptxf .ptxfw{grid-column:1/-1}.ptxnote{text-align:left}.ptxf label{text-align:left;display:block;font-size:12px;color:var(--sub);margin-bottom:4px}.ptxf input,.ptxf select{width:100%;min-height:40px;box-sizing:border-box}
 html[data-theme=dark] .ptxst{background:#1d3550;color:#8cc4ff}html[data-theme=dark] .ptxst.claim{background:#2c2550;color:#c3b4ff}html[data-theme=dark] .ptxst.hold{background:#3d2f12;color:#f3c66b}html[data-theme=dark] .ptxst.ship{background:#173a1d;color:#7fd98a}html[data-theme=dark] .ptxst.done{background:#2a2f36;color:#aab4c0}html[data-theme=dark] .ptxrush{background:#4a1d1d;color:#ff9a96}
 </style>
 
@@ -4578,25 +4578,30 @@ function ptListDlg(tab){const c=$("pCard");c.textContent="";c.appendChild(el("h3
     const a=el("div","ptxacts");ptActs(r,a,()=>ptListDlg(tab));if(a.childNodes.length)w.appendChild(a);row.appendChild(w);
     const go2=()=>{closeProfile();if(room!==PT_ROOM||view!=="chat")go("room-"+PT_ROOM);setTimeout(()=>jumpTo(ptMsgId(r)),120);};row.onclick=go2;row.onkeydown=e=>{if(e.key==="Enter"&&e.target===row)go2();};ls.appendChild(row);});
   c.appendChild(ls);const bt=el("div","slkcb");const x=el("button","btn","닫기");x.onclick=closeProfile;bt.appendChild(x);c.appendChild(bt);$("pOv").hidden=false;}
-function ptXlsDlg(){const c=$("pCard");c.textContent="";c.appendChild(el("h3",null,"부품 출고 엑셀 받기"));
+function ptXlsDlg(){const c=$("pCard");c.textContent="";c.appendChild(el("h3",null,"엑셀 받기"));
   const now=new Date(),d0=new Date(now.getFullYear(),now.getMonth(),1);const g=el("div","ptxf");
   const fld=(id,lab,node)=>{const w=el("div");const l=el("label",null,lab);l.htmlFor=id;node.id=id;w.appendChild(l);w.appendChild(node);g.appendChild(w);return node;};
   const a=fld("ptxFrom","시작일",el("input"));a.type="date";a.value=ymd(d0);const b=fld("ptxTo","종료일",el("input"));b.type="date";b.value=ymd(now);
-  const s=fld("ptxBasis","기간 기준",el("select"));[["at","신청일"],["shipAt","출고일"]].forEach(([v,t])=>{const o=el("option",null,t);o.value=v;s.appendChild(o);});
-  const k=fld("ptxSt","상태",el("select"));[["all","전체"],["out","출고·완료만"]].forEach(([v,t])=>{const o=el("option",null,t);o.value=v;k.appendChild(o);});c.appendChild(g);
+  const k=fld("ptxKind","내용",el("select"));[["out","출고 목록 — 출고일 기준"],["all","전체 신청 — 신청일 기준"]].forEach(([v,t])=>{const o=el("option",null,t);o.value=v;k.appendChild(o);});k.parentNode.classList.add("ptxfw");
+  const nt=el("p","hp ptxnote");const note=()=>{nt.textContent=k.value==="out"?"출고(또는 출고 뒤 완료)로 표시한 부품만, 출고일 기준입니다. 열: 출고일 · 병원명 · 요청자 · 부품번호 · 부품명 · 수량 · 장비 · 받는 곳 · 급송 · 출고 담당 · 출고 메모 · 신청일.":"고른 기간에 들어온 신청 전체(보류·출고 안 함 포함)와 처리 기록입니다. 부품 한 종류가 한 줄입니다.";};k.onchange=note;note();
+  c.appendChild(g);
   const bt=el("div","slkcb");const ok=el("button","btn pri","엑셀 받기");ok.onclick=async()=>{const s0=new Date(a.value+"T00:00:00").getTime(),e0=new Date(b.value+"T23:59:59").getTime();if(!(s0<=e0)){toast("기간을 확인해 주세요.");return;}
-    ok.disabled=true;try{await ptXls(s0,e0,s.value,k.value);closeProfile();}catch(e){toast("엑셀을 만들지 못했습니다: "+(e.message||e));}ok.disabled=false;};bt.appendChild(ok);
-  const no=el("button","btn","취소");no.onclick=closeProfile;bt.appendChild(no);c.appendChild(bt);
-  c.appendChild(el("p","hp","부품 한 종류가 한 줄입니다. 출고일 기준이면 출고(또는 완료)로 표시한 신청만 들어갑니다."));$("pOv").hidden=false;}
-async function ptXls(s0,e0,basis,stf){track("pt_xls");
-  const snap=await R("slack/parts").orderByChild("at").startAt(basis==="at"?s0:s0-180*864e5).endAt(e0).once("value");const all=snap.val()||{};
-  const L=Object.values(all).filter(r=>{const t=basis==="at"?r.at:r.shipAt;return t&&t>=s0&&t<=e0&&(stf!=="out"||r.st==="ship"||r.st==="done");}).sort((x,y)=>(basis==="at"?x.at-y.at:x.shipAt-y.shipAt));
-  if(!L.length){toast("이 기간에 해당하는 신청이 없습니다.");return;}
-  const XL=await loadXlsx(),dt=t=>t?ymd(new Date(t))+" "+pad(new Date(t).getHours())+":"+pad(new Date(t).getMinutes()):"";
-  const H=["신청일시","신청자(Slack)","병원명","장비","받는 곳","현장 담당","급송","부품번호","부품명","수량","수량(숫자)","상태","출고 여부","출고 담당","출고일시","출고 메모","보류 사유","보류일시","보류 메모","완료일시"],rows=[H];
-  L.forEach(r=>{const f=r.f||{},it=(f.items&&f.items.length)?f.items:[{}];it.forEach(x=>rows.push([dt(r.at),r.by||"",f.hosp||"",f.eq||"",f.dest||"",f.owner||"",f.rush===true?"O":f.rush===false?"X":(f.rushRaw||""),x.no||"",x.name||"",x.qty||"",x.n==null?"":x.n,PT_ST[r.st||"new"],r.shipAt?"출고":r.noShip?"출고 안 함":"",r.shipBy||"",dt(r.shipAt),r.shipNote||"",PT_HOLD[r.holdWhy]||"",dt(r.holdAt),r.holdNote||"",dt(r.doneAt)]));});
-  const ws=XL.utils.aoa_to_sheet(rows);ws["!cols"]=[16,12,18,12,24,10,6,14,28,8,8,8,10,10,16,20,14,16,20,16].map(w=>({wch:w}));const wb=XL.utils.book_new();XL.utils.book_append_sheet(wb,ws,"부품출고");
-  const tag=d=>ymd(new Date(d)).replace(/-/g,"");XL.writeFile(wb,"부품출고_"+tag(s0)+"-"+tag(e0)+".xlsx");toast((rows.length-1)+"줄(신청 "+L.length+"건)을 엑셀로 받았습니다.");}
+    ok.disabled=true;try{await ptXls(s0,e0,k.value);closeProfile();}catch(e){toast("엑셀을 만들지 못했습니다: "+(e.message||e));}ok.disabled=false;};bt.appendChild(ok);
+  const no=el("button","btn","취소");no.onclick=closeProfile;bt.appendChild(no);c.appendChild(bt);c.appendChild(nt);$("pOv").hidden=false;}
+/* 엑셀(2026-12-04 사용자 지시 「출고된 리스트를 날짜·병원명·요청인원·부품번호·부품 이름 등으로」): out = 출고 목록(출고일 기준, 출고한 부품만), all = 신청 전체.
+   병원명 = 글의 병원명(없으면 받는 곳 — 「부품번호…받는곳: ○○병원」 양식), 요청자 = 글의 담당자(없으면 Slack 에 올린 사람) */
+async function ptXls(s0,e0,kind){track("pt_xls_"+kind);const out=kind==="out";
+  const snap=await R("slack/parts").orderByChild("at").startAt(out?s0-180*864e5:s0).endAt(e0).once("value");const all=snap.val()||{};
+  const L=Object.values(all).filter(r=>out?(r.shipAt&&r.shipAt>=s0&&r.shipAt<=e0&&(r.st==="ship"||r.st==="done")):(r.at>=s0&&r.at<=e0)).sort((x,y)=>out?x.shipAt-y.shipAt:x.at-y.at);
+  if(!L.length){toast(out?"이 기간에 출고한 부품이 없습니다.":"이 기간에 들어온 신청이 없습니다.");return;}
+  const XL=await loadXlsx(),dt=t=>t?ymd(new Date(t))+" "+pad(new Date(t).getHours())+":"+pad(new Date(t).getMinutes()):"",dd=t=>t?ymd(new Date(t)):"";
+  const hosp=f=>f.hosp||f.dest||"",who=(r,f)=>f.owner||r.by||"",rush=f=>f.rush===true?"O":f.rush===false?"X":(f.rushRaw||""),rows=[];let H,W;
+  if(out){H=["출고일","병원명","요청자","부품번호","부품명","수량","수량(숫자)","장비","받는 곳","급송","출고 담당","출고 메모","신청일"];W=[11,20,10,14,30,8,8,12,26,6,10,22,11];
+    L.forEach(r=>{const f=r.f||{},it=(f.items&&f.items.length)?f.items:[{}];it.forEach(x=>rows.push([dd(r.shipAt),hosp(f),who(r,f),x.no||"",x.name||"",x.qty||"",x.n==null?"":x.n,f.eq||"",f.dest||"",rush(f),r.shipBy||"",r.shipNote||"",dd(r.at)]));});}
+  else{H=["신청일시","병원명","요청자","Slack 작성자","부품번호","부품명","수량","수량(숫자)","장비","받는 곳","급송","상태","출고 여부","출고 담당","출고일시","출고 메모","보류 사유","보류일시","보류 메모","완료일시"];W=[16,20,10,12,14,30,8,8,12,26,6,8,10,10,16,22,10,16,20,16];
+    L.forEach(r=>{const f=r.f||{},it=(f.items&&f.items.length)?f.items:[{}];it.forEach(x=>rows.push([dt(r.at),hosp(f),who(r,f),r.by||"",x.no||"",x.name||"",x.qty||"",x.n==null?"":x.n,f.eq||"",f.dest||"",rush(f),PT_ST[r.st||"new"],r.shipAt?"출고":r.noShip?"출고 안 함":"",r.shipBy||"",dt(r.shipAt),r.shipNote||"",PT_HOLD[r.holdWhy]||"",dt(r.holdAt),r.holdNote||"",dt(r.doneAt)]));});}
+  const ws=XL.utils.aoa_to_sheet([H].concat(rows));ws["!cols"]=W.map(w=>({wch:w}));ws["!autofilter"]={ref:"A1:"+XL.utils.encode_col(H.length-1)+"1"};const wb=XL.utils.book_new();XL.utils.book_append_sheet(wb,ws,out?"출고목록":"신청전체");
+  const tag=d=>ymd(new Date(d)).replace(/-/g,"");XL.writeFile(wb,(out?"부품출고목록_":"부품출고신청_")+tag(s0)+"-"+tag(e0)+".xlsx");toast(rows.length+"줄(신청 "+L.length+"건)을 엑셀로 받았습니다.");}
 function slkH(s){let a=0x811c9dc5,b=0x9e3779b9;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822519);}return (a>>>0).toString(36)+(b>>>0).toString(36);}
 function slkSrc(r){return r.kind==="paste"?(r.src||"etc"):r.kind;}
 function slkNightRegion(a){ a = String(a||'');
