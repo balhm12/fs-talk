@@ -304,22 +304,29 @@ if(require.main===module){
   assert(db.talk.slack.meta.push && db.talk.slack.meta.push.posts===2,'보낸 기록 meta.push');
   console.log('slack_pull 235: 통과');
 }
-// 321(예전 PR #76): CSO 가 처리하고 #group-sysmex-talk 에 올린 「<기술요청><완료 : 이름>」 = 요청(사용자 결정), 학술요청은 그대로 건너뜀, 같은 요청의 완료 글은 재요청 아님
+// 324: CSO 가 처리하고 올린 「<기술요청><완료 : 이름>」 = 요청함에 넣지 않음(사용자 결정 「CSO에서 완료된건은 요청에서 제외」 — 321 을 되돌림).
+//  #group-sysmex-talk·요청 채널 모두. FS 팀으로 넘긴 글(인계 : FS …)은 그대로 요청. 321 로 이미 들어온 것은 한 번 지움(담당이 있는 것은 둠)
 if(require.main===module){
   const assert=require('assert');const RQ=()=>Object.values(db.talk.slack.req||{}).filter(Boolean);
   const t3=Date.now()/1000-100;
-  const done=(h,r)=>`&lt; 기술요청 &gt;&lt; 완료 : 테스트9 &gt;\n1) 기 관 명 : ${h}\n2) 장 비 명 : XN-10\n3) 요청사항 : ${r}\n4) 확인/조치 : 키 누르고 인식`;
-  hist.C0AT8RP3QDN=[];hist.C0AHFJGKMTL=[];
+  const done=(h,r,inj)=>`&lt; 기술요청 &gt;${inj||''}&lt; 완료 : 테스트9 &gt;\n1) 기 관 명 : ${h}\n2) 장 비 명 : XN-10\n3) 요청사항 : ${r}\n4) 확인/조치 : 키 누르고 인식`;
+  // 321 로 들어와 있던 것(담당 없음 → 지움, 담당 있음 → 둠)
+  db.talk.slack.req=db.talk.slack.req||{};
+  db.talk.slack.req.cso_dOLD1={ch:'C0C6U7RQ44D',ts:'1.1',kind:'cso',at:Date.now()-2*864e5,t:'x',f:{hosp:'테스트옛병원',eq:'XN-10',req:'a',cso:'테스트9'},st:'new'};
+  db.talk.slack.req.cso_dOLD2={ch:'C0C6U7RQ44D',ts:'1.2',kind:'cso',at:Date.now()-2*864e5,t:'x',f:{hosp:'테스트옛병원2',eq:'XN-10',req:'b',cso:'테스트9'},st:'claim',who:'테스트오'};
+  db.talk.slack.req.cso_dOLD3={ch:'C0C6U7RQ44D',ts:'1.3',kind:'cso',at:Date.now()-2*864e5,t:'x',f:{hosp:'테스트옛병원3',eq:'XN-10',req:'c',cso:'테스트9',team:'FS WEST'},st:'new'};
+  hist.C0AT8RP3QDN=[{ts:(t3+1).toFixed(6),user:'U3',text:done('테스트요청채널병원','QC 등록 문의')}];hist.C0AHFJGKMTL=[];
   hist.C0C6U7RQ44D=[{ts:t3.toFixed(6),user:'U3',text:done('테스트구병원','소모품 인식')},
+    {ts:(t3+3).toFixed(6),user:'U3',text:done('테스트넘김병원','소모품 인식','&lt;인계 : FS WEST&gt;')},
     {ts:(t3+5).toFixed(6),user:'U3',text:'&lt;학술요청&gt;&lt;완료 : 테스트9 &gt;\n1) 기 관 명 : 테스트십병원\n2) 장 비 명 : XN-10\n3) 요청사항 : 문의'}];
   for(const k in props) if(k.startsWith('SLK_TS_')) props[k]=String(t3-1);
-  g.slackPull(true);
-  const a=RQ().find(r=>r.f&&r.f.hosp==='테스트구병원');
-  assert(a&&a.st&&a.f.cso==='테스트9'&&a.kind==='cso','완료 양식 기술요청 → 새 요청(CSO 완료 이름)');
+  delete props.SLK_CSO_324;g.slackPull(true);
+  assert(!RQ().some(r=>r.f&&r.f.hosp==='테스트구병원'),'#group-sysmex-talk CSO 완료 글 → 요청 아님');
+  assert(!RQ().some(r=>r.f&&r.f.hosp==='테스트요청채널병원'),'요청 채널의 CSO 완료 글도 요청 아님');
+  const kept=RQ().find(r=>r.f&&r.f.hosp==='테스트넘김병원');assert(kept&&kept.f.cso==='테스트9','완료 글이어도 FS 팀으로 넘긴 것(인계 : FS)은 요청');
   assert(!RQ().some(r=>r.f&&r.f.hosp==='테스트십병원'),'학술요청은 건너뜀');
-  hist.C0C6U7RQ44D=[{ts:(t3+90).toFixed(6),user:'U3',text:done('테스트구병원','소모품 인식')+'\n추가 메모'}];
-  g.slackPull(true);
-  const b=RQ().find(r=>r.f&&r.f.hosp==='테스트구병원');assert(!b.rr,'완료 글은 재요청 아님');
-  delete props.SLK_RESCAN_321;g.slackPull(true);assert(props.SLK_RESCAN_321,'다시 보기 한 번 표시');
-  console.log('slack_pull 321: 통과');
+  assert(!db.talk.slack.req.cso_dOLD1&&db.talk.slack.req.cso_dOLD2&&db.talk.slack.req.cso_dOLD3&&props.SLK_CSO_324==='1','이미 들어온 CSO 완료 요청은 지움(담당 있는 것·FS 로 넘긴 것은 둠), 한 번만');
+  const html=fs.readFileSync(require('path').join(__dirname,'../index.html'),'utf8');
+  assert(/건너뜀 · CSO 완료 글/.test(html)&&/r\.kind!=="paste"&&!r\.who&&r\.f\.cso/.test(html),'화면 미리보기·요청함도 같은 기준');
+  console.log('slack_pull 324: 통과');
 }
