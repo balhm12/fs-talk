@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v75';
+const NOTIFY_VER = 'v76';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1019,6 +1019,8 @@ function slackPull(force, opt){
     // 213: 확인(✅)·답글 맞추기를 1분마다(요청 채널 기록 2번 읽기로 가볍게). Slack 이벤트가 들어오고 있으면 5분마다만(이벤트가 바로 처리함)
     // 214: 이벤트가 잠금에 막혀 못 한 확인 맞추기(slkSyncPend)는 다음 1분 트리거가 바로 함
     if(!opt.newOnly && (force || !evOn || min % 5 === 0 || cch.get('slkSyncPend'))){ cch.remove('slkSyncPend'); try{ slkSync_(names); }catch(e){ meta.err = '확인 맞추기: '+String(e.message||e).slice(0,160); console.error(e); } }
+    // 319: 부품 출고 신청의 Slack 스레드 답글 읽기(포털·Slack 어느 쪽에서 처리해도 기록되게) — 10분마다(3·13·23…분, 5분째 확인 맞추기와 겹치지 않게 — 외부 호출 한도 tests/slack_poll.js), 답글이 바뀐 글만
+    if(!opt.newOnly && (force || min % 10 === 3)){ try{ const pn = slkPartsSync_(names); if(pn) meta.ptSync = pn; }catch(e){ meta.err = '부품 출고 답글: '+String(e.message||e).slice(0,160); console.error(e); } }
     if(!opt.newOnly && min % 30 === 0){ try{ slkTrimFeed_(); }catch(e){ console.error(e); } }
     if(!opt.newOnly && (force || min % 5 === 0)){ try{ const er = slkEscalate_(); if(er) meta.esc = er; }catch(e){ console.error(e); } }
     // 299-2: 학술 응대 건수를 KPI 대시보드로 — 3시간에 한 번(하루 약 8번, 외부 호출 3번씩). 계정이 없으면 아무것도 안 함
@@ -1873,6 +1875,54 @@ function slkPartsImport_(since, names){
     cursor = j.response_metadata && j.response_metadata.next_cursor || '';
   }while(cursor && ++page < 20);
   if(n) dbTalk_(upd);
+  return n;
+}
+/* 319: Slack 스레드 답글 → 신청 기록 (사용자 지시 「슬랙 답변을 보고 출고했는지 기록」, 포털과 Slack 모두 쓸 수 있음)
+ *  - 10분마다 최근 35일 맨 위 글을 한 번 읽어(답글 수·마지막 답글 시각) 마지막 답글이 바뀐 신청만 conversations.replies 로 읽음(한 번에 40개까지, 나머지는 다음 5분)
+ *  - 답글은 신청에 th/{ts} = {n, t, at} 로 남김(포털 카드·목록에 「Slack 답글」). 포털이 보낸 답글(「… (FS Portal)」)은 건너뜀
+ *  - 신청한 사람이 아닌 사람의 답글로 상태를 맞춤: 처리·출고 말(기처리·처리됨·출고 완료·발송·보냈·택배·퀵·픽업·송장·전달 …) → 출고(shipBy = 답글 쓴 사람, shipAt = 답글 시각, src slack),
+ *    재고 없음·품절·입고 예정·발주 → 출고 보류(재고 없음). 새 신청·담당·보류에서만 바꾸고, 포털에서 이미 출고·완료한 것은 바꾸지 않음.
+ *    이전 자료(old, 사용자 지시 「기존 슬랙 부품요청건도 출고 여부 확인」): 출고 답글 → 출고 확인(chk ship, 출고일·담당·메모 = 답글), 재고 답글 → 출고 보류로 되돌림(chk hold),
+ *    판단할 답글이 없거나 답글이 아예 없으면 「출고 확인 안 됨」(chk none — 완료로 두되 출고 메모에 표시). 출고 → 완료는 포털에서(또는 그대로 출고로 남음) */
+const PT_SHIP_RE = /(기\s*처리|처리\s*(?:됨|되었|완료|했|하였|해\s*드렸)|출고\s*(?:완료|했|됨|되었|하였|처리)|발송\s*(?:완료|했|됨|되었|하였)|보냈|보내\s*드렸|택배\s*(?:접수|발송|보냄)|퀵\s*(?:접수|발송|보냄|불렀)|픽업|송장|운송장|전달\s*(?:완료|했|드렸))/;
+const PT_HOLD_RE = /(재고\s*(?:가|는)?\s*(?:없|부족|0\s*개|소진)|품절|입고\s*(?:예정|후|되면|대기)|발주\s*(?:예정|중|했|넣)|백\s*오더|back\s*order)/i;
+function slkPartsKind_(t){ t = String(t||''); return PT_SHIP_RE.test(t) ? 'ship' : PT_HOLD_RE.test(t) ? 'hold' : ''; }
+function slkPartsSync_(names){
+  const ch = Object.keys(SLACK_CH).filter(function(c){ return SLACK_CH[c].type === 'parts'; })[0]; if(!ch) return 0;
+  const all = dbQuery_('talk/slack/parts','orderBy="at"&startAt='+(Date.now()-35*864e5)) || {}; if(!Object.keys(all).length) return 0;
+  const hist = {}; let cursor = '', page = 0;
+  do{ const prm = {channel:ch, oldest:String((Date.now()-35*864e5)/1000), limit:200}; if(cursor) prm.cursor = cursor;
+    const j = slackApi_('conversations.history', prm); (j.messages||[]).forEach(function(m){ if(m.reply_count) hist[m.ts] = m; });
+    cursor = j.response_metadata && j.response_metadata.next_cursor || ''; }while(cursor && ++page < 10);
+  let n = 0, fetched = 0; const upd = {};
+  // 319-2: 가져온 이전 자료(출고일 = 신청일로 가정)의 출고 여부를 답글로 확인 — 답글이 없으면 「출고 확인 안 됨」(chk none)
+  Object.keys(all).forEach(function(id){ const r = all[id];
+    if(r && r.old && !r.chk && r.ts && !hist[r.ts]){ upd['slack/parts/'+id+'/chk'] = 'none'; upd['slack/parts/'+id+'/shipNote'] = 'Slack 답글 없음 — 출고 확인 안 됨'; n++; } });
+  Object.keys(all).forEach(function(id){
+    const r = all[id]; if(!r || !r.ts || r.ch !== ch) return; const h = hist[r.ts]; if(!h || String(h.latest_reply||'') === String(r.thLast||'') || fetched >= 40) return;
+    fetched++; let j; try{ j = slackApi_('conversations.replies', {channel:ch, ts:r.ts, limit:100}); }catch(e){ return; }
+    const msgs = (j.messages||[]).filter(function(m){ return m.ts !== r.ts && !(m.username && /\(FS (?:포털|Portal)\)/.test(m.username)) && !(m.bot_id && /FS (?:포털|Portal)/.test(m.username||'')); });
+    const p = {thLast:h.latest_reply||null}, base = 'slack/parts/'+id+'/';
+    let pick = null;
+    msgs.forEach(function(m){ const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username||'')), t = slkClean_(String(m.text||'')).slice(0,300), at = Math.round(+m.ts*1000);
+      p['th/'+slkKey_(m.ts)] = {n:who||'', t:t, at:at};
+      if(who && who === r.by) return;   // 신청한 사람의 답글(감사합니다 등)은 상태 판단에 쓰지 않음
+      const k = slkPartsKind_(t); if(k && (!pick || k === 'ship' || pick.k !== 'ship')) pick = {k:k, n:who, t:t, at:at};   // 출고 말이 보류 말보다 앞섬
+    });
+    if(r.old && !r.chk){   // 이전 자료: 답글로 출고 확인 · 보류(아직 출고 안 됨) · 확인 안 됨
+      if(pick && pick.k === 'ship'){ p.chk = 'ship'; p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; }
+      else if(pick && pick.k === 'hold'){ p.chk = 'hold'; p.st = 'hold'; p.holdWhy = 'stock'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p.shipAt = null; p.shipNote = null; p.doneAt = null; p.doneBy = null; }
+      else { p.chk = 'none'; p.shipNote = 'Slack 답글로 출고 확인 안 됨'; }
+      n++;
+    }
+    else if(pick){
+      if(r.old && r.st === 'done' && pick.k === 'ship'){ p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; p.chk = 'ship'; }
+      else if(pick.k === 'ship' && ['new','claim','hold'].indexOf(r.st||'new') >= 0){ p.st = 'ship'; p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; if(!r.who){ p.who = pick.n||null; p.whoAt = pick.at; } p['log/'+pick.at+'_slack'] = {op:'ship', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
+      else if(pick.k === 'hold' && ['new','claim'].indexOf(r.st||'new') >= 0){ p.st = 'hold'; p.holdWhy = 'stock'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p['log/'+pick.at+'_slack'] = {op:'hold', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
+    }
+    Object.keys(p).forEach(function(k){ upd[base+k] = p[k]; });
+  });
+  if(Object.keys(upd).length) dbTalk_(upd);
   return n;
 }
 /* 담당·출고·완료 — FSOM 팀(이름이 FSOM 으로 시작하는 팀)·관리자. 바꿀 때마다 Slack 스레드에 한 줄(사용자 지시 「처리하면 Slack 스레드에 자동으로」) */

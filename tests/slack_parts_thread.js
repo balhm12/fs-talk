@@ -1,0 +1,30 @@
+// 319: 부품 출고 신청의 Slack 스레드 답글 → 신청 기록(답글 보관 · 출고/보류 맞춤) — 포털·Slack 어느 쪽에서 처리해도
+const assert=require('assert');const H=require('./slack_pull.js');const {g,db,hist,replies,sent,cache,calls}=H;cache.at='tok';
+const CH='C0CKH9GLFJN',now=Date.now()/1000,day=86400,T=x=>x.toFixed(6);
+const form=n=>'부품번호: '+n+'\n부품명: 테스트부품'+n+'\n수량: 1ea\n받는곳: 테스트병원\n담당자: 테스트1\n급송여부: x';
+const a=T(now-300),b=T(now-240),c=T(now-180),d=T(now-10*day),e=T(now-8*day),f=T(now-7*day);
+hist[CH]=[{ts:d,user:'U1',text:form(400),reply_count:1,latest_reply:T(now-9*day)},{ts:e,user:'U1',text:form(500)},{ts:f,user:'U1',text:form(600),reply_count:1,latest_reply:T(now-6*day)},
+  {ts:a,user:'U1',text:form(100),reply_count:2,latest_reply:T(now-100)},{ts:b,user:'U1',text:form(200),reply_count:1,latest_reply:T(now-90)},{ts:c,user:'U1',text:form(300),reply_count:2,latest_reply:T(now-80)}];
+replies[CH+'|'+a]=[{ts:T(now-120),user:'U2',text:'기처리됨'},{ts:T(now-100),user:'U1',text:'감사합니다!!'}];
+replies[CH+'|'+b]=[{ts:T(now-90),user:'U2',text:'재고 없어서 12/10 입고 예정입니다'}];
+replies[CH+'|'+c]=[{ts:T(now-85),user:'U1',text:'혹시 보냈나요?'},{ts:T(now-80),username:'테스트9 (FS Portal)',bot_id:'B1',text:'[출고] 테스트9'}];
+replies[CH+'|'+f]=[{ts:T(now-6*day),user:'U2',text:'재고 없어 입고 후 보내드리겠습니다'}];
+replies[CH+'|'+d]=[{ts:T(now-9*day),user:'U2',text:'택배 발송했습니다 CJ 1234'}];
+const n0=sent.length;g.slackPull(true);
+const P=db.talk.slack.parts,by=n=>Object.values(P).find(r=>new RegExp('부품'+n).test(r.t));
+const A=by(100),B=by(200),C=by(300),D=by(400),E=by(500),F=by(600);
+assert(A.st==='ship'&&A.src==='slack'&&A.shipBy==='테스트2'&&A.shipNote==='기처리됨'&&Object.keys(A.th).length===2,'「기처리됨」(신청자 아닌 사람) → 출고, 답글 2개 보관');
+assert(B.st==='hold'&&B.holdWhy==='stock'&&/입고 예정/.test(B.holdNote),'재고 없음·입고 예정 → 출고 보류');
+assert((C.st||'new')==='new'&&Object.keys(C.th).length===1,'신청자 본인 답글은 판단 안 함 · 포털이 보낸 답글은 건너뜀');
+assert(D.old&&D.st==='done'&&D.chk==='ship'&&D.shipBy==='테스트2'&&/택배 발송/.test(D.shipNote)&&D.shipAt<Date.now()-8*864e5,'이전 자료: 완료 그대로, 출고일·담당·메모를 실제 답글로');
+assert(E.old&&E.st==='done'&&E.chk==='none'&&/확인 안 됨/.test(E.shipNote),'이전 자료 · 답글 없음 → 출고 확인 안 됨');
+assert(F.old&&F.st==='hold'&&F.chk==='hold'&&!F.shipAt&&!F.doneAt,'이전 자료 · 재고 답글 → 보류로 되돌림(아직 출고 안 됨)');
+assert(sent.length===n0,'Slack 에서 읽기만 — 아무것도 보내지 않음');
+const r0=calls.filter(u=>u.includes('conversations.replies')).length;g.slackPull(true);
+assert(calls.filter(u=>u.includes('conversations.replies')).length===r0,'마지막 답글이 그대로면 다시 읽지 않음');
+/* 포털에서 이미 출고·완료한 것은 Slack 답글로 바꾸지 않음 */
+db.talk.slack.parts[Object.keys(P).find(k=>P[k]===B)].st='done';hist[CH].find(m=>m.ts===b).latest_reply=T(now-50);replies[CH+'|'+b].push({ts:T(now-50),user:'U2',text:'출고 완료했습니다'});
+g.slackPull(true);assert(by(200).st==='done'&&Object.keys(by(200).th).length===2,'완료된 신청은 상태 그대로(답글만 추가)');
+const html=require('fs').readFileSync(require('path').join(__dirname,'../index.html'),'utf8');
+assert(/function ptThLine\(r\)/.test(html)&&/"기록 출처"/.test(html)&&/"마지막 Slack 답글"/.test(html),'화면·엑셀에 Slack 답글·기록 출처');
+console.log('slack_parts_thread: 통과 (이전 자료 출고 확인·확인 안 됨·보류 · 답글 보관 · 기처리/택배/픽업 → 출고 · 재고 없음 → 보류 · 신청자·포털 답글 제외 · 이전 자료 출고일 · 다시 안 읽음)');
