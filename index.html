@@ -1912,6 +1912,11 @@ html[data-theme=dark] .slkstk.warn b{color:#FF8A85}
 .postkind{display:flex;gap:8px}.postkb{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:15px;cursor:pointer}
 .postkb.on{border-color:#005BAC;background:#EAF2FB;color:#005BAC;font-weight:600}
 html[data-theme=dark] .postkb.on{background:#16324F;color:#8CC4F5;border-color:#8CC4F5}
+
+/* 316: 학술 비율 줄 */
+.slkrt{margin-top:2px}
+.slkst tr.slkstR td{color:var(--sub);font-size:13px;border-top:1px dashed var(--line)}
+.slkst tr.slkstR td.num{color:#005BAC;font-weight:600}html[data-theme=dark] .slkst tr.slkstR td.num{color:#8CC4F5}
 </style>
 
 </head>
@@ -2148,7 +2153,7 @@ html[data-theme=dark] .postkb.on{background:#16324F;color:#8CC4F5;border-color:#
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-04.315";
+const APP_VERSION="2026-12-04.316";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -4811,6 +4816,11 @@ async function slkAcadStats(days){toast("Slack 기록 집계 중… (처음 한 
   const S=k=>Object.values(j.ch).reduce((a,R)=>a+R.acad[k],0),aw=S("wd"),an=S("wn"),ae=S("we"),at=aw+an+ae,off=an+ae;
   const allN=Object.values(j.ch).reduce((a,R)=>a+["acad","tech","etc"].reduce((b,k)=>b+R[k].wd+R[k].wn+R[k].we,0),0);
   c.appendChild(el("p","slksthl",at?"학술요청 "+at+"건 중 업무 시간 밖(평일 18시~09시·주말) "+off+"건 ("+Math.round(off*100/at)+"%)":"학술요청이 없습니다"));
+  /* 316: 접수 중 학술 비율 — 분모 = 학술요청 + 기술요청·접수(「그 밖」 완료·안내 글은 접수가 아니라 뺌) */
+  const pc=(n,d)=>d?(Math.round(n*1000/d)/10)+"%":"–",chT=R=>["acad","tech"].reduce((a,k)=>a+R[k].wd+R[k].wn+R[k].we,0),chA=R=>R.acad.wd+R.acad.wn+R.acad.we;
+  const rcvN=Object.values(j.ch).reduce((a,R)=>a+chT(R),0);
+  const rl=el("p","slksthl slkrt","접수 "+rcvN+"건 중 학술요청 "+at+"건 ("+pc(at,rcvN)+")"+["cso","night"].filter(k=>j.ch[k]).map(k=>" · "+(k==="cso"?"CSO ":"CS쉐어링 ")+chA(j.ch[k])+"/"+chT(j.ch[k])+" ("+pc(chA(j.ch[k]),chT(j.ch[k]))+")").join(""));
+  c.appendChild(rl);
   c.appendChild(el("p","hp",(j.from?fd(j.from):(j.since?fd(j.since):"처음"))+" ~ "+fd(j.to)+" · 요청 채널 글 "+allN+"건(접수 건 기준) · 서버 "+(j.ver||"")));
   c.appendChild(el("p","hp","포털에 쌓인 기록"+(j.since?" "+fd(j.since)+"부터":"")+" — Slack 에서 글이 지워지거나 오래돼 안 보여도 집계는 남습니다"+(j.firstFill?" · 이번에 Slack 기록 "+(j.scanned||0)+"건을 처음 저장":"")+(j.scanErr?" · Slack 다시 읽기 실패: "+j.scanErr:"")));
   const tbl=el("table","kpt slkst"),hd=el("tr");["채널 · 종류","평일 주간","평일 야간","주말","합계"].forEach((h,i)=>{const th=el("th",i?"num":null,h);th.scope="col";hd.appendChild(th);});
@@ -4819,8 +4829,11 @@ async function slkAcadStats(days){toast("Slack 기록 집계 중… (처음 한 
   ["cso","night"].forEach(ck=>{const R=j.ch[ck];if(!R)return;
     const g=el("tr","slkstg");const gd=el("td",null,CN[ck]+(R.more?" (일부만 — 기간을 줄여 보세요)":""));gd.colSpan=5;g.appendChild(gd);tb.appendChild(g);
     ["acad","tech","etc"].forEach(k=>{const v=R[k],tr=el("tr",k==="acad"?"slkstA":null);tr.appendChild(el("td",null,KN[k]+(k==="acad"&&R.fwd?" (FS 로 다시 넘김 "+R.fwd+")":"")));
-      [v.wd,v.wn,v.we,v.wd+v.wn+v.we].forEach((n,i)=>tr.appendChild(el("td","num"+(i===3?" b":""),String(n))));tb.appendChild(tr);});});
+      [v.wd,v.wn,v.we,v.wd+v.wn+v.we].forEach((n,i)=>tr.appendChild(el("td","num"+(i===3?" b":""),String(n))));tb.appendChild(tr);});
+    const rr=el("tr","slkstR");rr.appendChild(el("td",null,"학술 비율"));
+    ["wd","wn","we",null].forEach((k,i)=>{const a=k?R.acad[k]:chA(R),d=k?R.acad[k]+R.tech[k]:chT(R);rr.appendChild(el("td","num"+(i===3?" b":""),pc(a,d)));});tb.appendChild(rr);});
   tbl.appendChild(tb);c.appendChild(tbl);
+  c.appendChild(el("p","hp slkstn","학술 비율 = 학술요청 ÷ (학술요청 + 기술요청·접수). 「그 밖(완료·안내)」 글은 접수가 아니라 뺐습니다."));
   /* 292: 야간 접수(CS쉐어링) 지역별 — 수탁기관(의료재단 등)·병원으로 나눠 접수·방문 */
   const NG=j.night||{},NR=[["ew","수도권·강원·제주"],["central","CENTRAL (대전·광주)"],["south","SOUTH (부산·대구)"],["-","지역 미상"]].filter(([k])=>NG[k]);
   if(NR.length){c.appendChild(el("h4","slksth","야간 접수 지역별 — 수탁기관·병원"));
