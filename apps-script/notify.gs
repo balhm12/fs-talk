@@ -1814,7 +1814,7 @@ function slackAct_(req){
 /* =====================================================================
  * 317: 부품 출고 신청(#group-부품출고신청_seoul) → 포털 FSOM 팀방 (사용자 지시 2026-12-04)
  *  - 맨 위 글 중 부품번호·부품명이 있는 글 = 신청 1건 → talk/slack/parts/pt_{ts} + FSOM 팀방 글(키 s{ts}p, pt = 신청 id) + FSOM 팀 알림
- *  - 상태: new(새 신청) → claim(담당) → ship(출고) → done(완료). 출고가 안 되면 hold(출고 보류 — 사유: 재고 없음·재고 정리 중·부품 확인 필요·기타, 사용자 지적 2026-12-04),
+ *  - 상태: new(새 신청) → claim(담당) → ship(출고) → done(완료). 출고가 안 되면 hold(출고 보류 — 사유: 재고 없음·기타, 사용자 지적·결정 2026-12-04),
  *    보류 뒤에는 출고(재고가 들어오면) 또는 「출고 안 함」 종결(done + noShip). 바꾸기 = FSOM 팀·관리자(partsAct_), 바꿀 때마다 Slack 원래 글의 스레드에 한 줄
  *  - 글 양식은 사람마다 조금씩 달라(부품 여러 개·「받ㄴ는곳」 오타·급송 O/x) 읽지 못한 칸은 비워 두고 원문을 같이 보인다. Slack 에서 고친 글·스레드 답글은 옮기지 않음
  * ===================================================================== */
@@ -1858,7 +1858,7 @@ function partsAct_(req){
   const r = db_('talk/slack/parts/'+id); if(!r || !SLACK_CH[r.ch]) return {ok:false,err:'신청이 없습니다',ver:NOTIFY_VER};
   const op = String(req.op||''), name = String(me.name||'').slice(0,20), text = String(req.text||'').trim().slice(0,300), now = Date.now(), p = {};
   let line = '';
-  const PT_HOLD = {stock:'재고 없음', count:'재고 정리 중', check:'부품 확인 필요', etc:'기타'};
+  const PT_HOLD = {stock:'재고 없음', etc:'기타'};   // 사유는 두 가지만(사용자 결정 2026-12-04)
   if(op === 'claim'){ if(r.st !== 'new') return {ok:false,err:'이미 담당자가 있습니다 ('+(r.who||'')+')',ver:NOTIFY_VER}; p.st = 'claim'; p.who = name; p.whoAt = now; line = '[출고 담당] '+name; }
   else if(op === 'ship'){ if(r.st === 'done') return {ok:false,err:'완료된 신청입니다',ver:NOTIFY_VER}; p.st = 'ship'; p.shipBy = name; p.shipAt = now; p.shipNote = text || null; if(!r.who){ p.who = name; p.whoAt = now; } line = '[출고] '+name+(text ? ' · '+text : ''); }
   else if(op === 'hold'){ if(r.st === 'done' || r.st === 'ship') return {ok:false,err:'이미 출고·완료된 신청입니다',ver:NOTIFY_VER};

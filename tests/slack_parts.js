@@ -39,14 +39,14 @@ assert(k.ok&&q.st==='hold'&&q.holdWhy==='stock'&&q.holdNote==='12/10 입고 예�
 k=act('u_fsom','done','신청 취소','',id2);assert(k.ok&&db.talk.slack.parts[id2].st==='done'&&db.talk.slack.parts[id2].noShip===true&&!db.talk.slack.parts[id2].shipAt&&/출고 안 함/.test(sent[sent.length-1].text),'보류 → 출고 안 함 종결');
 k=act('u_fsom','reopen','','',id2);assert(k.ok&&db.talk.slack.parts[id2].st==='hold'&&!db.talk.slack.parts[id2].noShip,'다시 열면 보류로');
 k=act('u_fsom','ship','퀵','',id2);assert(k.ok&&db.talk.slack.parts[id2].st==='ship','보류 → 재고 입고 뒤 출고');
-assert(!act('u_fsom','hold','','count',id2).ok,'출고한 뒤에는 보류 못 함');
+assert(!act('u_fsom','hold','','etc',id2).ok,'출고한 뒤에는 보류 못 함');
 /* 4) 규칙·화면 */
 const rules=JSON.parse(fs.readFileSync(path.join(__dirname,'../database.rules.json'),'utf8'));
 const sl=rules.rules.talk.slack;assert(sl['.write']===false&&sl.parts&&sl.parts['.indexOn'].includes('at')&&!('.write' in sl.parts),'parts = 서버만 쓰기, 날짜 색인');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 assert(/const ptCan=\(\)=>!!me&&\(isAdmin\|\|\/\^FSOM\/i\.test/.test(html)&&/\/\^FSOM\/i\.test\(String\(me\.team/.test(src),'화면·서버 같은 권한(FSOM·관리자)');
 assert(/PT_ROOM="fsom"/.test(html)&&/C0CKH9GLFJN: \{k:'parts'[^}]*room:'fsom'\}/.test(src),'FSOM 팀방');
-assert(/PT_HOLD=\{stock:"재고 없음",count:"재고 정리 중"/.test(html)&&/const PT_HOLD = \{stock:'재고 없음', count:'재고 정리 중'/.test(src),'보류 사유 목록 화면·서버 같음');
+assert(/PT_HOLD=\{stock:"재고 없음",etc:"기타"\}/.test(html)&&/const PT_HOLD = \{stock:'재고 없음', etc:'기타'\}/.test(src),'보류 사유 두 가지(재고 없음·기타), 화면·서버 같음');
 assert(/"출고 여부"/.test(html)&&/r\.noShip\?"출고 안 함"/.test(html),'엑셀 출고 여부');
 assert(/XL\.writeFile\(wb,"부품출고_"/.test(html)&&/orderByChild\("at"\)\.startAt\(basis==="at"\?s0/.test(html),'기간을 골라 엑셀');
 console.log('slack_parts: 통과 (양식 읽기 · FSOM 팀방 · 담당→출고→완료 · 보류·출고 안 함 · 스레드 · 권한 · 규칙 · 엑셀)');

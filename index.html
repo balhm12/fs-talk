@@ -4511,7 +4511,7 @@ function slkWatch(){if(slkOn||!me)return;slkOn=true;
 /* 317: 부품 출고 신청 — Slack #group-부품출고신청_seoul 의 신청 글이 서버(slkPartsOne_)를 거쳐 FSOM 팀방 글(pt = 신청 id)로 들어온다.
    상태 new → claim(담당) → ship(출고) → done(완료). 바꾸기는 FSOM 팀·관리자(서버 partsAct_ 가 다시 확인), 바꾸면 서버가 Slack 스레드에 한 줄 쓴다.
    자료 talk/slack/parts/{pt_…} 는 서버만 쓰고 승인된 직원이 읽는다. 엑셀은 고른 기간을 그때 한 번 읽어 부품 한 줄씩 만든다 */
-let ptData={},ptOn=false;const PT_ROOM="fsom",PT_ST={new:"새 신청",claim:"담당",hold:"보류",ship:"출고",done:"완료"},PT_HOLD={stock:"재고 없음",count:"재고 정리 중",check:"부품 확인 필요",etc:"기타"};   // 보류 = 부품이 없거나 재고 정리 등으로 출고가 안 되는 경우(사용자 지적)
+let ptData={},ptOn=false;const PT_ROOM="fsom",PT_ST={new:"새 신청",claim:"담당",hold:"보류",ship:"출고",done:"완료"},PT_HOLD={stock:"재고 없음",etc:"기타"};   // 보류 = 부품이 없거나 재고 정리 등으로 출고가 안 되는 경우(사용자 지적)
 const ptCan=()=>!!me&&(isAdmin||/^FSOM/i.test(String(me.team||"")));
 function ptWatch(){if(ptOn||!me)return;ptOn=true;
   R("slack/parts").orderByChild("at").startAt(Date.now()-45*864e5).on("value",s=>{ptData=s.val()||{};if(view==="chat"&&room===PT_ROOM&&started){try{renderMsgs(false);}catch(e){}try{renderPtBar();}catch(e){}}},()=>{ptOn=false;});}
