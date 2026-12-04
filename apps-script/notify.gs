@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v78';
+const NOTIFY_VER = 'v79';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1896,7 +1896,10 @@ function slkPartsImport_(since, names){
  *    이전 자료(old, 사용자 지시 「기존 슬랙 부품요청건도 출고 여부 확인」): 출고 답글 → 출고 확인(chk ship, 출고일·담당·메모 = 답글), 재고 답글 → 출고 보류로 되돌림(chk hold),
  *    판단할 답글이 없거나 답글이 아예 없으면 「출고 확인 안 됨」(chk none — 완료로 두되 출고 메모에 표시). 출고 → 완료는 포털에서(또는 그대로 출고로 남음) */
 const PT_SHIP_RE = /(기\s*처리|처리\s*(?:됨|되었|완료|했|하였|해\s*드렸)|출고\s*(?:완료|했|됨|되었|하였|처리)|발송\s*(?:완료|했|됨|되었|하였)|보냈|보내\s*드렸|택배\s*(?:접수|발송|보냄)|퀵\s*(?:접수|발송|보냄|불렀)|픽업|송장|운송장|전달\s*(?:완료|했|드렸))/;
-const PT_HOLD_RE = /(재고\s*(?:가|는)?\s*(?:없|부족|0\s*개|소진)|품절|입고\s*(?:예정|후|되면|대기)|발주\s*(?:예정|중|했|넣)|백\s*오더|back\s*order)/i;
+const PT_HOLD_RE = /(출고\s*(?:가\s*)?(?:불가|안\s*(?:됨|돼|되|됩))|불가능|재고\s*(?:가|는)?\s*(?:없|부족|0\s*개|소진)|품절|입고\s*(?:예정|후|되면|대기)|발주\s*(?:예정|중|했|넣)|백\s*오더|back\s*order)/i;
+/* 322: 보류 사유 — 재고 말이면 재고 없음, 그 밖(출고불가·외주창고 등)은 기타 */
+const PT_STOCK_RE = /재고|품절|입고|발주|백\s*오더|back\s*order/i;
+const PT_SYNC_V = 2;   // 322: 판단 규칙이 바뀌면 올림 — 마지막 답글이 그대로여도 한 번 다시 읽음
 function slkPartsKind_(t){ t = String(t||''); return PT_SHIP_RE.test(t) ? 'ship' : PT_HOLD_RE.test(t) ? 'hold' : ''; }
 function slkPartsSync_(names){
   const ch = Object.keys(SLACK_CH).filter(function(c){ return SLACK_CH[c].type === 'parts'; })[0]; if(!ch) return 0;
@@ -1912,26 +1915,26 @@ function slkPartsSync_(names){
   Object.keys(all).forEach(function(id){ const r = all[id];
     if(r && r.old && !r.chk && r.ts && !hist[r.ts]){ upd['slack/parts/'+id+'/chk'] = 'none'; upd['slack/parts/'+id+'/shipNote'] = 'Slack 답글 없음 — 출고 확인 안 됨'; n++; } });
   Object.keys(all).forEach(function(id){
-    const r = all[id]; if(!r || !r.ts || r.ch !== ch) return; const h = hist[r.ts]; if(!h || String(h.latest_reply||'') === String(r.thLast||'') || fetched >= 40) return;
+    const r = all[id]; if(!r || !r.ts || r.ch !== ch) return; const h = hist[r.ts]; if(!h || (String(h.latest_reply||'') === String(r.thLast||'') && r.sv === PT_SYNC_V) || fetched >= 40) return;
     fetched++; let j; try{ j = slackApi_('conversations.replies', {channel:ch, ts:r.ts, limit:100}); }catch(e){ return; }
     const msgs = (j.messages||[]).filter(function(m){ return m.ts !== r.ts && !(m.username && /\(FS (?:포털|Portal)\)/.test(m.username)) && !(m.bot_id && /FS (?:포털|Portal)/.test(m.username||'')); });
-    const p = {thLast:h.latest_reply||null}, base = 'slack/parts/'+id+'/';
+    const p = {thLast:h.latest_reply||null, sv:PT_SYNC_V}, base = 'slack/parts/'+id+'/';
     let pick = null;
     msgs.forEach(function(m){ const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username||'')), t = slkClean_(String(m.text||'')).slice(0,300), at = Math.round(+m.ts*1000);
       p['th/'+slkKey_(m.ts)] = {n:who||'', t:t, at:at};
       if(who && who === r.by) return;   // 신청한 사람의 답글(감사합니다 등)은 상태 판단에 쓰지 않음
-      const k = slkPartsKind_(t); if(k && (!pick || k === 'ship' || pick.k !== 'ship')) pick = {k:k, n:who, t:t, at:at};   // 출고 말이 보류 말보다 앞섬
+      const k = slkPartsKind_(t); if(k && (!pick || (k === 'ship' && pick.k !== 'ship'))) pick = {k:k, n:who, t:t, at:at};   // 출고 말이 보류 말보다 앞섬, 같은 종류는 처음 답글(처리한 시각)
     });
     if(r.old && !r.chk){   // 이전 자료: 답글로 출고 확인 · 보류(아직 출고 안 됨) · 확인 안 됨
       if(pick && pick.k === 'ship'){ p.chk = 'ship'; p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; }
-      else if(pick && pick.k === 'hold'){ p.chk = 'hold'; p.st = 'hold'; p.holdWhy = 'stock'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p.shipAt = null; p.shipNote = null; p.doneAt = null; p.doneBy = null; }
+      else if(pick && pick.k === 'hold'){ p.chk = 'hold'; p.st = 'hold'; p.holdWhy = PT_STOCK_RE.test(pick.t) ? 'stock' : 'etc'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p.shipAt = null; p.shipNote = null; p.doneAt = null; p.doneBy = null; }
       else { p.chk = 'none'; p.shipNote = 'Slack 답글로 출고 확인 안 됨'; }
       n++;
     }
     else if(pick){
       if(r.old && r.st === 'done' && pick.k === 'ship'){ p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; p.chk = 'ship'; }
       else if(pick.k === 'ship' && ['new','claim','hold'].indexOf(r.st||'new') >= 0){ p.st = 'ship'; p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; if(!r.who){ p.who = pick.n||null; p.whoAt = pick.at; } p['log/'+pick.at+'_slack'] = {op:'ship', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
-      else if(pick.k === 'hold' && ['new','claim'].indexOf(r.st||'new') >= 0){ p.st = 'hold'; p.holdWhy = 'stock'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p['log/'+pick.at+'_slack'] = {op:'hold', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
+      else if(pick.k === 'hold' && ['new','claim'].indexOf(r.st||'new') >= 0){ p.st = 'hold'; p.holdWhy = PT_STOCK_RE.test(pick.t) ? 'stock' : 'etc'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p['log/'+pick.at+'_slack'] = {op:'hold', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
     }
     Object.keys(p).forEach(function(k){ upd[base+k] = p[k]; });
   });

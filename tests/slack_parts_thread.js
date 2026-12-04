@@ -2,9 +2,10 @@
 const assert=require('assert');const H=require('./slack_pull.js');const {g,db,hist,replies,sent,cache,calls}=H;cache.at='tok';
 const CH='C0CKH9GLFJN',now=Date.now()/1000,day=86400,T=x=>x.toFixed(6);
 const form=n=>'부품번호: '+n+'\n부품명: 테스트부품'+n+'\n수량: 1ea\n받는곳: 테스트병원\n담당자: 테스트1\n급송여부: x';
-const a=T(now-300),b=T(now-240),c=T(now-180),d=T(now-10*day),e=T(now-8*day),f=T(now-7*day);
+const a=T(now-300),b=T(now-240),c=T(now-180),d=T(now-10*day),e=T(now-8*day),f=T(now-7*day),h=T(now-150);
 hist[CH]=[{ts:d,user:'U1',text:form(400),reply_count:1,latest_reply:T(now-9*day)},{ts:e,user:'U1',text:form(500)},{ts:f,user:'U1',text:form(600),reply_count:1,latest_reply:T(now-6*day)},
-  {ts:a,user:'U1',text:form(100),reply_count:2,latest_reply:T(now-100)},{ts:b,user:'U1',text:form(200),reply_count:1,latest_reply:T(now-90)},{ts:c,user:'U1',text:form(300),reply_count:2,latest_reply:T(now-80)}];
+  {ts:a,user:'U1',text:form(100),reply_count:2,latest_reply:T(now-100)},{ts:b,user:'U1',text:form(200),reply_count:1,latest_reply:T(now-90)},{ts:c,user:'U1',text:form(300),reply_count:2,latest_reply:T(now-80)},{ts:h,user:'U1',text:form(700),reply_count:1,latest_reply:T(now-70)}];
+replies[CH+'|'+h]=[{ts:T(now-70),user:'U2',text:'출고불가 (모든 부품이 외주창고로 출발함)'}];
 replies[CH+'|'+a]=[{ts:T(now-120),user:'U2',text:'기처리됨'},{ts:T(now-100),user:'U1',text:'감사합니다!!'}];
 replies[CH+'|'+b]=[{ts:T(now-90),user:'U2',text:'재고 없어서 12/10 입고 예정입니다'}];
 replies[CH+'|'+c]=[{ts:T(now-85),user:'U1',text:'혹시 보냈나요?'},{ts:T(now-80),username:'테스트9 (FS Portal)',bot_id:'B1',text:'[출고] 테스트9'}];
@@ -12,8 +13,10 @@ replies[CH+'|'+f]=[{ts:T(now-6*day),user:'U2',text:'재고 없어 입고 후 보
 replies[CH+'|'+d]=[{ts:T(now-9*day),user:'U2',text:'택배 발송했습니다 CJ 1234'}];
 const n0=sent.length;g.slackPull(true);
 const P=db.talk.slack.parts,by=n=>Object.values(P).find(r=>new RegExp('부품'+n).test(r.t));
-const A=by(100),B=by(200),C=by(300),D=by(400),E=by(500),F=by(600);
+const A=by(100),B=by(200),C=by(300),D=by(400),E=by(500),F=by(600),G=by(700);
 assert(A.st==='ship'&&A.src==='slack'&&A.shipBy==='테스트2'&&A.shipNote==='기처리됨'&&Object.keys(A.th).length===2,'「기처리됨」(신청자 아닌 사람) → 출고, 답글 2개 보관');
+assert(G.st==='hold'&&G.holdWhy==='etc'&&/출고불가/.test(G.holdNote),'322: 「출고불가」 → 출고 보류(기타)');
+assert(A.shipNote==='기처리됨','같은 종류 답글이 여럿이면 처음 답글');
 assert(B.st==='hold'&&B.holdWhy==='stock'&&/입고 예정/.test(B.holdNote),'재고 없음·입고 예정 → 출고 보류');
 assert((C.st||'new')==='new'&&Object.keys(C.th).length===1,'신청자 본인 답글은 판단 안 함 · 포털이 보낸 답글은 건너뜀');
 assert(D.old&&D.st==='done'&&D.chk==='ship'&&D.shipBy==='테스트2'&&/택배 발송/.test(D.shipNote)&&D.shipAt<Date.now()-8*864e5,'이전 자료: 완료 그대로, 출고일·담당·메모를 실제 답글로');
