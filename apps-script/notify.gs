@@ -1814,7 +1814,8 @@ function slackAct_(req){
 /* =====================================================================
  * 317: 부품 출고 신청(#group-부품출고신청_seoul) → 포털 FSOM 팀방 (사용자 지시 2026-12-04)
  *  - 맨 위 글 중 부품번호·부품명이 있는 글 = 신청 1건 → talk/slack/parts/pt_{ts} + FSOM 팀방 글(키 s{ts}p, pt = 신청 id) + FSOM 팀 알림
- *  - 상태: new(새 신청) → claim(담당) → ship(출고) → done(완료). 바꾸기 = FSOM 팀·관리자(partsAct_), 바꿀 때마다 Slack 원래 글의 스레드에 한 줄
+ *  - 상태: new(새 신청) → claim(담당) → ship(출고) → done(완료). 출고가 안 되면 hold(출고 보류 — 사유: 재고 없음·재고 정리 중·부품 확인 필요·기타, 사용자 지적 2026-12-04),
+ *    보류 뒤에는 출고(재고가 들어오면) 또는 「출고 안 함」 종결(done + noShip). 바꾸기 = FSOM 팀·관리자(partsAct_), 바꿀 때마다 Slack 원래 글의 스레드에 한 줄
  *  - 글 양식은 사람마다 조금씩 달라(부품 여러 개·「받ㄴ는곳」 오타·급송 O/x) 읽지 못한 칸은 비워 두고 원문을 같이 보인다. Slack 에서 고친 글·스레드 답글은 옮기지 않음
  * ===================================================================== */
 const PT_KEYS = [['no',/^부품\s*번호|^part\s*(?:no|number)/i],['name',/^부품\s*명|^품명/],['qty',/^수\s*량/],['hosp',/^(?:병원|기관|거래처)\s*명?|^고객\s*명?/],['eq',/^장비\s*명?|^모델/],
@@ -1857,10 +1858,17 @@ function partsAct_(req){
   const r = db_('talk/slack/parts/'+id); if(!r || !SLACK_CH[r.ch]) return {ok:false,err:'신청이 없습니다',ver:NOTIFY_VER};
   const op = String(req.op||''), name = String(me.name||'').slice(0,20), text = String(req.text||'').trim().slice(0,300), now = Date.now(), p = {};
   let line = '';
+  const PT_HOLD = {stock:'재고 없음', count:'재고 정리 중', check:'부품 확인 필요', etc:'기타'};
   if(op === 'claim'){ if(r.st !== 'new') return {ok:false,err:'이미 담당자가 있습니다 ('+(r.who||'')+')',ver:NOTIFY_VER}; p.st = 'claim'; p.who = name; p.whoAt = now; line = '[출고 담당] '+name; }
   else if(op === 'ship'){ if(r.st === 'done') return {ok:false,err:'완료된 신청입니다',ver:NOTIFY_VER}; p.st = 'ship'; p.shipBy = name; p.shipAt = now; p.shipNote = text || null; if(!r.who){ p.who = name; p.whoAt = now; } line = '[출고] '+name+(text ? ' · '+text : ''); }
-  else if(op === 'done'){ p.st = 'done'; p.doneBy = name; p.doneAt = now; if(!r.who){ p.who = name; p.whoAt = now; } if(!r.shipAt){ p.shipBy = name; p.shipAt = now; } line = '[완료] '+name+(text ? ' · '+text : ''); }
-  else if(op === 'reopen'){ p.st = r.shipAt ? 'ship' : (r.who ? 'claim' : 'new'); p.doneBy = null; p.doneAt = null; line = '[다시 열림] '+name; }
+  else if(op === 'hold'){ if(r.st === 'done' || r.st === 'ship') return {ok:false,err:'이미 출고·완료된 신청입니다',ver:NOTIFY_VER};
+    const why = PT_HOLD[String(req.why||'')]; if(!why) return {ok:false,err:'보류 사유를 골라 주세요',ver:NOTIFY_VER};
+    p.st = 'hold'; p.holdWhy = String(req.why); p.holdBy = name; p.holdAt = now; p.holdNote = text || null; if(!r.who){ p.who = name; p.whoAt = now; }
+    line = '[출고 보류] '+name+' · '+why+(text ? ' · '+text : ''); }
+  else if(op === 'done'){ p.st = 'done'; p.doneBy = name; p.doneAt = now; if(!r.who){ p.who = name; p.whoAt = now; }
+    if(r.st === 'hold' && !r.shipAt){ p.noShip = true; line = '[종결 · 출고 안 함] '+name+(text ? ' · '+text : ''); }   // 보류에서 바로 끝냄 = 출고하지 않음(엑셀 「출고 여부」)
+    else { if(!r.shipAt){ p.shipBy = name; p.shipAt = now; } p.noShip = null; line = '[완료] '+name+(text ? ' · '+text : ''); } }
+  else if(op === 'reopen'){ p.st = r.shipAt ? 'ship' : r.holdAt ? 'hold' : (r.who ? 'claim' : 'new'); p.doneBy = null; p.doneAt = null; p.noShip = null; line = '[다시 열림] '+name; }
   else return {ok:false,err:'bad op',ver:NOTIFY_VER};
   let slackOk = true;
   if(P_('SLACK_BOT_TOKEN')){ try{ slackApi_('chat.postMessage',{channel:r.ch, thread_ts:r.ts, text:line, username:name+' (FS Portal)', unfurl_links:false}, true); }catch(e){ slackOk = false; } }

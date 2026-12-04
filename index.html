@@ -1924,7 +1924,8 @@ html[data-theme=dark] .postkb.on{background:#16324F;color:#8CC4F5;border-color:#
 .ptxcard{width:fit-content;min-width:min(260px,100%);box-sizing:border-box;margin:4px 0 2px 4px;padding:8px 10px;border:1px solid var(--line);border-left:3px solid #005BAC;border-radius:8px;background:var(--panel);font-size:13px;max-width:min(460px,100%)!important}
 .ptxcard.done{border-left-color:#9E9E9E}.ptxcard.ship{border-left-color:#3FBA46}
 .ptxhd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.ptxst{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700;background:#EAF2FB;color:#005BAC}
-.ptxst.claim{background:#FFF4E0;color:#8F5C06}.ptxst.ship{background:#E6F5E8;color:#26782D}.ptxst.done{background:#EEF1F4;color:#5A6472}
+.ptxst.claim{background:#EEEAFB;color:#5B3FA8}.ptxst.hold{background:#FFF4E0;color:#8F5C06}.ptxcard.hold{border-left-color:#E69E0B}
+.ptxwhy{border:0;margin:6px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}.ptxwhy legend{font-size:12px;color:var(--sub);margin-bottom:4px}.ptxwr{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.ptxwr:has(input:checked){border-color:#005BAC;background:#EAF2FB}html[data-theme=dark] .ptxwr:has(input:checked){background:#1d3550}.ptxst.ship{background:#E6F5E8;color:#26782D}.ptxst.done{background:#EEF1F4;color:#5A6472}
 .ptxrush{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700;background:#FDECEC;color:#C8312E}
 .ptxlog{margin-top:4px;color:var(--sub);font-size:12px;line-height:1.5}
 .ptxacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ptxacts .btn{width:auto!important;margin:0!important;min-height:40px;padding:8px 14px;font-size:13px}
@@ -1934,7 +1935,7 @@ html[data-theme=dark] .postkb.on{background:#16324F;color:#8CC4F5;border-color:#
 .ptxtabs .btn{flex:1;width:auto!important;margin:0!important}
 @media(max-width:520px){.ptxbar{flex-wrap:nowrap;gap:8px;padding:6px 12px}.ptxbar>b{display:none}.ptxbar .ptxn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ptxbar button{padding:6px 10px;white-space:nowrap}}
 .ptxf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ptxf label{text-align:left;display:block;font-size:12px;color:var(--sub);margin-bottom:4px}.ptxf input,.ptxf select{width:100%;min-height:40px;box-sizing:border-box}
-html[data-theme=dark] .ptxst{background:#1d3550;color:#8cc4ff}html[data-theme=dark] .ptxst.claim{background:#3d2f12;color:#f3c66b}html[data-theme=dark] .ptxst.ship{background:#173a1d;color:#7fd98a}html[data-theme=dark] .ptxst.done{background:#2a2f36;color:#aab4c0}html[data-theme=dark] .ptxrush{background:#4a1d1d;color:#ff9a96}
+html[data-theme=dark] .ptxst{background:#1d3550;color:#8cc4ff}html[data-theme=dark] .ptxst.claim{background:#2c2550;color:#c3b4ff}html[data-theme=dark] .ptxst.hold{background:#3d2f12;color:#f3c66b}html[data-theme=dark] .ptxst.ship{background:#173a1d;color:#7fd98a}html[data-theme=dark] .ptxst.done{background:#2a2f36;color:#aab4c0}html[data-theme=dark] .ptxrush{background:#4a1d1d;color:#ff9a96}
 </style>
 
 </head>
@@ -4510,18 +4511,20 @@ function slkWatch(){if(slkOn||!me)return;slkOn=true;
 /* 317: 부품 출고 신청 — Slack #group-부품출고신청_seoul 의 신청 글이 서버(slkPartsOne_)를 거쳐 FSOM 팀방 글(pt = 신청 id)로 들어온다.
    상태 new → claim(담당) → ship(출고) → done(완료). 바꾸기는 FSOM 팀·관리자(서버 partsAct_ 가 다시 확인), 바꾸면 서버가 Slack 스레드에 한 줄 쓴다.
    자료 talk/slack/parts/{pt_…} 는 서버만 쓰고 승인된 직원이 읽는다. 엑셀은 고른 기간을 그때 한 번 읽어 부품 한 줄씩 만든다 */
-let ptData={},ptOn=false;const PT_ROOM="fsom",PT_ST={new:"새 신청",claim:"담당",ship:"출고",done:"완료"};
+let ptData={},ptOn=false;const PT_ROOM="fsom",PT_ST={new:"새 신청",claim:"담당",hold:"보류",ship:"출고",done:"완료"},PT_HOLD={stock:"재고 없음",count:"재고 정리 중",check:"부품 확인 필요",etc:"기타"};   // 보류 = 부품이 없거나 재고 정리 등으로 출고가 안 되는 경우(사용자 지적)
 const ptCan=()=>!!me&&(isAdmin||/^FSOM/i.test(String(me.team||"")));
 function ptWatch(){if(ptOn||!me)return;ptOn=true;
   R("slack/parts").orderByChild("at").startAt(Date.now()-45*864e5).on("value",s=>{ptData=s.val()||{};if(view==="chat"&&room===PT_ROOM&&started){try{renderMsgs(false);}catch(e){}try{renderPtBar();}catch(e){}}},()=>{ptOn=false;});}
 const ptMsgId=r=>"s"+String(r.ts).replace(".","_")+"p";
 function ptSum(r){const f=r.f||{},it=f.items||[];const a=it.map(x=>x.name||x.no).filter(Boolean);return (a.slice(0,2).join(", ")+(a.length>2?" 외 "+(a.length-2)+"종":""))||"부품";}
 function ptWhen(t){const d=new Date(t);return (d.getMonth()+1)+"/"+d.getDate()+" "+hm(d);}
-function ptLog(r){const L=[];if(r.who)L.push("담당 "+r.who+(r.whoAt?" · "+ptWhen(r.whoAt):""));if(r.shipAt)L.push("출고 "+(r.shipBy||"")+" · "+ptWhen(r.shipAt)+(r.shipNote?" · "+r.shipNote:""));if(r.doneAt)L.push("완료 "+(r.doneBy||"")+" · "+ptWhen(r.doneAt));return L;}
+function ptLog(r){const L=[];if(r.who)L.push("담당 "+r.who+(r.whoAt?" · "+ptWhen(r.whoAt):""));if(r.holdAt)L.push("보류 "+(r.holdBy||"")+" · "+(PT_HOLD[r.holdWhy]||"")+" · "+ptWhen(r.holdAt)+(r.holdNote?" · "+r.holdNote:""));if(r.shipAt)L.push("출고 "+(r.shipBy||"")+" · "+ptWhen(r.shipAt)+(r.shipNote?" · "+r.shipNote:""));if(r.doneAt)L.push((r.noShip?"종결(출고 안 함) ":"완료 ")+(r.doneBy||"")+" · "+ptWhen(r.doneAt));return L;}
 function ptActs(r,box,after){const st=r.st||"new";if(!ptCan())return;
   const b=(t,cls,fn)=>{const x=el("button","btn"+(cls?" "+cls:""),t);x.type="button";x.onclick=ev=>{ev.stopPropagation();fn();};box.appendChild(x);};
   if(st==="new")b("담당하기","pri",()=>ptDo(r.id,"claim","",after));
-  if(st==="new"||st==="claim")b("출고 처리",st==="claim"?"pri":"",()=>ptShipDlg(r,after));
+  if(st==="new"||st==="claim"||st==="hold")b("출고 처리",st==="claim"||st==="hold"?"pri":"",()=>ptShipDlg(r,after));
+  if(st==="new"||st==="claim")b("출고 보류","",()=>ptHoldDlg(r,after));
+  if(st==="hold")b("출고 안 함 종결","",()=>ptCloseDlg(r,after));
   if(st==="ship")b("완료","pri",()=>ptDo(r.id,"done","",after));
   if(st==="done")b("다시 열기","",()=>ptDo(r.id,"reopen","",after));}
 function ptCard(id){const r=ptData[id];const c=el("div","ptxcard");
@@ -4533,11 +4536,11 @@ function ptCard(id){const r=ptData[id];const c=el("div","ptxcard");
   const a=el("div","ptxacts");ptActs(r,a);if(a.childNodes.length)c.appendChild(a);
   else if(st!=="done"&&!ptCan())c.appendChild(el("div","ptxlog","처리는 FSOM 팀이 합니다 · 진행은 Slack 스레드에도 남습니다"));
   return c;}
-async function ptDo(id,op,text,after){if(!ptCan()){toast("FSOM 팀과 관리자만 바꿀 수 있습니다.");return false;}track("pt_"+op);
+async function ptDo(id,op,text,after,why){if(!ptCan()){toast("FSOM 팀과 관리자만 바꿀 수 있습니다.");return false;}track("pt_"+op);
   try{const idToken=await auth.currentUser.getIdToken();
-    const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"parts",idToken,op,id,text})});
+    const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"parts",idToken,op,id,text,why})});
     const j=await res.json().catch(()=>null);if(!j||!j.ok){toast((j&&j.err)||"처리하지 못했습니다.");return false;}
-    toast(({claim:"담당으로 표시했습니다",ship:"출고로 표시했습니다",done:"완료로 표시했습니다",reopen:"다시 열었습니다"}[op]||"바꿨습니다")+(j.slack?" · Slack 스레드에 남겼습니다.":" · Slack 에는 보내지 못했습니다."));
+    toast(({claim:"담당으로 표시했습니다",hold:"출고 보류로 표시했습니다",ship:"출고로 표시했습니다",done:"완료로 표시했습니다",reopen:"다시 열었습니다"}[op]||"바꿨습니다")+(j.slack?" · Slack 스레드에 남겼습니다.":" · Slack 에는 보내지 못했습니다."));
     if(after)after();return true;}catch(e){toast("연결하지 못했습니다.");return false;}}
 function ptShipDlg(r,after){const c=$("pCard");c.textContent="";c.appendChild(el("h3",null,"출고 처리"));
   c.appendChild(el("p","hp",ptSum(r)+((r.f||{}).hosp||(r.f||{}).dest?" · "+((r.f||{}).hosp||(r.f||{}).dest):"")));
@@ -4545,13 +4548,27 @@ function ptShipDlg(r,after){const c=$("pCard");c.textContent="";c.appendChild(el
   const bt=el("div","slkcb");const ok=el("button","btn pri","출고로 표시");ok.onclick=async()=>{ok.disabled=true;const d=await ptDo(r.id,"ship",ip.value.trim());ok.disabled=false;if(d){closeProfile();if(after)after();}};bt.appendChild(ok);
   const no=el("button","btn","취소");no.onclick=closeProfile;bt.appendChild(no);c.appendChild(bt);
   c.appendChild(el("p","hp","출고로 표시하면 Slack 원래 글의 스레드에 「[출고] 이름 · 메모」가 남습니다."));$("pOv").hidden=false;setTimeout(()=>ip.focus(),50);}
+function ptHoldDlg(r,after){const c=$("pCard");c.textContent="";c.appendChild(el("h3",null,"출고 보류"));
+  c.appendChild(el("p","hp",ptSum(r)+((r.f||{}).hosp||(r.f||{}).dest?" · "+((r.f||{}).hosp||(r.f||{}).dest):"")));
+  const fs=el("fieldset","ptxwhy");fs.appendChild(el("legend",null,"사유"));let why="";
+  Object.entries(PT_HOLD).forEach(([k,t],i)=>{const lb=el("label","ptxwr");const ip=el("input");ip.type="radio";ip.name="ptxWhy";ip.value=k;ip.onchange=()=>{why=k;};if(!i){ip.checked=true;why=k;}lb.appendChild(ip);lb.appendChild(el("span",null,t));fs.appendChild(lb);});c.appendChild(fs);
+  const f=el("div","f"),lb=el("label",null,"메모 (선택 — 입고 예정일·대체 부품 등)");lb.htmlFor="ptxHold";const ip=el("input");ip.id="ptxHold";ip.maxLength=300;ip.placeholder="예: 12/10 입고 예정";f.appendChild(lb);f.appendChild(ip);c.appendChild(f);
+  const bt=el("div","slkcb");const ok=el("button","btn pri","보류로 표시");ok.onclick=async()=>{ok.disabled=true;const d=await ptDo(r.id,"hold",ip.value.trim(),null,why);ok.disabled=false;if(d){closeProfile();if(after)after();}};bt.appendChild(ok);
+  const no=el("button","btn","취소");no.onclick=closeProfile;bt.appendChild(no);c.appendChild(bt);
+  c.appendChild(el("p","hp","보류로 표시하면 Slack 원래 글의 스레드에 「[출고 보류] 이름 · 사유 · 메모」가 남습니다. 재고가 들어오면 「출고 처리」, 출고하지 않기로 하면 「출고 안 함 종결」을 누릅니다."));$("pOv").hidden=false;}
+function ptCloseDlg(r,after){const c=$("pCard");c.textContent="";c.appendChild(el("h3",null,"출고 안 함으로 종결"));
+  c.appendChild(el("p","hp",ptSum(r)+" · 보류 사유: "+(PT_HOLD[r.holdWhy]||"-")));
+  const f=el("div","f"),lb=el("label",null,"메모 (선택 — 신청 취소·다른 경로로 해결 등)");lb.htmlFor="ptxClose";const ip=el("input");ip.id="ptxClose";ip.maxLength=300;f.appendChild(lb);f.appendChild(ip);c.appendChild(f);
+  const bt=el("div","slkcb");const ok=el("button","btn pri","종결");ok.onclick=async()=>{ok.disabled=true;const d=await ptDo(r.id,"done",ip.value.trim());ok.disabled=false;if(d){closeProfile();if(after)after();}};bt.appendChild(ok);
+  const no=el("button","btn","취소");no.onclick=closeProfile;bt.appendChild(no);c.appendChild(bt);
+  c.appendChild(el("p","hp","완료 탭으로 옮겨지고 엑셀의 「출고 여부」가 「출고 안 함」으로 나옵니다."));$("pOv").hidden=false;}
 function renderPtBar(){const bar=$("ptxBar");if(!bar)return;const on=view==="chat"&&room===PT_ROOM&&!(isM()&&mList)&&!!me;bar.hidden=!on;if(!on)return;ptWatch();bar.textContent="";
   const L=Object.values(ptData),cnt=k=>L.filter(r=>(r.st||"new")===k).length;bar.appendChild(el("b",null,"부품 출고 신청"));
-  const n=el("span","ptxn");[["new","새 신청"],["claim","담당"],["ship","출고"]].forEach(([k,t],i)=>{if(i)n.appendChild(document.createTextNode(" · "));n.appendChild(document.createTextNode(t+" "));n.appendChild(el("em",null,String(cnt(k))));});bar.appendChild(n);
+  const n=el("span","ptxn");[["new","새 신청"],["claim","담당"],["hold","보류"],["ship","출고"]].forEach(([k,t],i)=>{if(i)n.appendChild(document.createTextNode(" · "));n.appendChild(document.createTextNode(t+" "));n.appendChild(el("em",null,String(cnt(k))));});bar.appendChild(n);
   bar.appendChild(el("span","ptxsp"));const b1=el("button","btn","목록");b1.onclick=()=>ptListDlg("open");bar.appendChild(b1);
   const b2=el("button","btn","엑셀");b2.title="기간을 골라 엑셀로 받기";b2.onclick=ptXlsDlg;bar.appendChild(b2);}
 function ptListDlg(tab){const c=$("pCard");c.textContent="";c.appendChild(el("h3",null,"부품 출고 신청"));
-  const T=[["open","처리 전",r=>r.st==="new"||r.st==="claim"||!r.st],["ship","출고",r=>r.st==="ship"],["done","완료",r=>r.st==="done"]];
+  const T=[["open","처리 전",r=>r.st==="new"||r.st==="claim"||!r.st],["hold","보류",r=>r.st==="hold"],["ship","출고",r=>r.st==="ship"],["done","완료",r=>r.st==="done"]];
   const tb=el("div","ptxtabs");T.forEach(([k,t,fn])=>{const n=Object.values(ptData).filter(fn).length;const b=el("button","btn"+(k===tab?" pri":""),t+" "+n);b.setAttribute("aria-pressed",String(k===tab));b.onclick=()=>ptListDlg(k);tb.appendChild(b);});c.appendChild(tb);
   const fn=(T.find(x=>x[0]===tab)||T[0])[2],L=Object.entries(ptData).map(([id,r])=>Object.assign({id},r)).filter(fn).sort((a,b)=>tab==="open"?((b.f&&b.f.rush?1:0)-(a.f&&a.f.rush?1:0))||(a.at-b.at):b.at-a.at);
   const ls=el("div","ptxlist");if(!L.length)ls.appendChild(el("p","hp","해당하는 신청이 없습니다 (최근 45일)."));
@@ -4576,9 +4593,9 @@ async function ptXls(s0,e0,basis,stf){track("pt_xls");
   const L=Object.values(all).filter(r=>{const t=basis==="at"?r.at:r.shipAt;return t&&t>=s0&&t<=e0&&(stf!=="out"||r.st==="ship"||r.st==="done");}).sort((x,y)=>(basis==="at"?x.at-y.at:x.shipAt-y.shipAt));
   if(!L.length){toast("이 기간에 해당하는 신청이 없습니다.");return;}
   const XL=await loadXlsx(),dt=t=>t?ymd(new Date(t))+" "+pad(new Date(t).getHours())+":"+pad(new Date(t).getMinutes()):"";
-  const H=["신청일시","신청자(Slack)","병원명","장비","받는 곳","현장 담당","급송","부품번호","부품명","수량","수량(숫자)","상태","출고 담당","출고일시","출고 메모","완료일시"],rows=[H];
-  L.forEach(r=>{const f=r.f||{},it=(f.items&&f.items.length)?f.items:[{}];it.forEach(x=>rows.push([dt(r.at),r.by||"",f.hosp||"",f.eq||"",f.dest||"",f.owner||"",f.rush===true?"O":f.rush===false?"X":(f.rushRaw||""),x.no||"",x.name||"",x.qty||"",x.n==null?"":x.n,PT_ST[r.st||"new"],r.shipBy||r.who||"",dt(r.shipAt),r.shipNote||"",dt(r.doneAt)]));});
-  const ws=XL.utils.aoa_to_sheet(rows);ws["!cols"]=[16,12,18,12,24,10,6,14,28,8,8,8,10,16,20,16].map(w=>({wch:w}));const wb=XL.utils.book_new();XL.utils.book_append_sheet(wb,ws,"부품출고");
+  const H=["신청일시","신청자(Slack)","병원명","장비","받는 곳","현장 담당","급송","부품번호","부품명","수량","수량(숫자)","상태","출고 여부","출고 담당","출고일시","출고 메모","보류 사유","보류일시","보류 메모","완료일시"],rows=[H];
+  L.forEach(r=>{const f=r.f||{},it=(f.items&&f.items.length)?f.items:[{}];it.forEach(x=>rows.push([dt(r.at),r.by||"",f.hosp||"",f.eq||"",f.dest||"",f.owner||"",f.rush===true?"O":f.rush===false?"X":(f.rushRaw||""),x.no||"",x.name||"",x.qty||"",x.n==null?"":x.n,PT_ST[r.st||"new"],r.shipAt?"출고":r.noShip?"출고 안 함":"",r.shipBy||"",dt(r.shipAt),r.shipNote||"",PT_HOLD[r.holdWhy]||"",dt(r.holdAt),r.holdNote||"",dt(r.doneAt)]));});
+  const ws=XL.utils.aoa_to_sheet(rows);ws["!cols"]=[16,12,18,12,24,10,6,14,28,8,8,8,10,10,16,20,14,16,20,16].map(w=>({wch:w}));const wb=XL.utils.book_new();XL.utils.book_append_sheet(wb,ws,"부품출고");
   const tag=d=>ymd(new Date(d)).replace(/-/g,"");XL.writeFile(wb,"부품출고_"+tag(s0)+"-"+tag(e0)+".xlsx");toast((rows.length-1)+"줄(신청 "+L.length+"건)을 엑셀로 받았습니다.");}
 function slkH(s){let a=0x811c9dc5,b=0x9e3779b9;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822519);}return (a>>>0).toString(36)+(b>>>0).toString(36);}
 function slkSrc(r){return r.kind==="paste"?(r.src||"etc"):r.kind;}
