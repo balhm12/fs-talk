@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v82';
+const NOTIFY_VER = 'v83';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1923,7 +1923,10 @@ function slkPartsRoom327_(){
  *    재고 없음·품절·입고 예정·발주 → 출고 보류(재고 없음). 새 신청·담당·보류에서만 바꾸고, 포털에서 이미 출고·완료한 것은 바꾸지 않음.
  *    이전 자료(old, 사용자 지시 「기존 슬랙 부품요청건도 출고 여부 확인」): 출고 답글 → 출고 확인(chk ship, 출고일·담당·메모 = 답글), 재고 답글 → 출고 보류로 되돌림(chk hold),
  *    판단할 답글이 없거나 답글이 아예 없으면 「출고 확인 안 됨」(chk none — 완료로 두되 출고 메모에 표시). 출고 → 완료는 포털에서(또는 그대로 출고로 남음) */
-const PT_SHIP_RE = /(^(?:출고\s*)?완료\s*(?:했습니다|됐습니다|되었습니다|입니다|요)?\s*[.!~]*$|준비\s*완료|기\s*처리|처리\s*(?:됨|되었|됐|완료|했|하였|해\s*드렸)|출고\s*(?:완료|했|됨|됐|되었|하였|처리)|발송\s*(?:완료|했|됨|됐|되었|하였)|보냈|보내\s*드렸|택배\s*(?:접수|발송|보냄)|퀵\s*(?:접수|발송|보냄|불렀)|픽업|송장|운송장|전달\s*(?:완료|했|드렸))/;   // 326: 답글이 「완료」 한 마디·「준비완료」(사무소 수령) → 출고
+/* 328: 끝낸 말(전달 완료·수령·기처리·처리 완료·「완료」 한 마디) → 완료, 보낸 말(출고 완료·발송·택배·퀵·송장·픽업·준비완료) → 출고
+ *  (사용자 지적 「완료처리가 되지 않음」 — 「전달완료」 답글이 출고에 머묾. 포털은 그대로 출고 → 완료 두 단계) */
+const PT_DONE_RE = /(^완료\s*(?:했습니다|됐습니다|되었습니다|입니다|요)?\s*[.!~]*$|기\s*처리|처리\s*(?:됨|되었|됐|완료|했|하였|해\s*드렸)|전달\s*(?:완료|했|드렸|됨|됐)|수령\s*(?:완료|했|하셨|확인)|받으셨)/;
+const PT_SHIP_RE = /(^출고\s*완료\s*(?:했습니다|됐습니다|되었습니다|입니다|요)?\s*[.!~]*$|준비\s*완료|출고\s*(?:완료|했|됨|됐|되었|하였|처리)|발송\s*(?:완료|했|됨|됐|되었|하였)|보냈|보내\s*드렸|택배\s*(?:접수|발송|보냄)|퀵\s*(?:접수|발송|보냄|불렀)|픽업|송장|운송장)/;   // 326: 「준비완료」(사무소 수령) → 출고
 /* 323: 「불가·안 됨·못」 — 같은 문장에 처리 말이 있어도 보류(「출고불가 처리했습니다」「아직 출고 처리 안 됐습니다」「오늘 발송 못 합니다」) */
 const PT_NOT_RE = /((?:출고|발송|배송)\s*(?:취소|보류)|취소\s*(?:함|했|됨|하였|합니다)|(?:출고|발송|배송|공급|전달)\s*(?:처리\s*)?(?:가\s*|이\s*|는\s*)?(?:불가|안\s*(?:됨|돼|됐|되|됩|했|함|합)|못)|(?:못|안)\s*(?:보내|보냅|보냄|드려|드립)|불가\s*처리)/;
 /* 재고 말 — 323: 넓던 「불가능」은 뺌(「방문 불가능」도 보류가 됐음 — 「출고 불가능」은 위 PT_NOT_RE) */
@@ -1933,13 +1936,14 @@ const PT_STOCK_RE = /재고|품절|입고|발주|백\s*오더|back\s*order/i;
 /* 323: 묻는 말(「보냈나요?」「픽업 가능할까요?」)·송장 요청(「송장 번호 알려주세요」)은 판단하지 않음 */
 const PT_ASK_RE = /(\?|？|(?:나요|까요|니까|는지|인가요|었나|았나|했나|됐나|냐)\s*[~.!ㅠㅜ]*$)/;
 const PT_REQ_RE = /(?:송장|운송장)[^.!\n]{0,12}(?:알려|부탁|요청|주세요|주실)/;
-const PT_SYNC_V = 5;   // 판단 규칙이 바뀌면 올림 — 마지막 답글이 그대로여도 한 번 다시 읽음(322: 2, 323: 3, 326: 4 — 「완료」·「준비완료」·「출고취소」, 327: 5 — 「출고 보류」)
+const PT_SYNC_V = 6;   // 판단 규칙이 바뀌면 올림 — 마지막 답글이 그대로여도 한 번 다시 읽음(322: 2, 323: 3, 326: 4 — 「완료」·「준비완료」·「출고취소」, 327: 5 — 「출고 보류」, 328: 6 — 끝낸 말 → 완료)
 /* 문장마다: 불가 말 → 보류, 처리 말 → 출고, 재고 말 → 보류. 한 답글에 출고 문장이 하나라도 있으면 출고 */
+const PT_RANK = {hold:1, ship:2, done:3};
 function slkPartsKind_(t){
   let k = '';
   (String(t||'').match(/[^\n.!?？。]+[.!?？。]*/g) || []).forEach(function(s){ s = s.trim(); if(!s || PT_ASK_RE.test(s) || PT_REQ_RE.test(s)) return;
-    const c = PT_NOT_RE.test(s) ? 'hold' : PT_SHIP_RE.test(s) ? 'ship' : PT_HOLD_RE.test(s) ? 'hold' : '';
-    if(c === 'ship' || (c && !k)) k = c; });
+    const c = PT_NOT_RE.test(s) ? 'hold' : PT_DONE_RE.test(s) ? 'done' : PT_SHIP_RE.test(s) ? 'ship' : PT_HOLD_RE.test(s) ? 'hold' : '';
+    if(c && (PT_RANK[c] > (PT_RANK[k]||0))) k = c; });   // 한 답글 안: 완료 > 출고 > 보류
   return k;
 }
 function slkPartsSync_(names){
@@ -1967,7 +1971,7 @@ function slkPartsSync_(names){
     msgs.forEach(function(m){ const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username||'')), t = slkClean_(String(m.text||'')).slice(0,300), at = Math.round(+m.ts*1000);
       p['th/'+slkKey_(m.ts)] = {n:who||'', t:t, at:at};
       if(who && who === r.by) return;   // 신청한 사람의 답글(감사합니다 등)은 상태 판단에 쓰지 않음
-      const k = slkPartsKind_(t); if(k && (!pick || (k === 'ship' && pick.k !== 'ship'))) pick = {k:k, n:who, t:t, at:at};   // 출고 말이 보류 말보다 앞섬, 같은 종류는 처음 답글(처리한 시각)
+      const k = slkPartsKind_(t); if(k && (!pick || PT_RANK[k] > PT_RANK[pick.k])) pick = {k:k, n:who, t:t, at:at};   // 출고 말이 보류 말보다 앞섬, 같은 종류는 처음 답글(처리한 시각)
     });
     /* 323: 포털에서 아무도 손대지 않은 신청(상태가 Slack 답글로만 정해진 것)은 답글이 바뀔 때마다 답글 전체로 다시 정함 —
      *  잘못 읽은 것이 바로잡히고(규칙을 고치면 PT_SYNC_V 로 한 번 다시 읽음), 이전 자료 「출고 확인 안 됨」에 나중에 재고 답글이 붙으면 보류로.
@@ -1976,20 +1980,24 @@ function slkPartsSync_(names){
     const setShip = function(){ p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; p.holdWhy = null; p.holdAt = null; p.holdBy = null; p.holdNote = null; };
     const setHold = function(){ p.st = 'hold'; p.holdWhy = PT_STOCK_RE.test(pick.t) ? 'stock' : 'etc'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p.shipAt = null; p.shipBy = null; p.shipNote = null; };
     if(r.old && !byPortal){   // 이전 자료: 답글로 출고 확인 · 보류(아직 출고 안 됨) · 확인 안 됨
-      if(pick && pick.k === 'ship'){ setShip(); p.chk = 'ship'; p.st = 'done'; p.doneAt = r.at; p.doneBy = '이전 자료'; }
+      if(pick && (pick.k === 'ship' || pick.k === 'done')){ setShip(); p.chk = 'ship'; p.st = 'done'; p.doneAt = r.at; p.doneBy = '이전 자료'; }
       else if(pick && pick.k === 'hold'){ setHold(); p.chk = 'hold'; p.doneAt = null; p.doneBy = null; }
       else { p.chk = 'none'; p.st = 'done'; p.doneAt = r.at; p.doneBy = '이전 자료'; p.shipAt = r.at; p.shipBy = null; p.shipNote = 'Slack 답글로 출고 확인 안 됨'; p.src = null; p.holdWhy = null; p.holdAt = null; p.holdBy = null; p.holdNote = null; }
       if(p.chk !== r.chk || p.shipAt !== r.shipAt) n++;
     }
     else if(!r.old && !byPortal){   // Slack 답글로만 처리된 새 신청
       const st0 = r.st||'new';
-      if(pick && pick.k === 'ship'){ setShip(); p.st = 'ship'; p.who = pick.n||null; p.whoAt = pick.at; }
-      else if(pick && pick.k === 'hold'){ setHold(); p.who = null; p.whoAt = null; }
-      else if(st0 !== 'new'){ p.st = 'new'; p.src = null; p.who = null; p.whoAt = null; p.shipAt = null; p.shipBy = null; p.shipNote = null; p.holdWhy = null; p.holdAt = null; p.holdBy = null; p.holdNote = null; }
+      if(pick && pick.k === 'done'){ setShip(); p.st = 'done'; p.doneAt = pick.at; p.doneBy = pick.n||null; p.noShip = null; p.who = pick.n||null; p.whoAt = pick.at; }   // 328
+      else if(pick && pick.k === 'ship'){ setShip(); p.st = 'ship'; p.doneAt = null; p.doneBy = null; p.who = pick.n||null; p.whoAt = pick.at; }
+      else if(pick && pick.k === 'hold'){ setHold(); p.doneAt = null; p.doneBy = null; p.who = null; p.whoAt = null; }
+      else if(st0 !== 'new'){ p.doneAt = null; p.doneBy = null; p.st = 'new'; p.src = null; p.who = null; p.whoAt = null; p.shipAt = null; p.shipBy = null; p.shipNote = null; p.holdWhy = null; p.holdAt = null; p.holdBy = null; p.holdNote = null; }
       if(p.st && p.st !== st0){ const at = pick ? pick.at : Date.now(); p['log/'+at+'_slack'] = {op:pick ? pick.k : 'undo', n:pick ? pick.n||'' : '', t:pick ? pick.t.slice(0,120) : '답글로 다시 판단 — 처리 말 없음', s:'slack'}; n++; }
     }
     else if(pick){
-      if(r.old && r.st === 'done' && pick.k === 'ship' && !r.noShip){ p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; p.chk = 'ship'; }
+      if(r.old && r.st === 'done' && (pick.k === 'ship' || pick.k === 'done') && !r.noShip){ p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; p.chk = 'ship'; }
+      else if(pick.k === 'done' && ['new','claim','hold','ship'].indexOf(r.st||'new') >= 0){   // 328: 끝낸 말 → 완료(포털에서 출고한 뒤 「전달 완료」 답글도)
+        if(!r.shipAt){ p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; }
+        p.st = 'done'; p.doneAt = pick.at; p.doneBy = pick.n||null; p.noShip = null; if(!r.who){ p.who = pick.n||null; p.whoAt = pick.at; } p['log/'+pick.at+'_slack'] = {op:'done', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
       else if(pick.k === 'ship' && ['new','claim','hold'].indexOf(r.st||'new') >= 0){ p.st = 'ship'; p.shipAt = pick.at; p.shipBy = pick.n||null; p.shipNote = pick.t.slice(0,120); p.src = 'slack'; if(!r.who){ p.who = pick.n||null; p.whoAt = pick.at; } p['log/'+pick.at+'_slack'] = {op:'ship', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
       else if(pick.k === 'hold' && ['new','claim'].indexOf(r.st||'new') >= 0){ p.st = 'hold'; p.holdWhy = PT_STOCK_RE.test(pick.t) ? 'stock' : 'etc'; p.holdAt = pick.at; p.holdBy = pick.n||null; p.holdNote = pick.t.slice(0,120); p.src = 'slack'; p['log/'+pick.at+'_slack'] = {op:'hold', n:pick.n||'', t:pick.t.slice(0,120), s:'slack'}; n++; }
     }
