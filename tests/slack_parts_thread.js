@@ -14,7 +14,7 @@ replies[CH+'|'+d]=[{ts:T(now-9*day),user:'U2',text:'택배 발송했습니다 CJ
 const n0=sent.length;g.slackPull(true);
 const P=db.talk.slack.parts,by=n=>Object.values(P).find(r=>r&&new RegExp('부품'+n).test(r.t));
 const A=by(100),B=by(200),C=by(300),D=by(400),E=by(500),F=by(600),G=by(700);
-assert(A.st==='ship'&&A.src==='slack'&&A.shipBy==='테스트2'&&A.shipNote==='기처리됨'&&Object.keys(A.th).length===2,'「기처리됨」(신청자 아닌 사람) → 출고, 답글 2개 보관');
+assert(A.st==='done'&&A.doneBy==='테스트2'&&A.src==='slack'&&A.shipBy==='테스트2'&&A.shipNote==='기처리됨'&&Object.keys(A.th).length===2,'328: 「기처리됨」(신청자 아닌 사람) → 완료(출고 기록 포함), 답글 2개 보관');
 assert(G.st==='hold'&&G.holdWhy==='etc'&&/출고불가/.test(G.holdNote),'322: 「출고불가」 → 출고 보류(기타)');
 assert(A.shipNote==='기처리됨','같은 종류 답글이 여럿이면 처음 답글');
 assert(B.st==='hold'&&B.holdWhy==='stock'&&/입고 예정/.test(B.holdNote),'재고 없음·입고 예정 → 출고 보류');
@@ -56,6 +56,13 @@ g.slackPull(true);assert(by(500).st==='hold'&&by(500).chk==='hold'&&!by(500).shi
 {const x1=T(now-22),x2=T(now-21);hist[CH].push({ts:x1,user:'U1',text:form(910),reply_count:1,latest_reply:T(now-12)},{ts:x2,user:'U1',text:form(920),reply_count:1,latest_reply:T(now-11)});
  replies[CH+'|'+x1]=[{ts:T(now-12),user:'U2',text:'출고취소함. 담주에 다시 출고하기로 함'}];replies[CH+'|'+x2]=[{ts:T(now-11),user:'U2',text:'준비완료'}];g.slackPull(true);
  assert(by(910).st==='hold'&&by(910).holdWhy==='etc','출고취소 → 보류(기타)');assert(by(920).st==='ship','준비완료 → 출고');}
+/* 328: 「전달완료」 → 완료(사용자 화면: 출고에 머묾), 「택배 발송했습니다」 → 출고, 포털에서 출고한 뒤 「전달 완료」 답글 → 완료 */
+{const y1=T(now-9),y2=T(now-8);hist[CH].push({ts:y1,user:'U1',text:form(930),reply_count:2,latest_reply:T(now-6)},{ts:y2,user:'U1',text:form(940),reply_count:1,latest_reply:T(now-5)});
+ replies[CH+'|'+y1]=[{ts:T(now-7),user:'U2',text:'전달완료'},{ts:T(now-6),user:'U1',text:'감사합니다!!'}];replies[CH+'|'+y2]=[{ts:T(now-5),user:'U2',text:'택배 발송했습니다'}];g.slackPull(true);
+ const q=by(930);assert(q.st==='done'&&q.shipAt&&q.doneBy==='테스트2'&&q.who==='테스트2','전달완료 → 완료');assert(by(940).st==='ship'&&!by(940).doneAt,'택배 발송 → 출고');
+ const k4=Object.keys(P).find(k=>P[k]===by(940));Object.assign(db.talk.slack.parts[k4],{src:null,log:{['2_ship']:{op:'ship',n:'테스트오'}}});
+ hist[CH].find(m=>m.ts===y2).latest_reply=T(now-4);replies[CH+'|'+y2].push({ts:T(now-4),user:'U2',text:'전달 완료했습니다'});g.slackPull(true);
+ assert(by(940).st==='done'&&by(940).doneBy==='테스트2','포털 출고 뒤 「전달 완료」 답글 → 완료');}
 const html=require('fs').readFileSync(require('path').join(__dirname,'../index.html'),'utf8');
 assert(/function ptThLine\(r\)/.test(html)&&/"기록 출처"/.test(html)&&/"마지막 Slack 답글"/.test(html),'화면·엑셀에 Slack 답글·기록 출처');
 console.log('slack_parts_thread: 통과 (이전 자료 출고 확인·확인 안 됨·보류 · 답글 보관 · 기처리/택배/픽업 → 출고 · 재고 없음 → 보류 · 신청자·포털 답글 제외 · 이전 자료 출고일 · 다시 안 읽음)');
