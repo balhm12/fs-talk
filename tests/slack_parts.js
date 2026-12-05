@@ -38,9 +38,11 @@ let n0=sent.length;let j=act('u_fsom','claim');assert(j.ok&&db.talk.slack.parts[
 assert(sent.length===n0+1&&sent[n0].thread_ts===r.ts&&/출고 담당/.test(sent[n0].text),'담당 → 스레드');
 assert(!act('u_fsom','claim').ok,'담당이 있으면 다시 담당 못 함');
 j=act('u_fsom','ship','택배 1234');assert(j.ok&&db.talk.slack.parts[id].st==='ship'&&db.talk.slack.parts[id].shipNote==='택배 1234'&&/\[출고\].*택배 1234/.test(sent[sent.length-1].text),'출고 + 메모 → 스레드');
-j=act('u_fsom','done');assert(j.ok&&db.talk.slack.parts[id].st==='done'&&db.talk.slack.parts[id].doneBy==='테스트오','완료');
-j=act('u_fsom','reopen');assert(j.ok&&db.talk.slack.parts[id].st==='ship'&&!db.talk.slack.parts[id].doneAt,'다시 열면 출고 상태로');
-assert(Object.keys(db.talk.slack.parts[id].log||{}).length===4,'처리 기록');
+/* 329: 출고가 마지막 단계 — 완료 없음, 잘못 누른 출고는 「출고 취소」(담당으로 되돌림, 스레드 한 줄) */
+assert(!act('u_fsom','done').ok,'출고 뒤 완료 단계 없음');
+j=act('u_fsom','reopen','잘못 누름');assert(j.ok&&db.talk.slack.parts[id].st==='claim'&&!db.talk.slack.parts[id].shipAt&&/\[출고 취소\]/.test(sent[sent.length-1].text),'출고 취소 → 담당으로');
+j=act('u_fsom','ship','택배 1234');assert(j.ok&&db.talk.slack.parts[id].st==='ship','다시 출고');
+assert(Object.keys(db.talk.slack.parts[id].log||{}).length>=3&&Object.values(db.talk.slack.parts[id].log).some(x=>x.op==='reopen'),'처리 기록');
 /* 3-2) 출고가 안 되는 경우(사용자 지적: 부품이 없거나 재고 정리) — 보류(사유 필수) → 출고 또는 「출고 안 함」 종결 */
 const t3='부품번호: 777\n부품명: valve\n수량: 1';hist[CH].push({ts:(now-20).toFixed(6),user:'U1',text:t3});g.slackPull(true);
 const id2=Object.keys(db.talk.slack.parts).find(k=>k!==id);assert(id2,'두 번째 신청');
@@ -52,7 +54,7 @@ k=act('u_fsom','reopen','','',id2);assert(k.ok&&db.talk.slack.parts[id2].st==='h
 k=act('u_fsom','ship','퀵','',id2);assert(k.ok&&db.talk.slack.parts[id2].st==='ship','보류 → 재고 입고 뒤 출고');
 assert(!act('u_fsom','hold','','etc',id2).ok,'출고한 뒤에는 보류 못 함');
 /* 323: 서버도 화면과 같은 순서만 — 새 신청을 바로 완료·출고 뒤 다시 출고·완료 아닌 것 다시 열기 못 함, 메모의 Slack 특수 문법은 글자로 */
-assert(!act('u_fsom','ship','',null,id2).ok&&!act('u_fsom','reopen','',null,id2).ok,'출고한 것은 다시 출고·다시 열기 못 함');
+assert(!act('u_fsom','ship','',null,id2).ok,'출고한 것은 다시 출고 못 함');
 {const t4='부품번호: 888\n부품명: pump\n수량: 1';hist[CH].push({ts:(now-10).toFixed(6),user:'U1',text:t4});g.slackPull(true);
  const id3=Object.keys(db.talk.slack.parts).find(k=>k!==id&&k!==id2);assert(!act('u_fsom','done','',null,id3).ok,'새 신청은 바로 완료 못 함');
  const s0=sent.length;assert(act('u_fsom','ship','<!channel> 확인 <@U1>',null,id3).ok&&sent.length===s0+1&&!/<!channel>|<@U1>/.test(sent[sent.length-1].text)&&/&lt;!channel&gt;/.test(sent[sent.length-1].text),'메모의 <!channel>·멘션은 Slack 에서 알림이 되지 않게');

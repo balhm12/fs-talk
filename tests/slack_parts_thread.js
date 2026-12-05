@@ -14,13 +14,13 @@ replies[CH+'|'+d]=[{ts:T(now-9*day),user:'U2',text:'택배 발송했습니다 CJ
 const n0=sent.length;g.slackPull(true);
 const P=db.talk.slack.parts,by=n=>Object.values(P).find(r=>r&&new RegExp('부품'+n).test(r.t));
 const A=by(100),B=by(200),C=by(300),D=by(400),E=by(500),F=by(600),G=by(700);
-assert(A.st==='done'&&A.doneBy==='테스트2'&&A.src==='slack'&&A.shipBy==='테스트2'&&A.shipNote==='기처리됨'&&Object.keys(A.th).length===2,'328: 「기처리됨」(신청자 아닌 사람) → 완료(출고 기록 포함), 답글 2개 보관');
+assert(A.st==='ship'&&!A.doneAt&&A.src==='slack'&&A.shipBy==='테스트2'&&A.shipNote==='기처리됨'&&Object.keys(A.th).length===2,'329: 「기처리됨」(신청자 아닌 사람) → 출고(마지막 단계), 답글 2개 보관');
 assert(G.st==='hold'&&G.holdWhy==='etc'&&/출고불가/.test(G.holdNote),'322: 「출고불가」 → 출고 보류(기타)');
 assert(A.shipNote==='기처리됨','같은 종류 답글이 여럿이면 처음 답글');
 assert(B.st==='hold'&&B.holdWhy==='stock'&&/입고 예정/.test(B.holdNote),'재고 없음·입고 예정 → 출고 보류');
 assert((C.st||'new')==='new'&&Object.keys(C.th).length===1,'신청자 본인 답글은 판단 안 함 · 포털이 보낸 답글은 건너뜀');
-assert(D.old&&D.st==='done'&&D.chk==='ship'&&D.shipBy==='테스트2'&&/택배 발송/.test(D.shipNote)&&D.shipAt<Date.now()-8*864e5,'이전 자료: 완료 그대로, 출고일·담당·메모를 실제 답글로');
-assert(E.old&&E.st==='done'&&E.chk==='none'&&/확인 안 됨/.test(E.shipNote),'이전 자료 · 답글 없음 → 출고 확인 안 됨');
+assert(D.old&&D.st==='ship'&&D.chk==='ship'&&D.shipBy==='테스트2'&&/택배 발송/.test(D.shipNote)&&D.shipAt<Date.now()-8*864e5,'이전 자료: 출고(329 마지막 단계), 출고일·담당·메모를 실제 답글로');
+assert(E.old&&E.st==='ship'&&E.chk==='none'&&/확인 안 됨/.test(E.shipNote),'이전 자료 · 답글 없음 → 출고 확인 안 됨');
 assert(F.old&&F.st==='hold'&&F.chk==='hold'&&!F.shipAt&&!F.doneAt,'이전 자료 · 재고 답글 → 보류로 되돌림(아직 출고 안 됨)');
 assert(sent.length===n0,'Slack 에서 읽기만 — 아무것도 보내지 않음');
 const r0=calls.filter(u=>u.includes('conversations.replies')).length;g.slackPull(true);
@@ -59,10 +59,15 @@ g.slackPull(true);assert(by(500).st==='hold'&&by(500).chk==='hold'&&!by(500).shi
 /* 328: 「전달완료」 → 완료(사용자 화면: 출고에 머묾), 「택배 발송했습니다」 → 출고, 포털에서 출고한 뒤 「전달 완료」 답글 → 완료 */
 {const y1=T(now-9),y2=T(now-8);hist[CH].push({ts:y1,user:'U1',text:form(930),reply_count:2,latest_reply:T(now-6)},{ts:y2,user:'U1',text:form(940),reply_count:1,latest_reply:T(now-5)});
  replies[CH+'|'+y1]=[{ts:T(now-7),user:'U2',text:'전달완료'},{ts:T(now-6),user:'U1',text:'감사합니다!!'}];replies[CH+'|'+y2]=[{ts:T(now-5),user:'U2',text:'택배 발송했습니다'}];g.slackPull(true);
- const q=by(930);assert(q.st==='done'&&q.shipAt&&q.doneBy==='테스트2'&&q.who==='테스트2','전달완료 → 완료');assert(by(940).st==='ship'&&!by(940).doneAt,'택배 발송 → 출고');
+ const q=by(930);assert(q.st==='ship'&&q.shipAt&&!q.doneAt&&q.shipBy==='테스트2'&&q.who==='테스트2','329: 전달완료 → 출고(마지막)');assert(by(940).st==='ship'&&!by(940).doneAt,'택배 발송 → 출고');
  const k4=Object.keys(P).find(k=>P[k]===by(940));Object.assign(db.talk.slack.parts[k4],{src:null,log:{['2_ship']:{op:'ship',n:'테스트오'}}});
  hist[CH].find(m=>m.ts===y2).latest_reply=T(now-4);replies[CH+'|'+y2].push({ts:T(now-4),user:'U2',text:'전달 완료했습니다'});g.slackPull(true);
- assert(by(940).st==='done'&&by(940).doneBy==='테스트2','포털 출고 뒤 「전달 완료」 답글 → 완료');}
+ assert(by(940).st==='ship'&&!by(940).doneAt,'329: 포털 출고 뒤 「전달 완료」 답글 → 출고 그대로(완료 단계 없음)');}
+/* 329: 한 번 — 옛 완료(출고 안 함 아님)는 출고로, 출고 안 함 종결은 그대로 */
+{db.talk.slack.parts.pt_9_1={ch:CH,ts:'9.1',at:Date.now()-864e5,t:'x',f:{items:[{no:'AA000001'}]},st:'done',shipAt:Date.now()-864e5,doneAt:Date.now(),doneBy:'테스트오',log:{['1_done']:{op:'done'}}};
+ db.talk.slack.parts.pt_9_2={ch:CH,ts:'9.2',at:Date.now()-864e5,t:'x',f:{items:[{no:'AA000002'}]},st:'done',noShip:true,doneAt:Date.now(),log:{['1_done']:{op:'done'}}};
+ delete H.props.SLK_PT_SHIP_329;g.slackPull(true);
+ assert(db.talk.slack.parts.pt_9_1.st==='ship'&&!db.talk.slack.parts.pt_9_1.doneAt&&db.talk.slack.parts.pt_9_2.st==='done'&&H.props.SLK_PT_SHIP_329,'옛 완료 → 출고, 출고 안 함은 그대로');}
 const html=require('fs').readFileSync(require('path').join(__dirname,'../index.html'),'utf8');
 assert(/function ptThLine\(r\)/.test(html)&&/"기록 출처"/.test(html)&&/"마지막 Slack 답글"/.test(html),'화면·엑셀에 Slack 답글·기록 출처');
 console.log('slack_parts_thread: 통과 (이전 자료 출고 확인·확인 안 됨·보류 · 답글 보관 · 기처리/택배/픽업 → 출고 · 재고 없음 → 보류 · 신청자·포털 답글 제외 · 이전 자료 출고일 · 다시 안 읽음)');
