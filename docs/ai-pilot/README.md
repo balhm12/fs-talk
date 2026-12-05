@@ -7,3 +7,4 @@ Claude 작업 → Codex 검토 → 수정 요청 → Claude 재작업 → Codex 
 - `stats.py`: 가명 시험용 함수. 의도적으로 넣은 결함이 있다(Codex 검토 대상).
 
 ## 시험 기록
+- 2026-12-05 · attempt 0 · 최초 작업 — 이 한 줄만 추가(stats.py 등 다른 파일 변경 없음, Claude Code 작성)
