@@ -8,3 +8,4 @@ Claude 작업 → Codex 검토 → 수정 요청 → Claude 재작업 → Codex 
 
 ## 시험 기록
 - 2026-12-05 · attempt 0 · 최초 작업 — 이 한 줄만 추가(stats.py 등 다른 파일 변경 없음, Claude Code 작성)
+- 2026-12-05 · attempt 1 · 수정 1회차 — Codex 지적 1건 반영: `stats.py` `average` 가 `len(values)` 로 나누도록 수정(빈 목록은 None 그대로, Claude Code 작성)

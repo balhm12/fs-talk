@@ -5,4 +5,4 @@ def average(values):
     """values의 산술 평균을 돌려준다. 빈 목록이면 None."""
     if not values:
         return None
-    return sum(values) / (len(values) - 1)
+    return sum(values) / len(values)
