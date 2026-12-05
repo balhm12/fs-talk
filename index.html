@@ -1308,7 +1308,7 @@ html[data-theme=dark] .kpt2 td.good,html[data-theme=dark] .kpt2 td small.up{colo
 .lnkbox.hl{border:2px solid #005BAC;background:#EAF2FB}html[data-theme=dark] .lnkbox.hl{background:#16273A}
 /* 315: 아이폰 홈 화면 앱 연결 — 붙여넣기 버튼·사파리 쪽 연결 준비 */
 .lnkbox .lnpaste{display:block;width:100%!important;margin:10px 0 0!important;min-height:44px;font-size:14px;color:#005BAC;border-color:#005BAC}html[data-theme=dark] .lnkbox .lnpaste{color:#8CC4F5;border-color:#8CC4F5}
-.lnprep{margin-top:10px;background:var(--card,#fff);border:1px solid var(--selline);border-radius:10px;padding:10px 12px}
+.lnprep{margin-top:10px;background:var(--panel);border:1px solid var(--selline);border-radius:10px;padding:10px 12px}
 .lnprep .btn{width:100%;min-height:44px;margin:0}
 .lnprep .lcode{font-size:30px;margin:2px 0 0}.lnprep .ltime{margin:0 0 2px;font-size:12.5px}
 .lnprep .lnnote{font-size:12px;color:var(--sub);text-align:center}
@@ -1892,7 +1892,7 @@ html[data-theme=dark] .slkstk.warn b{color:#FF8A85}
 .slkunkc{display:flex;gap:6px;flex-wrap:wrap}.slkunkc .chip.on,.slkstp .chip.on{background:#005BAC!important;border-color:#005BAC!important;color:#fff!important}.slkunkc .chip{min-height:36px;min-width:56px}@media (pointer:coarse){.slkunkc .chip{min-height:44px}}
 /* 312 대화방 관리 */
 .rmtab{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:6px 0 10px}
-.rmrow{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;background:var(--card,#fff);border:0;border-top:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}
+.rmrow{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;background:var(--panel);border:0;border-top:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}
 .rmrow:first-child{border-top:0}.rmrow:hover{background:var(--hover,rgba(0,91,172,.05))}
 .rmrow.hid{opacity:.62}.rmt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .rmt b{font-size:15px;font-weight:600}.rmt small{font-size:12px;color:var(--sub)}
@@ -1936,6 +1936,12 @@ html[data-theme=dark] .postkb.on{background:#16324F;color:#8CC4F5;border-color:#
 @media(max-width:520px){.ptxbar{flex-wrap:nowrap;gap:8px;padding:6px 12px}.ptxbar>b{display:none}.ptxbar .ptxn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ptxbar button{padding:6px 10px;white-space:nowrap}}
 .ptxf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ptxf .ptxfw{grid-column:1/-1}.ptxnote{text-align:left}.ptxf label{text-align:left;display:block;font-size:12px;color:var(--sub);margin-bottom:4px}.ptxf input,.ptxf select{width:100%;min-height:40px;box-sizing:border-box}
 html[data-theme=dark] .ptxst{background:#1d3550;color:#8cc4ff}html[data-theme=dark] .ptxst.claim{background:#2c2550;color:#c3b4ff}html[data-theme=dark] .ptxst.hold{background:#3d2f12;color:#f3c66b}html[data-theme=dark] .ptxst.ship{background:#173a1d;color:#7fd98a}html[data-theme=dark] .ptxst.done{background:#2a2f36;color:#aab4c0}html[data-theme=dark] .ptxrush{background:#4a1d1d;color:#ff9a96}
+/* 330: UI/UX 점검(STEP 00)에서 확인한 결함 — 다크 모드에서 밝은 바탕이 남던 곳(--card 는 정의된 적 없어 흰 바탕에 흰 글자), PC 왼쪽 메뉴 글자 10px → 11px(보조 글 11px 이상 원칙) */
+html[data-theme=dark] .ncrow.n .ncic,html[data-theme=dark] .prtag.x{background:#3A1A20;color:#F59A98}
+html[data-theme=dark] .ncrow.s .ncic,html[data-theme=dark] .badge.ok{background:#16301B;color:#7FD487}
+html[data-theme=dark] .ncrow.m .ncic,html[data-theme=dark] .prtag,html[data-theme=dark] .appnote{background:#2E2614;color:#F2C46B}
+html[data-theme=dark] .schmap:hover,html[data-theme=dark] .obpi:hover{background:#16273A}
+.rail button,.rail a.rlink:not(.long){font-size:11px}
 </style>
 
 </head>
@@ -2173,7 +2179,7 @@ html[data-theme=dark] .ptxst{background:#1d3550;color:#8cc4ff}html[data-theme=da
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-05.329";
+const APP_VERSION="2026-12-05.330";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -2959,7 +2965,7 @@ function openMap(q){q=String(q||"").replace(/\(.*?\)/g,"").trim();if(!q)return;t
     setTimeout(()=>{if(left||document.hidden)return;try{localStorage.setItem("fstalk-nomap","1");}catch(e){}openUrl(web);},1500);return;}
   openUrl(web);}
 let homeBuilt="";
-/* ---------- 오늘 일정: 설치일정·근무일정을 「읽기만」 (쓰기 경로 없음) ----------
+/* ---------- 오늘 일정: 설치일정·근무일정 읽기 + 쓰기는 두 경로만(schPut — 본인 근무 칸·설치 일정 한 건, CLAUDE.md 5장 2) ----------
    두 일정표는 같은 Firebase(sysmex-system-schedule)를 익명 인증으로 읽는다. 공개 API 키·주소는 그 저장소에 이미 공개된 값.
    설치일정 = 페이지 안 BASE_EVENTS + schedule-overrides(custom/edited/deleted), 근무일정 = work-schedule/{팀}/{날짜}/{이름} */
 const SCH={db:"https://sysmex-system-schedule-default-rtdb.firebaseio.com",key:"AIzaSyANZEYTXeDy3M1TV_rIG9Rp3m1TJk3MEy8",tk:"fstalk-sch-auth",bk:"fstalk-sch-base"};
