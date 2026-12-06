@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'"><!-- 글꼴 CSS가 첫 화면을 막지 않게(받기 전엔 기기 글꼴) -->
 <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
+<script>/* [시안 전용 · STEP 03] ?preview=a|b 일 때만 넓은 화면 시안 표시(기본값 = 기준안). 운영 확정 코드 아님 */(function(){try{var m=/[?&]preview=(a|b)(?:&|$)/.exec(location.search);if(m)document.documentElement.setAttribute("data-wpv",m[1]);}catch(e){}})();</script>
 <style>
 /* 토큰은 여기 한 곳에만 둔다(STEP 02). 밝게 = :root, 어둡게 = html[data-theme=dark]. 아래쪽에서 :root 변수를 다시 덮어쓰지 않는다 */
 :root{--blue:#005BAC;--blue-d:#00457F;--cyan:#00B8EE;--navy:#00457F;--bg:#F3F5F9;--panel:#fff;--line:#E2E7EE;--text:#3F3F3F;--strong:#1A2433;--sub:#5E6977;--mark:#FFE58A;--bad:#E7413E;--ok:#3FBA46;--warn:#E69E0B;
@@ -1977,6 +1978,13 @@ html[data-theme=dark] .schmap:hover,html[data-theme=dark] .obpi:hover{background
   .hv5 .hsearch .hsgo{width:44px;height:44px}
   .hv5 .hsearch input{min-height:44px}
 }
+/* [시안 전용 · STEP 03 wide-slack-list-b3-preview] PC 넓은 화면 콘텐츠 폭 — 주소에 ?preview=a(1100px)·?preview=b(1200px)가 있을 때만 켜진다. 기본값(표시 없음)은 기준안 그대로. 운영 확정 코드가 아니며 구현 단계에서 다시 정한다. 휴대폰(820px 이하)에는 규칙이 없다. */
+@media (min-width:821px){
+  html[data-wpv] #reqBody>*{width:100%;max-width:1100px;margin-left:auto;margin-right:auto}
+  html[data-wpv=b] #reqBody>*{max-width:1200px}
+  html[data-wpv] #searchView .sw>*{max-width:960px;margin-left:auto;margin-right:auto}
+  html[data-wpv] #settingsBody .swrap{max-width:640px}
+}
 </style>
 
 </head>
@@ -2215,7 +2223,7 @@ html[data-theme=dark] .schmap:hover,html[data-theme=dark] .obpi:hover{background
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-06.332";
+const APP_VERSION="2026-12-06.333";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
