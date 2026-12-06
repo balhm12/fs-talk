@@ -87,7 +87,7 @@ ok(sp >= rb, 'role=button 마다 Enter·Space 처리(' + sp + '/' + rb + ')');
 ok(!/getAttribute\("role"\)==="button"/.test(js), '문서 전체 role=button keydown 감시 없음');
 
 // 11) 버전
-ok(/const APP_VERSION="2026-12-06\.335"/.test(html), 'APP_VERSION 335');
+{ const v = /const APP_VERSION="\d{4}-\d{2}-\d{2}\.(\d+)"/.exec(html); ok(v && +v[1] >= 335, 'APP_VERSION 335 이상 (STEP 05 이후 버전이 올라가도 통과)'); }
 
 console.log((n - fail) + '/' + n + ' 통과');
 process.exit(fail ? 1 : 0);
