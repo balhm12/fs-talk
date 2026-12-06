@@ -1982,6 +1982,17 @@ html[data-theme=dark] .schmap:hover,html[data-theme=dark] .obpi:hover{background
   #reqBody>*{width:100%;max-width:1100px;margin-left:auto;margin-right:auto}
   #searchView .sw>*{max-width:960px;margin-left:auto;margin-right:auto}
 }
+/* 334 — 휴대폰(820px 이하) Slack 요청함: 거르기 칩 묶음 3개(범위·출처·유형)를 상태 탭 아래 한 줄 가로 스크롤로. 「확인 안 한 것만」 칩은 아래 실행 줄(.slkchkbar)에 그대로.
+   .slkfl 은 slkFl()이 휴대폰 폭에서만 만든다 — PC 는 예전 배치 그대로. 색·칩 모양은 기존 그대로, 묶음 사이 선은 var(--line), 더 있는 쪽 끝만 흐리게 */
+@media (max-width:820px){
+  .slkfl{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-padding:0 20px;padding:3px;margin:0 -3px;--fl:0px;--fr:0px;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);
+    mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
+  .slkfl .slkfg{display:flex;flex:0 0 auto;flex-wrap:nowrap;gap:6px;overflow:visible;margin:0}
+  .slkfl .hchip{flex:0 0 auto;white-space:nowrap}
+  .slkfl .slkfsep{flex:0 0 1px;width:1px;height:22px;background:var(--line)}
+}
+@media (max-width:820px) and (pointer:coarse){.slkfl{scrollbar-width:none}.slkfl::-webkit-scrollbar{display:none}}
 </style>
 
 </head>
@@ -2220,7 +2231,7 @@ html[data-theme=dark] .schmap:hover,html[data-theme=dark] .obpi:hover{background
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-06.333";
+const APP_VERSION="2026-12-06.334";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -4838,7 +4849,29 @@ function renderReqPage(){
     const ft=el("span","slkft"+(r.st==="new"&&!r.who&&!r.mention&&!r.ack?" none":""),who);if(r.ack&&r.st!=="done")ft.appendChild(el("b","slkackb"," · ✅ 확인"+(r.ack.n&&!slkRcv(r)?" "+r.ack.n:"")));if(r.mv&&r.st!=="done")ft.appendChild(el("b","slkmv"," · 방문 중"+(r.mv.n?" "+r.mv.n:"")));if(SF&&r.ack&&r.ack.at>=r.at)ft.appendChild(el("b","slkwt"," · 확인까지 "+slkMinTx((r.ack.at-r.at)/6e4)));if(slkRrN(r))ft.appendChild(el("b","slkrr"," · 재요청"+(slkRrN(r)>1?" "+slkRrN(r)+"회":"")+" "+slkWhen(r.rrAt)));if(r.fin&&r.st!=="done")ft.appendChild(el("em",null," · 마무리 보고 있음"));if(r.autoFin&&r.st==="done")ft.appendChild(el("em",null," · 현장 「마칩니다」로 완료"));row.appendChild(ft);
     row.onclick=()=>{if(!slkChk[slkCk(r)])slkChkSet([slkCk(r)],true);openSlkReq(r.id);};box.appendChild(it);});   // 208: 열어 보면 확인으로
   b.appendChild(box);
+  slkFl(b);
 }
+/* 334 — 휴대폰(820px 이하)에서만: 범위·출처·유형 칩 묶음을 상태 탭 아래 한 줄(.slkfl)로 옮긴다. 「확인 안 한 것만」 칩과 실행 줄(.slkchkbar)은 건드리지 않는다.
+   칩 자체(종류·순서·선택·onclick)는 renderReqPage 가 만든 그대로 옮기기만 한다. 누른 칩은 다시 그린 뒤에도 줄 안에 보이게 하고 초점을 돌려준다.
+   폭이 820px 경계를 넘으면 기존 리스너(showView → renderReqPage)가 처음부터 다시 그리므로 따로 되돌리는 코드는 없다 */
+let slkFlX=0,slkFlK="";
+function slkFlFade(t){const more=t.scrollWidth-t.clientWidth;t.style.setProperty("--fl",t.scrollLeft>2?"18px":"0px");t.style.setProperty("--fr",t.scrollLeft<more-2?"32px":"0px");}
+function slkFlSee(fl,c){const fr=fl.getBoundingClientRect(),cr=c.getBoundingClientRect(),z=fl.offsetWidth?fr.width/fl.offsetWidth:1,pad=20*z;   // 칩이 줄 안(끝 흐림 안쪽)에 다 보이게
+  if(cr.left<fr.left+pad)fl.scrollLeft-=(fr.left+pad-cr.left)/z;else if(cr.right>fr.right-pad)fl.scrollLeft+=(cr.right-fr.right+pad)/z;}
+function slkFl(b){if(!isM())return;const bar=b.querySelector(".slkbar");if(!bar)return;
+  const fl=el("div","slkfl");fl.setAttribute("role","group");fl.setAttribute("aria-label","요청 거르기 — 옆으로 밀면 더 있습니다");
+  const add=(g,name)=>{if(!g)return;if(fl.children.length){const s=el("span","slkfsep");s.setAttribute("aria-hidden","true");fl.appendChild(s);}
+    g.classList.add("slkfg");g.setAttribute("role","group");g.setAttribute("aria-label",name);g.querySelectorAll(".hchip").forEach((c,i)=>{c.dataset.fk=name+":"+i;});fl.appendChild(g);};
+  add(b.querySelector(".slkch"),"범위");add(b.querySelector(".slksrcb"),"출처");add(b.querySelector(".slkkind"),"유형");
+  if(!fl.children.length)return;
+  bar.insertAdjacentElement("afterend",fl);
+  fl.addEventListener("scroll",()=>{slkFlX=fl.scrollLeft;slkFlFade(fl);},{passive:true});
+  fl.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest(".hchip");if(c)slkFlK=c.dataset.fk||"";},true);
+  fl.addEventListener("focusin",e=>{const c=e.target.closest&&e.target.closest(".hchip");if(c)slkFlSee(fl,c);});   // 키보드로 옮긴 칩도 보이게
+  fl.scrollLeft=slkFlX;
+  if(slkFlK){const c=fl.querySelector('[data-fk="'+slkFlK+'"]');slkFlK="";
+    if(c){slkFlSee(fl,c);try{c.focus({preventScroll:true});}catch(e){}}}
+  slkFlX=fl.scrollLeft;slkFlFade(fl);requestAnimationFrame(()=>slkFlFade(fl));}
 let slkNav=[],slkCur=null;
 function openSlkReq(id){const r0=slkReq[id];if(!r0)return;const r=Object.assign({id},r0),f=r.f||{};track("slk_v");slkCur=id;
   const c=$("pCard");c.textContent="";c.classList.remove("drawer");c.classList.add("wide");
