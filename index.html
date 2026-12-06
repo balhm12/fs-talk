@@ -4903,11 +4903,11 @@ function slkFl(b){if(!isM())return;const bar=b.querySelector(".slkbar");if(!bar)
   slkFlX=fl.scrollLeft;slkFlFade(fl);requestAnimationFrame(()=>slkFlFade(fl));}
 let slkNav=[],slkCur=null;
 /* STEP 05 시안(?preview=b5) — 요청함을 다시 그려도 키보드 초점이 있던 자리(「확인 안 한 것만」·상태 탭·거르기 칩·현황 칸·확인 동그라미·요청 줄)로 돌려준다.
-   334 의 slkFl(누른 칩으로 초점 되돌림)과 같은 방식: 다시 그리기 전에 「어느 묶음의 몇 번째」였는지 적어 두고, 그린 뒤 같은 자리에 focus({preventScroll}). 창(#pOv)이 열려 있거나 초점이 요청함 밖이면 건드리지 않는다 */
+   334 의 slkFl(누른 칩으로 초점 되돌림)과 같은 방식: 다시 그리기 전에 「어느 묶음의 몇 번째」(요청 줄·확인 동그라미는 요청 id)였는지 적어 두고, 그린 뒤 같은 자리(같은 요청)에 focus({preventScroll}). 창(#pOv)이 열려 있거나 초점이 요청함 밖이면 건드리지 않는다 */
 const B5_FK=[".slkseg button",".slkch .hchip",".slksrcb .hchip",".slkkind .hchip",".slkchkbar>.hchip",".slkchkbar .hmore",".slkstk",".slkstatf .hmore",".slkck",".slkrow"];
-function b5FocusKey(b){const a=document.activeElement;if(!a||a===document.body||!b.contains(a))return null;for(const s of B5_FK){const i=[...b.querySelectorAll(s)].indexOf(a);if(i>=0)return {s,i};}return null;}
+function b5FocusKey(b){const a=document.activeElement;if(!a||a===document.body||!b.contains(a))return null;for(const s of B5_FK){const i=[...b.querySelectorAll(s)].indexOf(a);if(i>=0)return {s,i,id:s===".slkck"||s===".slkrow"?slkNav[i]:null};}return null;}   // 확인 동그라미·요청 줄은 순번이 아니라 요청 id 로 기억(새 요청이 위에 끼어들면 순번은 다른 요청을 가리킴)
 function b5FocusBack(b,k){if(!$("pOv").hidden)return;const a=document.activeElement;if(a&&a!==document.body&&!b.contains(a))return;
-  const L=b.querySelectorAll(k.s),t=L[k.i]||L[L.length-1]||b.querySelector(".slkchkbar>.hchip")||b.querySelector(".slkseg button.on");if(!t)return;
+  const L=b.querySelectorAll(k.s),j=k.id?slkNav.indexOf(k.id):-1,t=(j>=0?L[j]:null)||L[k.i]||L[L.length-1]||   /* 같은 요청이 남아 있으면 그 요청으로, 목록에서 빠졌을 때만(확인해서 걸러짐 등) 같은 자리의 다음 요청 */b.querySelector(".slkchkbar>.hchip")||b.querySelector(".slkseg button.on");if(!t)return;
   const fl=t.closest(".slkfl");if(fl)slkFlSee(fl,t);try{t.focus({preventScroll:true});}catch(e){}}
 let b5Req=null;
 if(B5){
