@@ -1,0 +1,20 @@
+name: Offline AI controller tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/ai-controller-prototype/**'
+      - '.github/workflows/ai-controller-offline.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.repository == 'balhm12/fs-talk' && github.event.pull_request.number == 138 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'ai-collaboration/controller-design'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run standard library tests
+        run: python3 -m unittest discover -s tools/ai-controller-prototype -v
