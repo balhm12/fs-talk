@@ -1977,6 +1977,11 @@ html[data-theme=dark] .schmap:hover,html[data-theme=dark] .obpi:hover{background
   .hv5 .hsearch .hsgo{width:44px;height:44px}
   .hv5 .hsearch input{min-height:44px}
 }
+/* STEP 03(333) PC 넓은 화면 콘텐츠 폭 — Slack 요청 목록 최대 1100px·검색 최대 960px, 가운데 정렬. 휴대폰(820px 이하)에는 규칙이 없다. 설정 화면은 그대로 */
+@media (min-width:821px){
+  #reqBody>*{width:100%;max-width:1100px;margin-left:auto;margin-right:auto}
+  #searchView .sw>*{max-width:960px;margin-left:auto;margin-right:auto}
+}
 </style>
 
 </head>
@@ -2215,7 +2220,7 @@ html[data-theme=dark] .schmap:hover,html[data-theme=dark] .obpi:hover{background
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-06.332";
+const APP_VERSION="2026-12-06.333";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
