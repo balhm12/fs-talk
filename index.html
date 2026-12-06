@@ -149,7 +149,7 @@ html[data-theme=dark] .li.on .nm{color:var(--link)}
 .row .col{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:min(620px,75%)}
 .row .who{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
 .row .line{display:flex;align-items:flex-end;gap:6px}
-.row .meta2{font-size:10px;color:#6B7685;white-space:nowrap;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.row .meta2{font-size:11px;color:var(--sub);white-space:nowrap;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .bubble{background:var(--panel);border-radius:4px 16px 16px 16px;padding:9px 13px;white-space:pre-wrap;word-break:break-word;line-height:1.55;box-shadow:var(--sh-1);color:var(--strong)}
 .row.cont .bubble{border-radius:16px}
 .row.mine{justify-content:flex-end}
@@ -717,7 +717,7 @@ mark{background:var(--mark);color:#1C2430;border-radius:2px;padding:0 1px}
 .aitem{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:12px 10px;border-radius:10px;font-size:15px;color:var(--text);text-align:left}
 .aitem:hover{background:var(--soft)}
 .aitem .ai{width:24px;text-align:center}
-.aitem.bad{color:var(--bad)}
+.aitem.bad{color:var(--btn-danger-fg)}
 .aitem.muted{color:var(--sub);justify-content:center}
 .lgrp.fold{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;text-align:left;cursor:pointer;font-family:inherit}
 .lgrp.fold:hover{color:var(--text)}
@@ -1657,6 +1657,7 @@ html[data-theme=dark] .hreq{border-top-color:#6AA9E6}
 .hv5 .hsearch{width:100%;max-width:none;margin:0;height:48px;padding:0 6px 0 6px;gap:6px;order:0;flex:none;box-shadow:none}
 .hv5 .hsearch input{font-size:15px}
 .hscope{flex:0 0 auto;border:0;border-radius:9px;background:var(--soft2);color:var(--blue);font:inherit;font-size:14px;font-weight:700;height:36px;padding:0 26px 0 10px;cursor:pointer;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 13px) 16px,calc(100% - 8px) 16px;background-size:5px 5px;background-repeat:no-repeat}
+.hscope:focus-visible{outline:2px solid #005BAC;outline-offset:-2px}   /* 336: 초점 테두리를 안쪽으로 — 검색 상자에 잘리지 않고 흰 바탕 위라 대비 확보(어둡게 색은 공용 규칙 #5AA9F0) */
 html[data-theme=dark] .hscope{color:#8CC4F5}
 .hv5 .hsearch .hsgo{width:40px;height:38px;padding:0;display:grid;place-items:center}
 .hsdev{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(16,24,40,.12);gap:6px;flex-wrap:wrap;align-items:center}
@@ -1939,7 +1940,8 @@ html[data-theme=dark] .postkb.on{background:#16324F;color:#8CC4F5;border-color:#
 .ptxrow:hover{border-color:#005BAC}.ptxrow .ptxw{flex:1;min-width:0}.ptxrow .ptxt{display:block;font-weight:700}.ptxrow .ptxs{display:block;color:var(--sub);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ptxtabs{display:flex;gap:6px;margin:4px 0 10px}.ptxtabs button{min-height:36px}
 .ptxtabs .btn{flex:1;width:auto!important;margin:0!important}
-@media(max-width:520px){.ptxbar{flex-wrap:nowrap;gap:8px;padding:6px 12px}.ptxbar>b{display:none}.ptxbar .ptxn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ptxbar button{padding:6px 10px;white-space:nowrap}}
+@media(max-width:520px){.ptxtabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ptxtabs button{min-height:44px}.ptxlist{max-height:calc(60vh - 50px)}   /* 336: 휴대폰 — 탭 4개를 두 줄 두 칸으로(한 줄이면 창 밖으로 넘침), 늘어난 한 줄(44+6px)만큼 목록 높이를 줄여 창 높이는 그대로 */
+.ptxbar{flex-wrap:nowrap;gap:8px;padding:6px 12px}.ptxbar>b{display:none}.ptxbar .ptxn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ptxbar button{padding:6px 10px;white-space:nowrap}}
 .ptxf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ptxf .ptxfw{grid-column:1/-1}.ptxnote{text-align:left}.ptxf label{text-align:left;display:block;font-size:12px;color:var(--sub);margin-bottom:4px}.ptxf input,.ptxf select{width:100%;min-height:40px;box-sizing:border-box}
 /* 330: UI/UX 점검(STEP 00)에서 확인한 결함 — 다크 모드에서 밝은 바탕이 남던 곳(--card 는 정의된 적 없어 흰 바탕에 흰 글자), PC 왼쪽 메뉴 글자 10px → 11px(보조 글 11px 이상 원칙) */
 html[data-theme=dark] .ncrow.n .ncic{background:#3A1A20;color:#F59A98}
@@ -2242,7 +2244,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-06.335";
+const APP_VERSION="2026-12-07.336";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
