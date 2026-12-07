@@ -2249,7 +2249,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-07.339";
+const APP_VERSION="2026-12-07.341";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -5386,7 +5386,7 @@ async function openScan(){
 }
 /* ===== 사용 현황(관리자용) — 기기마다 기능별 「하루 한 번」만 숫자 +1. 이름·uid·시각 등 개인 기록은 남기지 않음 =====
    talk/usage/{날짜}/{기능} = 그날 그 기능을 쓴 기기 수. 규칙이 +1만 허용 */
-const TRK={skt_team:"그룹톡 팀별 알림",ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
+const TRK={slk_raudit:"Slack 댓글 판정 점검(관리자)",skt_team:"그룹톡 팀별 알림",ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
   open:"앱 열기(기기)",search:"검색 실행",scan:"바코드 스캔",sil:"실마리 상세",sch_add:"일정 등록",dm:"1:1 대화 시작",call:"조직도 전화",guide:"사용 안내"};
 function track(f){
   try{if(!me||me.status!=="approved"||!/^[a-z0-9_]{1,24}$/.test(f))return;const d=ymd(new Date()),k="fstalk-trk-"+d;
@@ -7125,6 +7125,50 @@ function silMatchesOld(text){
   return out;
 }
 /* 278: 관리자 「실마리 연결 점검」 — 불러온 글 최근 300건에서 예전 규칙과 지금 규칙의 칩이 달라진 글만 보여 줌(아무것도 저장하지 않음) */
+// 340: Slack 댓글 판정 점검(관리자) — 서버 339 의 댓글 판단(slkReplyKind_)과 같은 글자. tests/slack_reply_audit.js 가 일치 확인
+const slkReplyKindC=(function(){
+const PT_ASK_RE = /(\?|？|(?:나요|까요|니까|는지|인가요|었나|았나|했나|됐나|냐)\s*[~.!ㅠㅜ]*$)/;
+const SLK_ACKTXT_RE = /(확인\s*(?:했|하였|함|합니다|완료|드렸|됐|되었)|접수\s*(?:했|하였|함|합니다|완료|됐|되었)|(?:통화|전화|연락|안내|회신|답변)\s*(?:을\s*|를\s*)?(?:완료|했|하였|드렸|드림|해\s*드렸|됨|됐|되었))/;
+const SLK_DONETXT_RE = /((?:전화|유선|통화|원격)\s*(?:로|으로)?\s*(?:상\s*)?(?:처리|조치|해결|안내|종료|마무리|완료)|(?:처리|조치|점검|수리|방문|작업)\s*(?:을\s*|를\s*|이\s*|가\s*)?(?:완료|종료|마무리|끝)|해결\s*(?:했|하였|됨|됐|되었|완료|됩니다)|종료\s*(?:했|하였|합니다|함|됨|됐|되었|처리|입니다)?\s*[.!~]*$|마무리\s*(?:했|하였|함|됨|됐|되었|합니다|완료))/;
+const SLK_PLANTXT_RE = /(방문\s*(?:예정|하겠|드리겠|할\s*예정|일정|가겠|갑니다|하려|합니다|진행\s*예정)|(?:내일|모레|오늘|오전|오후|금일|명일|\d+\s*일|\d+\s*\/\s*\d+|[월화수목금토일]요일)[^.!?\n]{0,12}(?:방문|출동|가겠|갑니다)|출동\s*(?:예정|하겠))/;
+const SLK_PLANNOT_RE = /(방문\s*(?:예정|일정)\s*(?:이었|였|취소|없)|방문\s*(?:안|불필요|필요\s*없|하지\s*않|없이|취소)|방문하지)/;
+function slkReplyKind_(t){
+  const ss = (String(t||'').match(/[^\n.!?？。]+[.!?？。]*/g) || []).map(function(s){ return s.trim(); }).filter(function(s){ return s && !PT_ASK_RE.test(s); });
+  if(ss.some(function(s){ return SLK_PLANTXT_RE.test(s) && !SLK_PLANNOT_RE.test(s) && !/부탁|주세요|주시|바랍니다|요청\s*드/.test(s); })) return 'plan';
+  if(ss.some(function(s){ return SLK_DONETXT_RE.test(s) && !SLK_ACKNOT_RE.test(s); })) return 'done';
+  return slkReplyAck_(t) ? 'ack' : '';
+}
+const SLK_ACKBARE_RE = /^(?:넵|네|예|넹)?\s*,?\s*확인(?:요|입니다)?\s*[.!~]*$/;
+const SLK_ACKNOT_RE = /(미\s*확인|확인\s*(?:이\s*|을\s*)?(?:안|못|불가|필요|중|요청|부탁|바랍|해\s*주|해주|좀|후)|(?:안|못)\s*(?:했|하였|됐|됩|되|함|돼)|아직|담당\s*(?:아님|아닙|아니)|오\s*접수|잘못|부탁|주세요|주시|바랍니다|요청\s*드)/;
+function slkReplyAck_(t){
+  return (String(t||'').match(/[^\n.!?？。]+[.!?？。]*/g) || []).some(function(s){
+    s = s.trim(); if(!s || PT_ASK_RE.test(s) || SLK_ACKNOT_RE.test(s)) return false;
+    return SLK_ACKTXT_RE.test(s) || SLK_ACKBARE_RE.test(s);
+  });
+}
+return slkReplyKind_;})();
+const SLK_RK_L={plan:"방문 예정",done:"종료",ack:"확인","":"판단 없음"};
+function slkRosterHas(n){return !!n&&Object.keys(roster||{}).some(t=>roster[t]&&Object.prototype.hasOwnProperty.call(roster[t],n));}
+function openReplyAudit(){track("slk_raudit");slkWatch();
+  const c=$("pCard");c.textContent="";c.classList.remove("drawer");c.classList.add("wide");
+  c.appendChild(el("h2",null,"Slack 댓글 판정 점검"));
+  c.appendChild(el("p","nthint","요청함에 들어온 최근 21일 요청의 Slack 댓글을, 다음 버전(339)의 판단 규칙으로 미리 판정해 봅니다. 저장하지 않고 요청 상태도 바꾸지 않습니다. 「표현 복사」는 이름·병원 이름을 가린 댓글 글만 복사합니다."));
+  let f="all";const seg=el("div","chips");const box=el("div");c.appendChild(seg);c.appendChild(box);
+  const rows=[];Object.keys(slkReq||{}).forEach(id=>{const r=slkReq[id];if(!r||!r.th)return;Object.keys(r.th).forEach(k=>{const t=r.th[k];if(!t||!t.t)return;const eng=t.n&&t.n!==r.by&&slkRosterHas(t.n);rows.push({r,t,eng,k:eng?slkReplyKindC(t.t):"-"});});});
+  rows.sort((a,b)=>(b.t.at||0)-(a.t.at||0));
+  const mask=(s,r)=>{let x=String(s||"");const h=r.f&&r.f.hosp;if(h&&h.length>=2)x=x.split(h).join("○○병원");Object.keys(roster||{}).forEach(tm=>Object.keys(roster[tm]||{}).forEach(n=>{if(n&&n.length>=2)x=x.split(n).join("○○○");}));return x.replace(/\b0\d{1,2}[-. ]?\d{3,4}[-. ]?\d{4}\b/g,"(전화)");};
+  const F=[["all","전체"],["plan","방문 예정"],["done","종료"],["ack","확인"],["","판단 없음"],["-","엔지니어 아님"]];
+  const draw=()=>{seg.textContent="";F.forEach(([k,l])=>{const n=k==="all"?rows.filter(x=>x.eng).length:rows.filter(x=>x.k===k).length;const b=el("button","chip"+(f===k?" on":""),l+" "+n);b.setAttribute("aria-pressed",f===k?"true":"false");b.onclick=()=>{f=k;draw();};seg.appendChild(b);});
+    box.textContent="";const L=rows.filter(x=>f==="all"?x.eng:x.k===f);
+    if(!rows.length){box.appendChild(el("p",null,"아직 받은 Slack 댓글이 없습니다. 요청함을 한 번 연 뒤 다시 열어 주세요."));return;}
+    if(!L.length){box.appendChild(el("p",null,"해당하는 댓글이 없습니다."));return;}
+    L.slice(0,200).forEach(x=>{const it=el("div","silck");it.style.display="block";it.appendChild(el("div","silckh",(SLK_RK_L[x.k]||"엔지니어 아님")+" · "+(x.t.n||"")+" · "+slkWhen(x.t.at)+" · "+((x.r.f&&x.r.f.hosp)||"")));{const tt=el("div","silckt",x.t.t.length>200?x.t.t.slice(0,200)+"…":x.t.t);tt.style.marginTop="4px";it.appendChild(tt);}box.appendChild(it);});
+    if(L.length>200)box.appendChild(el("p","nthint","외 "+(L.length-200)+"건"));};
+  draw();
+  const bt=el("div","silckb");const cp=el("button","btn pri","표현 복사");cp.onclick=()=>{const L=rows.filter(x=>x.eng);const tx=L.map(x=>"["+(SLK_RK_L[x.k]||"")+"] "+mask(x.t.t,x.r).replace(/\s+/g," ").slice(0,200)).join("\n");(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>toast("엔지니어 댓글 "+L.length+"건을 복사했습니다 — 이름·병원 이름은 가렸습니다")).catch(()=>toast("복사하지 못했습니다"));};bt.appendChild(cp);
+  const cb=el("button","btn","닫기");cb.onclick=closeProfile;bt.appendChild(cb);c.appendChild(bt);
+  $("pOv").hidden=false;
+}
 function silCheckLab(ms){const a=(ms||[]).map(r=>r.d+" · "+String(r.t||""));if(ms&&ms.more)a.push("모두 보기 「"+ms.more.q+"」");(ms&&ms.parts||[]).forEach(p=>a.push("부품 "+p.q.toUpperCase()));return a;}
 function openSilCheck(){track("sil_check");
   const c=$("pCard");c.textContent="";c.classList.remove("drawer");c.classList.add("wide");
@@ -7370,6 +7414,9 @@ function renderAdmin(){
   body.appendChild(el("div","sec","실마리 연결 점검"));
   body.appendChild(el("div","nthint","이 기기에 불러온 최근 대화·Slack 글에 붙는 실마리 칩을 예전 규칙과 지금 규칙으로 비교합니다(저장하지 않음)."));
   {const scb=el("button","btn","실마리 연결 점검 열기");scb.onclick=openSilCheck;body.appendChild(scb);}
+  body.appendChild(el("div","sec","Slack 댓글 판정 점검"));
+  body.appendChild(el("div","nthint","요청 글에 달린 엔지니어 댓글이 「방문 예정·종료·확인·판단 없음」 중 어디로 판정되는지 미리 봅니다(저장·상태 변경 없음)."));
+  {const rab=el("button","btn","댓글 판정 점검 열기");rab.onclick=openReplyAudit;body.appendChild(rab);}
   body.appendChild(el("div","sec","시스템 상태"));const sb=el("div","sysbox");body.appendChild(sb);renderSysStatus(sb);
   body.appendChild(el("div","sec","사용 현황 (최근 14일)"));const ub=el("div");body.appendChild(ub);renderUsage(ub);
 }
