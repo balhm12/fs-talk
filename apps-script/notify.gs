@@ -1084,7 +1084,7 @@ function slkSync_(names){
     });
     return hmap;
   };
-  // 337: 어떤 반응이든 FS 명단에 있는 사람(엔지니어)이 달면 「확인」(사용자 결정 2026-12-07 — 👍 등도 엔지니어가 일단 확인한 것).
+  // 338: 어떤 반응이든 FS 명단에 있는 사람(엔지니어)이 달면 「확인」(사용자 결정 2026-12-07 — 👍 등도 엔지니어가 일단 확인한 것).
   //  글쓴이 본인·봇·명단 밖(CSO·CS쉐어링 상담사)의 반응은 빼고, ✅ 류를 단 사람을 먼저 접수자로
   const ACK_RE = /^(white_check_mark|heavy_check_mark|ballot_box_with_check|v)$/;
   let ackR_ = null; const fsName = function(uid){
@@ -1164,7 +1164,7 @@ function slkSync_(names){
     if(rx.length && rx.join(',') !== String(r.rx || '')) patch.rx = rx.join(',');
     if(autoDone){ patch.st = 'new'; patch.doneAt = null; }
     // 210: ✅(white_check_mark) = 담당·DP 가 「확인(접수)」했다는 뜻 (사용자 확인 2026-11-09). 완료는 포털 「완료」로만
-    const ackR = ackOf(parent);   // 337: 엔지니어의 어떤 반응이든
+    const ackR = ackOf(parent);   // 338: 엔지니어의 어떤 반응이든
     if(ackR && !r.ack) patch.ack = {n: ackR.n, at: Date.now()};
     // 266: ✅ 확인 = 「확인 완료」(사용자 결정 A — 전화 처리·방문 안 함이 많아 처리 중에 쌓였음). 현장 「이동」 글이 있는 방문 중 건은 그대로
     if(ackR && (r.st === 'new' || autoDone || (r.st === 'doing' && !r.mv))){ const an = (patch.ack && patch.ack.n) || (r.ack && r.ack.n) || ''; if(!r.who && an){ patch.who = an; patch.whoAt = Date.now(); } slkAckDone_(patch, r, an, Date.now()); }

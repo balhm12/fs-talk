@@ -1,4 +1,4 @@
-// 337: 어떤 반응이든 FS 명단에 있는 사람(엔지니어)이 달면 「확인」. 글쓴이 본인·명단 밖(CSO 상담사)·봇 반응은 아님
+// 338: 어떤 반응이든 FS 명단에 있는 사람(엔지니어)이 달면 「확인」. 글쓴이 본인·명단 밖(CSO 상담사)·봇 반응은 아님
 const assert=require('assert');const t=require('./slack_pull.js');t.cache.at='tok';
 const db=t.db,g=t.g,now=Date.now()/1000,N=Date.now(),CH='C0AT8RP3QDN';
 const mk=(i,rx,user)=>{const ts=(now-600-i*60).toFixed(6);db.talk.slack.req['cso_dR'+i]={kind:'cso',ch:CH,ts,st:'new',at:N-600e3-i*6e4,t:'x',f:{hosp:'테스트반응병원'+i,eq:'XN-55'+i}};return {ts,user:user||'U3',text:'x',reactions:rx};};
