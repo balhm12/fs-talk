@@ -315,10 +315,10 @@ var S={cust:'',brush:'c0',cats:[
  {id:'c5',no:6,name:'PB',color:'#26782D',pri:'',type:'sort'},
  {id:'c7',no:0,name:'ERROR',color:'#E7413E',pri:'',type:'sort',fix:1},
  {id:'c6',name:'사용 안 함',color:'#9E9E9E',pri:'',type:'archive'}],
- mig2:1,cells:{},modes:{},bc:{},order:{rack:'ltr',cell:'rtl'},buf:[{use:'Not Use',name:'',time:10,tubes:10},{use:'Not Use',name:'',time:10,tubes:10},{use:'Not Use',name:'',time:10,tubes:10}],bfa:'through',rt:{},calc:{s:12,x:1,d:22,n:500,h:8,p:150,v:1000,w:10}};
+ mig2:1,cells:{},modes:{},bc:{},order:{rack:'ltr',cell:'ltr'},buf:[{use:'Not Use',name:'',time:10,tubes:10},{use:'Not Use',name:'',time:10,tubes:10},{use:'Not Use',name:'',time:10,tubes:10}],bfa:'through',rt:{},calc:{s:12,x:1,d:22,n:500,h:8,p:150,v:1000,w:10}};
 var $=function(i){return document.getElementById(i)};
 function load(){try{var j=localStorage.getItem('ts10pos6');if(j){var o=JSON.parse(j);if(o&&o.cats){S=o}}}catch(e){}
- S.order={rack:'ltr',cell:'rtl'};if(!S.mig2){S.mig2=1;var usedC={},kx;for(kx in S.cells)usedC[S.cells[kx]]=1;
+ S.order={rack:'ltr',cell:'ltr'};   /* 랙 안 위치 1번 = 앞쪽(아래) 왼쪽 (사용자 확인 2026-12-07) */if(!S.mig2){S.mig2=1;var usedC={},kx;for(kx in S.cells)usedC[S.cells[kx]]=1;
   S.cats.forEach(function(c){if(c.name==='정도관리(QC)'&&!usedC[c.id]){c.name='PB';c.type='sort'}});
   var ix=S.cats.length;S.cats.forEach(function(c,i){if(c.name==='사용 안 함')ix=i});
   if(!S.cats.some(function(c){return c.name==='PB'}))S.cats.splice(ix++,0,{id:'cpb',no:0,name:'PB',color:'#26782D',pri:'',type:'sort'});
@@ -356,10 +356,10 @@ function gridHTML(k,cap,numbers,lab){
  var lim=k[0]==='R'?TC(k):cap,rows=lim/COLS,tw=k[0]==='R'&&lim===100;
  function blk(r1,r2){var h='<div class="g'+(lab?' gl':'')+'">';
   for(var r=r1;r>=r2;r--){var gp=(r%5===1&&r>r2)?' gp':'',mk=r%5===0?' mk':'';
-   var off=two(k)&&r>10?50:0;if(lab)h+='<span class="rl'+gp+mk+'">'+(r*COLS-off)+'</span>';
+   var off=two(k)&&r>10?50:0,L=S.order.cell==='rtl'?r*COLS-off:(r-1)*COLS+1-off,Rn=S.order.cell==='rtl'?(r-1)*COLS+1-off:r*COLS-off;if(lab)h+='<span class="rl'+gp+mk+'">'+L+'</span>';
    for(var c=1;c<=COLS;c++){var p=(r-1)*COLS+(S.order.cell==='rtl'?COLS+1-c:c),id=k+'-'+p,ct=cat(S.cells[id]);
     h+='<button class="c'+gp+(ct?'':' e')+'" data-k="'+id+'"'+(ct?' style="background:'+ct.color+'"':'')+'>'+(numbers==='no'?(ct?(ct.fix?'E':(ct.no||'')):''):(numbers?rp(k,p):''))+'</button>'}
-   if(lab)h+='<span class="rl rr'+gp+mk+'">'+((r-1)*COLS+1-off)+'</span>'}
+   if(lab)h+='<span class="rl rr'+gp+mk+'">'+Rn+'</span>'}
   return h+'</div>'}
  return tw?'<div class="g2">'+blk(20,11)+blk(10,1)+'</div>':blk(rows,1);
 }
@@ -454,7 +454,7 @@ function renderProposal(c,r){fillAc();
  sq(NR).forEach(function(i){var k='R'+i,m=mode(k);pm+='<div class="pr"><div class="ph">'+dk(k)+'</div><span class="pb '+(m==='archive'?'a':'s')+'">'+(m==='archive'?'Archive':'Sorting')+'</span>'+gridHTML(k,RC,false)+'<div class="pc">'+c.tot[k]+'/'+TC(k)+' · '+rtn(k)+'</div><div class="ta" style="text-align:left">'+catChips(k)+'</div></div>'});
  pm+='</div><div class="plbl">Buffer area · 임시 보관 후 Sysmex 랙으로 배출</div><div class="pline">';
  for(var bb=1;bb<=3;bb++){var bi0=baItem(bb),bc0=cat(bi0);pm+='<div class="pr"><div class="ph">Buffer area '+bb+'</div><div style="height:40px;min-width:90px;border-radius:4px;background:'+(bc0?bc0.color:'#EEE')+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;padding:0 4px">'+(bc0?bc0.name:'<span style="color:#999">미사용</span>')+'</div><div class="pc">'+(bc0?'20위치':'-')+'</div></div>'}
- pm+='</div><div class="dirnote">'+(rtl?'Tray1이 맨 오른쪽':'Tray1이 맨 왼쪽(장비 화면과 동일)')+' · Tray 안 위치 번호는 앞쪽(아래)부터 시작</div></div>';
+ pm+='</div><div class="dirnote">'+(rtl?'Tray1이 맨 오른쪽':'Tray1이 맨 왼쪽(장비 화면과 동일)')+' · Tray 안 위치 1번은 앞쪽(아래) 왼쪽</div></div>';
  $('pmini').innerHTML='<div class="pmap">'+pm+'</div>';
  $('pkpi').innerHTML='<div><b>'+r.assigned+' / '+r.total+'</b><span>배치 위치 / 전체 위치 (Tray 8개)</span></div><div><b>'+fmt(r.assigned/r.total*100)+'%</b><span>배치율</span></div>';
  var t='<tr><th>No</th><th>항목</th><th>영역</th><th>위치</th><th class="r">위치 수</th></tr>',txt=[];
@@ -660,7 +660,7 @@ function pdfPages(){
  var bf='';for(var b=1;b<=3;b++){var ct=cat(baItem(b)),bb=S.buf[b-1];bf+=ct?'<div style="background:'+ct.color+'"><b>Buffer No '+b+' · Buffer area '+b+'</b><strong>'+esc(ct.name)+'</strong><small>'+bb.time+'분이 지나거나 '+bb.tubes+'개가 모이면 배출</small></div>':'<div class="no"><b>Buffer area '+b+'</b><strong>사용 안 함</strong></div>'}
  var p1='<div class="pg">'+top()+'<div class="hosp">'+esc(S.cust)+'</div><div class="sub">Sysmex TS-10 Automated Tube Sorter · 검체 보관 위치 구성안 · '+ds+'</div>'
   +'<div class="k3"><div style="flex:1.7"><b>'+used.length+'개</b><span>보관·분류 항목 (Archive·Sorting)</span><div class="its">'+used.map(function(ct){return '<i><u style="background:'+ct.color+'"></u>'+esc(lb(ct))+'</i>'}).join('')+'</div></div><div><b>'+[1,2,3].filter(function(x){return baItem(x)}).length+' / 3</b><span>Buffer area 사용</span></div></div>'
-  +'<h3>한눈에 보는 배치도 (Storage area) · 원 안의 숫자는 항목 No (E = ERROR, 번호 없음)</h3><div class="map">'+map+'</div><div class="gd"><div class="mg"><div class="g">'+[10,9,8,7,6,5,4,3,2,1].map(function(n){return '<button class="c e">'+n+'</button>'}).join('')+'</div></div><p>장비 앞에서 본 모습이며 왼쪽부터 Tray 1~8입니다. 각 Tray는 <b>앞쪽(아래) 오른쪽이 1번</b>이고 왼쪽으로 5번까지, 그다음 줄은 다시 오른쪽부터 6번으로 이어집니다. 위치는 <b>Tray번호-위치</b>로 적습니다(예: 4-21 = Tray 4의 21번).</p></div>'
+  +'<h3>한눈에 보는 배치도 (Storage area) · 원 안의 숫자는 항목 No (E = ERROR, 번호 없음)</h3><div class="map">'+map+'</div><div class="gd"><div class="mg"><div class="g">'+[6,7,8,9,10,1,2,3,4,5].map(function(n){return '<button class="c e">'+n+'</button>'}).join('')+'</div></div><p>장비 앞에서 본 모습이며 왼쪽부터 Tray 1~8입니다. 각 Tray는 <b>앞쪽(아래) 왼쪽이 1번</b>이고 오른쪽으로 5번까지, 그다음 줄은 다시 왼쪽부터 6번으로 이어집니다. 위치는 <b>Tray번호-위치</b>로 적습니다(예: 4-21 = Tray 4의 21번).</p></div>'
   +'<h3>Buffer area (임시 보관 후 자동 배출)</h3><div class="bf">'+bf+'</div>{FT1}</div>';
  var B=[];
  var rowsA=[];used.forEach(function(ct){var w=whereOf(ct),ar=[];if(w.cnt)ar.push('<i style="background:'+(ct.type==='archive'?'#005BAC':'#00B8EE')+'">'+(ct.type==='archive'?'Archive':'Sorting')+'</i>');
