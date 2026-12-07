@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v86';
+const NOTIFY_VER = 'v87';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1093,6 +1093,7 @@ function slkSync_(names){
     const nm = slkPerson_(slkUser_(uid, names));
     return nm && Object.keys(ackR_).some(function(t){ return ackR_[t] && Object.prototype.hasOwnProperty.call(ackR_[t], nm); }) ? nm : '';
   };
+  const inRoster = function(nm){ if(!ackR_) ackR_ = slkRoster_(); return !!nm && Object.keys(ackR_).some(function(t){ return ackR_[t] && Object.prototype.hasOwnProperty.call(ackR_[t], nm); }); };
   const hasAck = function(m){ return !!(m && (m.reactions||[]).some(function(x){ return ACK_RE.test(x.name); })); };
   const procOf = function(m){
     if(!m) return '';
@@ -1129,7 +1130,7 @@ function slkSync_(names){
     return cand[0] || null;
   };
   // 281: 키는 해시라 시각 순서가 아님 — 예전 slice(-80) 은 요청이 80건을 넘으면 최근 요청을 빼먹어 ✅ 확인이 반영되지 않았음. 열린 요청을 최근 순으로 120건까지
-  const ids = Object.keys(all).filter(function(id){ const r = all[id]; return r && (r.st !== 'done' || !r.doneBy); })
+  const ids = Object.keys(all).filter(function(id){ const r = all[id]; return r && (r.st !== 'done' || !r.doneBy || r.ackDone || r.thFin); })   // 339: 확인 완료·댓글 종료 건도 다음 댓글(방문 예정 등)을 읽음
     .sort(function(a,b){ return (+(all[b].rrAt||all[b].at)||0) - (+(all[a].rrAt||all[a].at)||0); }).slice(0,120);
   ids.forEach(function(id){
     const r = all[id]; if(!r || r.multi) return;
@@ -1146,7 +1147,7 @@ function slkSync_(names){
       }
     }
     const autoDone = r.st === 'done' && !r.doneBy;   // 210: v24~28 은 ✅ 를 「완료」로 잘못 봤음 — 사람이 완료하지 않은 것은 다시 맞춤
-    if(r.st === 'done' && !autoDone) return;
+    if(r.st === 'done' && !autoDone && !r.ackDone && !r.thFin) return;
     const pm = hist[r.ch+'|'+r.ts];
     const lr = pm ? String(pm.latest_reply || '') : null;
     let msgs;
@@ -1159,6 +1160,12 @@ function slkSync_(names){
       const n = m.user ? slkPerson_(slkUser_(m.user, names)) : slkPerson_(String(m.username||'').replace(/\s*\(FS (?:포털|Portal)\)\s*$/,''));
       th[slkKey_(m.ts)] = {n:n, t:slkClean_(m.text).slice(0,1500), at:Math.round(+m.ts*1000), p:/FS (?:포털|Portal)/.test(m.username||'')||null};
     });
+    // 339: 답글은 FS 명단에 있는 사람(엔지니어)의 것만 셈 — CSO·CS쉐어링 상담사 답글로 처리 중·담당이 되지 않게(338 반응과 같은 기준)
+    const ths = Object.keys(th).sort().map(function(k){ return th[k]; }).filter(function(x){ return x.n && x.n !== r.by && inRoster(x.n); });
+    // 339: 엔지니어 댓글 판단(사용자 결정 2026-12-07 B) — 가장 최근의 판단되는 댓글 하나만, 이미 반영한 댓글(thA)보다 새것일 때만
+    //  done = 「전화 처리 완료·종료·해결」→ 완료 / plan = 「내일 방문 예정」→ 처리 중·방문 예정 / ack = 「확인했습니다」→ ✅ 확인과 같음(확인 완료)
+    const dec = ths.map(function(x){ return {x:x, k:slkReplyKind_(x.t)}; }).filter(function(d){ return d.k; }).pop();
+    const tDec = dec && dec.x.at > (+r.thA || 0) ? dec : null;
     if(Object.keys(th).length) patch.th = th;
     const rx = (parent.reactions||[]).map(function(x){ return x.name; });
     if(rx.length && rx.join(',') !== String(r.rx || '')) patch.rx = rx.join(',');
@@ -1170,10 +1177,17 @@ function slkSync_(names){
       const an = uids.length ? slkPerson_(slkUser_(uids[0], names)) : '';
       patch.ack = {n: an || '', at: Date.now()};
     }
+    else if(!ackR && tDec && !r.ack) patch.ack = {n:tDec.x.n, at:tDec.x.at, th:1};
     // 266: ✅ 확인 = 「확인 완료」(사용자 결정 A — 전화 처리·방문 안 함이 많아 처리 중에 쌓였음). 현장 「이동」 글이 있는 방문 중 건은 그대로
-    if(ackR && (r.st === 'new' || autoDone || (r.st === 'doing' && !r.mv))){ const an = (patch.ack && patch.ack.n) || (r.ack && r.ack.n) || ''; if(!r.who && an){ patch.who = an; patch.whoAt = Date.now(); } slkAckDone_(patch, r, an, Date.now()); }
+    if(tDec && (r.st !== 'done' || autoDone || r.ackDone || r.thFin)){
+      const x = tDec.x; patch.thA = x.at; if(!r.who && !patch.who){ patch.who = x.n; patch.whoAt = x.at; }
+      if(tDec.k === 'done') slkThFin_(patch, x);
+      else if(tDec.k === 'plan'){ patch.st = 'doing'; patch.doneAt = null; patch.doneBy = null; patch.ackDone = null; patch.thFin = null; patch.vp = {n:x.n, t:x.t.slice(0,300), at:x.at}; }
+      else if(r.st === 'new' || autoDone || (r.st === 'doing' && !r.mv && !r.vp)) slkAckDone_(patch, r, x.n, x.at);
+    }
+    else if(ackR && (r.st === 'new' || autoDone || (r.st === 'doing' && !r.mv && !r.vp))){ const an = (patch.ack && patch.ack.n) || (r.ack && r.ack.n) || ''; if(!r.who && an){ patch.who = an; patch.whoAt = Date.now(); } slkAckDone_(patch, r, an, Date.now()); }
     else if(r.st === 'new' || autoDone){
-      const rep = Object.keys(th).map(function(k){ return th[k]; }).filter(function(x){ return x.n && x.n !== r.by; })[0];
+      const rep = ths[0];
       const pn = rep ? '' : procOf(parent);   // 338: 엔지니어의 ✅ 아닌 반응 = 처리 중
       if(rep){ patch.st = 'doing'; patch.who = r.who || rep.n; patch.whoAt = rep.at; }
       else if(pn){ patch.st = 'doing'; if(!r.who){ patch.who = pn; patch.whoAt = Date.now(); } }
@@ -1783,6 +1797,32 @@ function slkAckSiblings_(all, id, r, ack, maxAt){   // 286: maxAt = 이 시각�
   });
   return n;
 }
+// 339: 스레드 답글이 「확인」인지 — 사용자 결정 2026-12-07 「B」(V·반응 없이 댓글로 확인한 경우).
+//  문장마다 보고, 묻는 말·부탁(「확인 부탁드립니다」「확인해 주세요」)·부정(「미확인」「확인 안 됨」「연결 안 됐」「아직」)은 건너뜀.
+//  「확인 후 연락드리겠습니다」「확인해 보겠습니다」처럼 앞으로 할 일은 확인이 아님(처리 중)
+const SLK_ACKTXT_RE = /(확인\s*(?:했|하였|함|합니다|완료|드렸|됐|되었)|접수\s*(?:했|하였|함|합니다|완료|됐|되었)|(?:통화|전화|연락|안내|회신|답변)\s*(?:을\s*|를\s*)?(?:완료|했|하였|드렸|드림|해\s*드렸|됨|됐|되었))/;
+// done: 전화·원격으로 끝냄, 처리·조치 완료, 해결, 종료·마무리, 방문 완료 / plan: 방문 예정·하겠·일정(이었·취소·없이 는 제외)
+const SLK_DONETXT_RE = /((?:전화|유선|통화|원격)\s*(?:로|으로)?\s*(?:상\s*)?(?:처리|조치|해결|안내|종료|마무리|완료)|(?:처리|조치|점검|수리|방문|작업)\s*(?:을\s*|를\s*|이\s*|가\s*)?(?:완료|종료|마무리|끝)|해결\s*(?:했|하였|됨|됐|되었|완료|됩니다)|종료\s*(?:했|하였|합니다|함|됨|됐|되었|처리|입니다)?\s*[.!~]*$|마무리\s*(?:했|하였|함|됨|됐|되었|합니다|완료))/;
+const SLK_PLANTXT_RE = /(방문\s*(?:예정|하겠|드리겠|할\s*예정|일정|가겠|갑니다|하려|합니다|진행\s*예정)|(?:내일|모레|오늘|오전|오후|금일|명일|\d+\s*일|\d+\s*\/\s*\d+|[월화수목금토일]요일)[^.!?\n]{0,12}(?:방문|출동|가겠|갑니다)|출동\s*(?:예정|하겠))/;
+const SLK_PLANNOT_RE = /(방문\s*(?:예정|일정)\s*(?:이었|였|취소|없)|방문\s*(?:안|불필요|필요\s*없|하지\s*않|없이|취소)|방문하지)/;
+function slkReplyKind_(t){
+  const ss = (String(t||'').match(/[^\n.!?？。]+[.!?？。]*/g) || []).map(function(s){ return s.trim(); }).filter(function(s){ return s && !PT_ASK_RE.test(s); });
+  if(ss.some(function(s){ return SLK_PLANTXT_RE.test(s) && !SLK_PLANNOT_RE.test(s) && !/부탁|주세요|주시|바랍니다|요청\s*드/.test(s); })) return 'plan';
+  if(ss.some(function(s){ return SLK_DONETXT_RE.test(s) && !SLK_ACKNOT_RE.test(s); })) return 'done';
+  return slkReplyAck_(t) ? 'ack' : '';
+}
+const SLK_ACKBARE_RE = /^(?:넵|네|예|넹)?\s*,?\s*확인(?:요|입니다)?\s*[.!~]*$/;
+const SLK_ACKNOT_RE = /(미\s*확인|확인\s*(?:이\s*|을\s*)?(?:안|못|불가|필요|중|요청|부탁|바랍|해\s*주|해주|좀|후)|(?:안|못)\s*(?:했|하였|됐|됩|되|함|돼)|아직|담당\s*(?:아님|아닙|아니)|오\s*접수|잘못|부탁|주세요|주시|바랍니다|요청\s*드)/;
+function slkReplyAck_(t){
+  return (String(t||'').match(/[^\n.!?？。]+[.!?？。]*/g) || []).some(function(s){
+    s = s.trim(); if(!s || PT_ASK_RE.test(s) || SLK_ACKNOT_RE.test(s)) return false;
+    return SLK_ACKTXT_RE.test(s) || SLK_ACKBARE_RE.test(s);
+  });
+}
+// 339: 엔지니어 댓글 「전화 처리 완료·종료」 = 완료(댓글로 종료). ✅(확인)와 달리 방문 중이어도 끝냄 — 잘못이면 관리자가 다시 열기
+function slkThFin_(patch, x){
+  patch.st = 'done'; patch.doneAt = x.at; patch.doneBy = x.n; patch.ackDone = null; patch.vp = null; patch.thFin = {n:x.n, t:String(x.t||'').slice(0,300), at:x.at};
+}
 function slkAckDone_(patch, r, n, at){
   if(r.mv && r.st !== 'done'){ if(r.st === 'new') patch.st = 'doing'; return; }
   patch.st = 'done'; patch.doneAt = at; patch.doneBy = n || 'Slack'; patch.ackDone = true;
@@ -1851,11 +1891,11 @@ function slackAct_(req){
     if(r.st === 'new'){ patch.st = 'doing'; patch.who = r.who || name; patch.whoAt = now; }
   }else if(op === 'ack'){   // 210: ✅ = 확인(접수)
     if(!r.multi){ try{ slackApi_('reactions.add',{channel:r.ch, timestamp:r.ts, name:'white_check_mark'}, true); }catch(e){} post('✅ '+name+' 확인'+(text?'\n'+text:'')); }
-    patch.ack = {n:name, at:now}; if(!r.who){ patch.who = name; patch.whoAt = now; } if(r.st !== 'done') slkAckDone_(patch, r, name, now);   // 266: 확인하면 완료(방문 중이면 그대로)
+    patch.ack = {n:name, at:now}; patch.thA = now; if(!r.who){ patch.who = name; patch.whoAt = now; } if(r.st !== 'done') slkAckDone_(patch, r, name, now);   // 266: 확인하면 완료(방문 중이면 그대로)
   }else if(op === 'done'){   // 210: ✅ 는 「확인」이라 완료에는 반응을 달지 않음 · 309(사용자 지시): 완료는 포털에만 — Slack 에 글·반응 모두 남기지 않음
-    patch.st = 'done'; patch.doneAt = now; patch.doneBy = name; patch.ackDone = null; if(!r.who) patch.who = name;
+    patch.st = 'done'; patch.doneAt = now; patch.doneBy = name; patch.ackDone = null; if(!r.who) patch.who = name; patch.vp = null; patch.thFin = null; patch.thA = now;
   }else if(op === 'reopen'){
-    patch.st = 'doing'; patch.doneAt = null; patch.doneBy = null; patch.ackDone = null;
+    patch.st = 'doing'; patch.doneAt = null; patch.doneBy = null; patch.ackDone = null; patch.vp = null; patch.thFin = null; patch.thA = now;   // 339: 다시 열기 전 댓글로 다시 닫지 않음
   }else return {ok:false,err:'bad op',ver:NOTIFY_VER};
   dbPatch_('talk/slack/req/'+id, patch);
   if(op === 'ack'){ try{ slkAckSiblings_(dbQuery_('talk/slack/req','orderBy="at"&startAt='+(Date.now()-3*864e5)) || {}, id, r, patch.ack); }catch(e){} }   // 282: 같은 건 다른 채널 요청도
