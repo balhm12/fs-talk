@@ -199,7 +199,8 @@ button,select,input{touch-action:manipulation}
 <section id="t1" class="on">
   <div class="card">
     <div class="row">
-      <div style="flex:2"><label>고객(기관)명</label><input type="text" id="cust" placeholder="예: OO병원 진단검사의학과"></div>
+      <div style="flex:2"><label for="cust">고객(기관)명</label><input type="text" id="cust" placeholder="예: OO병원 진단검사의학과"></div>
+      <div style="flex:1"><label for="maker">만든이</label><input type="text" id="maker" maxlength="30" placeholder="예: FSS TEAM"></div>
     </div>
   </div>
 
@@ -331,6 +332,7 @@ function load(){try{var j=localStorage.getItem('ts10pos6');if(j){var o=JSON.pars
  for(var bq=1;bq<=3;bq++){var cq=cat(S.cells['B'+(2*bq-1)+'-1']);if(cq&&cq.type!=='buffer'){var onT=false;for(var kq in S.cells)if(kq[0]==='R'&&S.cells[kq]===cq.id){onT=true;break}if(onT||cq.fix){for(var rq=2*bq-1;rq<=2*bq;rq++)for(var pq2=1;pq2<=BC;pq2++)delete S.cells['B'+rq+'-'+pq2]}else{cq.type='buffer';cq.no=0}}}
  fixNo();S.modes=S.modes||{};S.bc=S.bc||{};S.buf=S.buf||[{use:'Not Use',name:'',time:10,tubes:10},{use:'Not Use',name:'',time:10,tubes:10},{use:'Not Use',name:'',time:10,tubes:10}];S.bfa=S.bfa||'through';S.rt=S.rt||{};if(S.calc&&+S.calc.v===900)S.calc.v=1000;if(S.calc.s===undefined||(+S.calc.s===10&&!S.mig3))S.calc.s=12;S.mig3=1;var dfc={rd:7,rr:100,rw:110,rl:520,rh:100,sw:'',sd:'',sh:''};for(var kc in dfc)if(S.calc[kc]===undefined)S.calc[kc]=dfc[kc];if(S.calc.x===undefined)S.calc.x=1;if(S.calc.d===undefined)S.calc.d=22;if(S.calc.v===''||S.calc.v===undefined)S.calc.v=1000;S.cats.forEach(function(c){if(c.pri===undefined)c.pri='';if(!c.type)c.type='archive'});S.order=S.order||{rack:'rtl',cell:'ltr'}}
 function mode(k){return k[0]==='B'?'cell':(S.modes[k]||'sort')}
+function mk(){return (S.by==null?'FSS TEAM':S.by).trim()}
 function save(){try{localStorage.setItem('ts10pos6',JSON.stringify(S))}catch(e){}}
 function cat(id){for(var i=0;i<S.cats.length;i++)if(S.cats[i].id===id)return S.cats[i];return null}
 function dk(k){return k[0]==='R'?'Tray'+k.slice(1):'Buffer area '+Math.ceil(+k.slice(1)/2)}
@@ -450,7 +452,7 @@ function fillAc(){var e=$('ac');if(!e)return;var v=e.value,h='';S.cats.forEach(f
 function renderProposal(c,r){fillAc();
  $('ps').textContent='Sysmex TS-10 (Upgrade Kit 적용) · Storage area: Drawer tray 8개 ('+r.total+'위치) · Buffer area: 작업영역 3개';
  $('ptitle').textContent=(S.cust?S.cust+' · ':'')+'TS-10 Sample Position 구성안';
- var d=new Date();$('pdate').textContent=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+ var d=new Date();$('pdate').textContent=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+(mk()?' · 만든이 '+mk():'');
  var sc0=S.cats.slice(),rtl=S.order.rack==='rtl';
  var lg='<div class="plegend">';sc0.forEach(function(ct){if(ct.name!=='사용 안 함'||true)lg+='<span><span class="dot" style="background:'+ct.color+'"></span>'+ct.name+' ('+tyName(ct.type)+')</span>'});lg+='<span><span class="dot" style="background:#fff;border:1px solid #999"></span>비어 있음</span></div>';
  function sq(n){var a=[];for(var x=1;x<=n;x++)a.push(x);return rtl?a.reverse():a}
@@ -626,6 +628,7 @@ $('pal').addEventListener('focusin',function(e){if(e.target.getAttribute('data-n
 $('addcat').onclick=function(){var cl=['#005BAC','#00B8EE','#3FBA46','#E69E0B','#7E49DC','#E7413E','#D340DC','#9E9E9E'],id='c'+Date.now();S.cats.push({id:id,no:0,name:'새 항목',color:cl[S.cats.length%cl.length],pri:'',type:'archive'});fixNo();S.brush=id;stats();save()};
 $('zoom').onchange=renderStage;
 $('cust').oninput=function(){S.cust=this.value;save();renderProposal(counts(),calcRes())};
+$('maker').oninput=function(){S.by=this.value;save();renderProposal(counts(),calcRes())};
 ['cn','ch','cp','cv','cs','cx','cd'].forEach(function(id){$(id).oninput=function(){var k={cn:'n',ch:'h',cp:'p',cv:'v',cs:'s',cx:'x',cd:'d'}[id];S.calc[k]=this.value;save();stats()}});
 $('undo').onclick=undo;
 $('quick').addEventListener('click',function(e){var b=e.target.closest('[data-q]');if(b){S.brush=b.getAttribute('data-q');stats();save()}});
@@ -659,10 +662,10 @@ function pdfPages(){
  var used=S.cats.filter(function(ct){if(ct.name==='사용 안 함')return false;var w=whereOf(ct);return w.cnt});
  used.sort(function(x,y){return (x.no||999)-(y.no||999)});
  function top(){return '<div class="top"><img src="'+LOGO+'" alt="sysmex"><span>TS-10 검체 보관 위치 구성안</span></div>'}
- function ft(n,T){return '<div class="ft"><span>'+esc(S.cust)+' · TS-10 Automated Tube Sorter</span><span>Sysmex Korea · '+ds+' · '+n+' / '+T+'</span></div>'}
+ function ft(n,T){return '<div class="ft"><span>'+esc(S.cust)+' · TS-10 Automated Tube Sorter</span><span>Sysmex Korea'+(mk()?' '+esc(mk()):'')+' · '+ds+' · '+n+' / '+T+'</span></div>'}
  var map='';for(var i=1;i<=NR;i++){var k='R'+i,m=mode(k)==='archive';map+='<div class="tr"><div class="n">Tray '+i+'</div><span class="m" style="background:'+(m?'#005BAC':'#00B8EE')+'">'+(m?'Archive':'Sorting')+'</span>'+gridHTML(k,RC,'no',true)+'<div class="it">'+pdfChips(k)+'</div></div>'}
  var bf='';for(var b=1;b<=3;b++){var ct=cat(baItem(b)),bb=S.buf[b-1];bf+=ct?'<div style="background:'+ct.color+'"><b>Buffer No '+b+' · Buffer area '+b+'</b><strong>'+esc(ct.name)+'</strong><small>'+bb.time+'분이 지나거나 '+bb.tubes+'개가 모이면 배출</small></div>':'<div class="no"><b>Buffer area '+b+'</b><strong>사용 안 함</strong></div>'}
- var p1='<div class="pg">'+top()+'<div class="hosp">'+esc(S.cust)+'</div><div class="sub">Sysmex TS-10 Automated Tube Sorter · 검체 보관 위치 구성안 · '+ds+'</div>'
+ var p1='<div class="pg">'+top()+'<div class="hosp">'+esc(S.cust)+'</div><div class="sub">Sysmex TS-10 Automated Tube Sorter · 검체 보관 위치 구성안 · '+ds+(mk()?' · 만든이 '+esc(mk()):'')+'</div>'
   +'<div class="k3"><div style="flex:1.7"><b>'+used.length+'개</b><span>보관·분류 항목 (Archive·Sorting)</span><div class="its">'+used.map(function(ct){return '<i><u style="background:'+ct.color+'"></u>'+esc(lb(ct))+(ct.type==='archive'?'':'<em>'+whereOf(ct).cnt+'개</em>')+'</i>'}).join('')+'</div></div><div><b>'+[1,2,3].filter(function(x){return baItem(x)}).length+' / 3</b><span>Buffer area 사용</span></div></div>'
   +'<h3>한눈에 보는 배치도 (Storage area) · 원 안의 숫자는 항목 No (E = ERROR, 번호 없음)</h3><div class="map">'+map+'</div><div class="gd"><div class="mg"><div class="g">'+[6,7,8,9,10,1,2,3,4,5].map(function(n){return '<button class="c e">'+n+'</button>'}).join('')+'</div></div><p>장비 앞에서 본 모습이며 왼쪽부터 Tray 1~8입니다. 각 Tray는 <b>앞쪽(아래) 왼쪽이 1번</b>이고 오른쪽으로 5번까지, 그다음 줄은 다시 왼쪽부터 6번으로 이어집니다. 위치는 <b>Tray번호-위치</b>로 적습니다(예: 4-21 = Tray 4의 21번).</p></div>'
   +'<h3>Buffer area (임시 보관 후 자동 배출)</h3><div class="bf">'+bf+'</div>{FT1}</div>';
@@ -778,6 +781,7 @@ $('xfile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var 
  rd.readAsText(f)};
 function init(){renderBuf();
  $('cust').value=S.cust||'';
+ $('maker').value=S.by==null?'FSS TEAM':S.by;
  $('cs').value=S.calc.s;$('cx').value=S.calc.x;$('cd').value=S.calc.d;$('cn').value=S.calc.n;$('ch').value=S.calc.h;$('cp').value=S.calc.p;$('cv').value=S.calc.v;
  renderStage();
 }
