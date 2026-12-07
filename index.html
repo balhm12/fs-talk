@@ -1719,6 +1719,8 @@ html[data-theme=dark] .stalk b{color:#8CC4F5}
 .ralrow{display:flex;align-items:center;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);min-height:44px}.ralrow .ralt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ralrow .ralt b{font-size:15px}.ralrow .ralt small{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ralrow.raltop{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 4px;background:var(--soft)}.ralrow.dim{opacity:.55}.ralg{margin:14px 0 2px;font-size:12px;font-weight:700;color:var(--sub)}
 .slkrr{font-weight:700;color:#C62F34}html[data-theme=dark] .slkrr{color:#FF8A80}.slkrrb b{color:#C62F34}html[data-theme=dark] .slkrrb b{color:#FF8A80}
 .slkout{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:3px 4px 0;font-size:12px;font-weight:600;color:#611F69}.row.mine .slkout{justify-content:flex-end}.slkout a{color:#005BAC;text-decoration:none;font-weight:600;min-height:28px;display:inline-flex;align-items:center}html[data-theme=dark] .slkout{color:#D6A8D8}html[data-theme=dark] .slkout a{color:#8CC4F5}
+.slkcm{display:block;margin-top:3px;font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.slkroomth{margin:3px 0 0 4px;font-size:12.5px;max-width:520px}.slkroomth>summary{cursor:pointer;color:var(--sub);font-weight:600;min-height:28px;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slkroomth[open]>summary{white-space:normal}.slkroomth .slkm{margin-top:4px;font-size:13px}
 .slkroomack{margin:2px 0 0 4px;font-size:12px;font-weight:600;color:#1E7A24}html[data-theme=dark] .slkroomack{color:#6FD27A}
 /* 243: 처음 로딩 화면 — 가운데(.gate 의 flex-start 덮어씀) + 막대 대신 스켈레톤 카드 */
 .gate.splash{align-items:center}.gate.splash>.splbox{margin:auto}
@@ -2249,7 +2251,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-07.337";
+const APP_VERSION="2026-12-07.339";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -4582,8 +4584,11 @@ function slkParse_(text){
   return (f.hosp && (f.eq || f.req)) ? f : null;
 }
 const SLK_SRC={cso:"CSO · 평일",night:"CS쉐어링 · 야간·휴일",etc:"기타 요청"};   // 209: CSO = 평일 주간, CS쉐어링 = 야간·휴일 (사용자 확인)
-const SLK_ST={new:"새 요청",doing:"처리 중",done:"완료"},slkStL=r=>r.st==="done"?(r.ackDone?"확인 완료":r.autoFin||r.fin?"방문 완료":"완료"):r.st==="doing"&&r.mv?"방문 중":SLK_ST[r.st]||r.st;
+const SLK_ST={new:"새 요청",doing:"처리 중",done:"완료"},slkStL=r=>r.st==="done"?(r.ackDone?"확인 완료":r.thFin?"댓글로 종료":r.autoFin||r.fin?"방문 완료":"완료"):r.st==="doing"&&r.mv?"방문 중":r.st==="doing"&&r.vp?"방문 예정":SLK_ST[r.st]||r.st;
+// 339: Slack 댓글(스레드 답글) — 오래된 것부터. 포털에서 보낸 회신(p)도 포함
+function slkThList(r){return Object.keys((r&&r.th)||{}).map(k=>r.th[k]).filter(t=>t&&t.t).sort((a,b)=>a.at-b.at);}
 // 242: 채널 방(CSO·CS쉐어링)·팀 방 복사본 글에 「✅ 확인」 — 요청의 ack(포털 확인 버튼·Slack ✅ 모두 req.ack)를 같은 Slack 글(ch·ts)로 찾아 표시(확인만, 방문·완료는 표시 안 함 — 전화 처리도 있음)
+function slkReqOf(m){if(!m||!m.slk||!m.slk.ts)return null;const ts=String(m.slk.ts);let hit=null;for(const k in slkReq){const r=slkReq[k];if(r&&String(r.ts)===ts&&(!r.ch||!m.slk.ch||r.ch===m.slk.ch)&&(!hit||Object.keys(r.th||{}).length>Object.keys(hit.th||{}).length))hit=r;}return hit;}
 function slkAckOf(m){if(!m||!m.slk||!m.slk.ts)return null;const ts=String(m.slk.ts);let hit=null;for(const k in slkReq){const r=slkReq[k];if(r&&r.ack&&String(r.ts)===ts&&(!r.ch||!m.slk.ch||r.ch===m.slk.ch)){if(!hit||(r.ack.at||0)<(hit.at||0))hit=r.ack;}}return hit;}
 function slkWatch(){if(slkOn||!me)return;slkOn=true;
   R("slack/req").orderByChild("at").startAt(Date.now()-21*864e5).on("value",s=>{slkReq=s.val()||{};if(started)try{renderNav();}catch(e){}if(view==="chat"&&room&&started)try{renderMsgs(false);}catch(e){}if(view==="req")renderReqPage();else if(view==="home")try{renderBrief();renderHomeReq();if(schData)renderSch();}catch(e){}if(view==="menu")renderMenuPage();},()=>{});
@@ -4868,7 +4873,7 @@ function renderReqPage(){
     row.appendChild(el("b","slkh",[f.hosp+(f.area?" ("+f.area+")":""),f.eq].filter(Boolean).join(" · ")));
     const q=slkFirst(f.req||f.sym,80);if(q)row.appendChild(el("span","slkq",q));
     const who=r.st==="done"?(r.ackDone&&slkRcv(r)?"접수자 "+r.ack.n:r.doneBy?"완료 "+r.doneBy:"완료"):slkRcv(r)?"접수자 "+r.ack.n:r.who?"담당 "+r.who:r.mention?"@"+r.mention:"담당자 없음";
-    const ft=el("span","slkft"+(r.st==="new"&&!r.who&&!r.mention&&!r.ack?" none":""),who);if(r.ack&&r.st!=="done")ft.appendChild(el("b","slkackb"," · ✅ 확인"+(r.ack.n&&!slkRcv(r)?" "+r.ack.n:"")));if(r.mv&&r.st!=="done")ft.appendChild(el("b","slkmv"," · 방문 중"+(r.mv.n?" "+r.mv.n:"")));if(SF&&r.ack&&r.ack.at>=r.at)ft.appendChild(el("b","slkwt"," · 확인까지 "+slkMinTx((r.ack.at-r.at)/6e4)));if(slkRrN(r))ft.appendChild(el("b","slkrr"," · 재요청"+(slkRrN(r)>1?" "+slkRrN(r)+"회":"")+" "+slkWhen(r.rrAt)));if(r.fin&&r.st!=="done")ft.appendChild(el("em",null," · 마무리 보고 있음"));if(r.autoFin&&r.st==="done")ft.appendChild(el("em",null," · 현장 「마칩니다」로 완료"));row.appendChild(ft);
+    const ft=el("span","slkft"+(r.st==="new"&&!r.who&&!r.mention&&!r.ack?" none":""),who);if(r.ack&&r.st!=="done")ft.appendChild(el("b","slkackb"," · ✅ 확인"+(r.ack.n&&!slkRcv(r)?" "+r.ack.n:"")));if(r.mv&&r.st!=="done")ft.appendChild(el("b","slkmv"," · 방문 중"+(r.mv.n?" "+r.mv.n:"")));else if(r.vp&&r.st!=="done")ft.appendChild(el("b","slkmv"," · 방문 예정"+(r.vp.n?" "+r.vp.n:"")));if(SF&&r.ack&&r.ack.at>=r.at)ft.appendChild(el("b","slkwt"," · 확인까지 "+slkMinTx((r.ack.at-r.at)/6e4)));if(slkRrN(r))ft.appendChild(el("b","slkrr"," · 재요청"+(slkRrN(r)>1?" "+slkRrN(r)+"회":"")+" "+slkWhen(r.rrAt)));if(r.fin&&r.st!=="done")ft.appendChild(el("em",null," · 마무리 보고 있음"));if(r.autoFin&&r.st==="done")ft.appendChild(el("em",null," · 현장 「마칩니다」로 완료"));row.appendChild(ft);{const tl=slkThList(r);if(tl.length){const z=tl[tl.length-1];row.appendChild(el("span","slkcm","댓글 "+tl.length+" · "+(z.n||"")+": "+slkFirst(z.t,70)));}}
     row.onclick=()=>{if(!slkChk[slkCk(r)])slkChkSet([slkCk(r)],true);openSlkReq(r.id);};box.appendChild(it);});   // 208: 열어 보면 확인으로
   b.appendChild(box);
   slkFl(b);
@@ -4918,10 +4923,12 @@ function openSlkReq(id){const r0=slkReq[id];if(!r0)return;const r=Object.assign(
   const who=slkRcv(r)&&(r.st!=="done"||r.ackDone)?"접수자 "+r.ack.n:r.who?(r.st==="done"?"완료 "+(r.doneBy||r.who):"담당 "+r.who):r.mention?"지정 @"+r.mention+" (아직 담당 표시 없음)":"아직 담당자가 없습니다";
   c.appendChild(el("p","slkwho",who));
   if(r.ack&&r.ack.sim)c.appendChild(el("p","slkack","「"+r.ack.sim+"」 요청의 확인으로 함께 확인됨 — 이름이 비슷한 같은 병원으로 봤습니다. 다른 병원이면 다시 열어 주세요."));   // 308
-  if(r.sum)c.appendChild(el("p","slkack","CS쉐어링 아침 인계 요약에도 포함 · "+slkAgo(r.sum.at)));if(r.sumOf!==undefined||r.doneBy==="인계 요약")c.appendChild(el("p","slkack",r.sumOf?"인계 요약으로 정리 — 같은 병원·장비의 개별 요청에 합침":"CS쉐어링 아침 인계 요약 — 요청함에서는 정리(Slack 채널 방에 원문)"));if(r.ack)c.appendChild(el("p","slkack","✅ 확인"+(r.ack.n?" · "+r.ack.n:"")+(r.ack.th?" (Slack 스레드 답글)":"")+" · "+slkAgo(r.ack.at)+(r.ack.at>=r.at?" (요청 뒤 "+slkMinTx((r.ack.at-r.at)/6e4)+")":"")));
+  if(r.sum)c.appendChild(el("p","slkack","CS쉐어링 아침 인계 요약에도 포함 · "+slkAgo(r.sum.at)));if(r.sumOf!==undefined||r.doneBy==="인계 요약")c.appendChild(el("p","slkack",r.sumOf?"인계 요약으로 정리 — 같은 병원·장비의 개별 요청에 합침":"CS쉐어링 아침 인계 요약 — 요청함에서는 정리(Slack 채널 방에 원문)"));if(r.ack)c.appendChild(el("p","slkack","✅ 확인"+(r.ack.n?" · "+r.ack.n:"")+(r.ack.th?" (Slack 댓글)":"")+" · "+slkAgo(r.ack.at)+(r.ack.at>=r.at?" (요청 뒤 "+slkMinTx((r.ack.at-r.at)/6e4)+")":"")));
   else if(slkLate(r))c.appendChild(el("p","slkwait",slkWaitTx(slkWait(r))+" — 아직 아무도 ✅ 확인하지 않았습니다"));   // 210
   if(slkRrN(r)){const rb=el("div","slkfin slkrrb");rb.appendChild(el("b",null,"재요청 "+slkRrN(r)+"회"));Object.values(r.rr).sort((a,b)=>a.at-b.at).forEach(x=>{const ln=el("span",null,(x.n||"")+" · "+slkWhen(x.at)+" — "+slkFirst(String(x.t||"").split(/\n\s*={5,}/)[0],160));rb.appendChild(ln);});c.appendChild(rb);}   // 227
   if(r.mv){const mb=el("div","slkfin slkmvb");mb.appendChild(el("b",null,"방문 중 · "+(r.mv.n||"")+" · "+slkAgo(r.mv.at)));mb.appendChild(el("span",null,slkFirst(r.mv.t,160)));c.appendChild(mb);}   // 215: 현장 「이동합니다」
+  if(r.vp&&r.st!=="done"){const vb=el("div","slkfin slkmvb");vb.appendChild(el("b",null,"방문 예정 · "+(r.vp.n||"")+" · "+slkAgo(r.vp.at)));vb.appendChild(el("span",null,slkFirst(r.vp.t,200)));c.appendChild(vb);}   // 339: 댓글 「내일 방문 예정」
+  if(r.thFin&&r.st==="done"){const fb=el("div","slkfin");fb.appendChild(el("b",null,"댓글로 종료 · "+(r.thFin.n||"")+" · "+slkAgo(r.thFin.at)));fb.appendChild(el("span",null,slkFirst(r.thFin.t,200)));c.appendChild(fb);c.appendChild(el("p","hp","엔지니어 댓글(전화 처리 완료·종료 등)로 완료했습니다. 잘못이면 「다시 열기」."));}
   if(r.autoFin&&r.st==="done")c.appendChild(el("p","hp","현장 「마칩니다」 글로 자동 완료했습니다. 잘못이면 「다시 열기」."));
   const tb=el("div","slkf");const row=(k,v,lnk)=>{if(!v)return;const d=el("div","bdr");d.appendChild(el("span","bdk",k));const vv=el("span","bdv",v);d.appendChild(vv);if(lnk)d.appendChild(lnk);tb.appendChild(d);};
   row("장비",f.eq);row("요청사항",f.req);row("Error/증상",f.sym);row("확인/조치",f.act);
@@ -4944,8 +4951,8 @@ function openSlkReq(id){const r0=slkReq[id];if(!r0)return;const r=Object.assign(
   if(f.hosp)lk("길찾기 ›",()=>openMap(f.hosp));
   const url=slkUrl(r);if(url){const a=el("button","hmore","Slack에서 열기 ›");a.onclick=()=>openUrl(url);go2.appendChild(a);}
   c.appendChild(go2);
-  const th=Object.keys(r.th||{}).map(k=>r.th[k]).filter(t=>t&&t.t).sort((a,b)=>a.at-b.at);
-  if(th.length){c.appendChild(el("div","slkh2","스레드 "+th.length));const tl=el("div","slkth");th.forEach(t=>{const m=el("div","slkm"+(t.p?" me":""));m.appendChild(el("b",null,(t.n||"")+" · "+slkAgo(t.at)+(t.p&&!slkLive(r)?" · FS Portal 기록":"")));m.appendChild(el("span",null,t.t));tl.appendChild(m);});c.appendChild(tl);}
+  const th=slkThList(r);
+  if(th.length){c.appendChild(el("div","slkh2","Slack 댓글 "+th.length));const tl=el("div","slkth");th.forEach(t=>{const m=el("div","slkm"+(t.p?" me":""));m.appendChild(el("b",null,(t.n||"")+" · "+slkAgo(t.at)+(t.p&&!slkLive(r)?" · FS Portal 기록":"")));m.appendChild(el("span",null,t.t));tl.appendChild(m);});c.appendChild(tl);}
   const og=el("details","slkog");og.appendChild(el("summary",null,"원문 보기"));og.appendChild(el("pre",null,r.t||""));c.appendChild(og);
   const live=slkLive(r),canRe=!r.multi&&isAdmin;
   if(canRe){const fd=el("div","f");const lb=el("label",null,live?"Slack 스레드에 회신":"회신 문구 (복사해서 Slack 스레드에 붙여 넣기)");const ta=el("textarea","slkre");ta.id="slkRe";ta.rows=3;ta.maxLength=1500;ta.placeholder="예) 내일 오전 방문 예정입니다. 고객께 연락드렸습니다.";lb.htmlFor="slkRe";fd.appendChild(lb);fd.appendChild(ta);c.appendChild(fd);}
@@ -6100,7 +6107,8 @@ function renderMsgs(scroll){
     if(rx.length){const rw=el("div","reacts");const mineR=myReact(m);rx.forEach(([c,n])=>{const k=el("button","rc"+(mineR===c?" on":""),REACT_EMO[c]+" "+n);k.title=reactWho(m,c);k.onclick=()=>setReact(m,c);rw.appendChild(k);});col.appendChild(rw);}
     if(m.slk&&m.slk.out){const so=el("div","slkout");const cn=m.slk.cn||"group-sysmex-talk";const sn=/cssharing/.test(cn)?"CS쉐어링":/cso/.test(cn)?"CSO":"Talk";so.appendChild(el("span",null,(mine?"✓ Slack "+sn+" 채널로 보냄":"FS Portal에서 Slack "+sn+" 채널로 보냄")));const su=slkUrl({ch:m.slk.ch,ts:m.slk.ts});if(su){const sa=el("a",null,"Slack에서 보기 ›");sa.href=su;sa.target="_blank";sa.rel="noopener";sa.onclick=e=>{e.preventDefault();e.stopPropagation();openUrl(su);};so.appendChild(sa);}so.title="FS Portal에서 쓴 글 — Slack #"+cn+" 채널에 「이름 (FS Portal)」로 올라갔습니다";col.appendChild(so);}   // 256: 포털에서 Slack 으로 보낸 글 표시
     if(m.pt){ptWatch();col.appendChild(ptCard(m.pt));}
-    if(m.slk){slkWatch();const ak=slkAckOf(m);if(ak){const ae=el("div","slkroomack","✅ 확인"+(ak.n?" · "+ak.n:"")+(ak.at?" · "+hm(new Date(ak.at)):""));col.appendChild(ae);}}
+    if(m.slk){slkWatch();const ak=slkAckOf(m);if(ak){const ae=el("div","slkroomack","✅ 확인"+(ak.n?" · "+ak.n:"")+(ak.at?" · "+hm(new Date(ak.at)):""));col.appendChild(ae);}
+      const rq=slkReqOf(m),tl=rq?slkThList(rq):[];if(tl.length){const dd=el("details","slkroomth");const z=tl[tl.length-1];dd.appendChild(el("summary",null,"댓글 "+tl.length+" · "+(z.n||"")+": "+slkFirst(z.t,60)));tl.forEach(t=>{const q=el("div","slkm"+(t.p?" me":""));q.appendChild(el("b",null,(t.n||"")+" · "+slkAgo(t.at)));q.appendChild(el("span",null,t.t));dd.appendChild(q);});col.appendChild(dd);}}   // 339
     if(m.tn)col.classList.add("tnmsg");
     if(isNoticeMsg(m)&&!pending.has(m.id)&&m.ts>Date.now()-ACK_DAYS*864e5)col.appendChild(ackBar(m,mine));
     if(silIdx){const sc=silChips(m);if(sc)col.appendChild(sc);}
