@@ -652,7 +652,7 @@ function whereOf(ct){var o=[],n=0;segsOf(ct.id).forEach(function(g){n+=g.b.i-g.a
  var bl=[];for(var b=1;b<=3;b++)if(baItem(b)===ct.id)bl.push(b);
  return {tray:o,cnt:cnt,buf:bl,pos:pos}}
 function pdfChips(k){var cap=TC(k),cnt={},p,id,h='';for(p=1;p<=cap;p++){id=S.cells[k+'-'+p];if(cat(id))cnt[id]=(cnt[id]||0)+1}
- S.cats.forEach(function(ct){var n=cnt[ct.id];if(!n)return;h+='<div><b style="background:'+ct.color+'">'+nl(ct)+'</b><span class="rg">'+(n===cap?'전체':rngG(k,ct.id,cap))+'</span><em>'+n+'개</em></div>'});
+ S.cats.forEach(function(ct){var n=cnt[ct.id];if(!n)return;h+='<div><b style="background:'+ct.color+'">'+nl(ct)+'</b><span class="rg">'+(n===cap?'전체':rngG(k,ct.id,cap))+'</span>'+(mode(k)==='archive'?'':'<em>'+n+'개</em>')+'</div>'});
  return h||'<div style="color:#bbb">비어 있음</div>'}
 function pdfPages(){
  var d=new Date(),ds=d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일',c=counts(),r=calcRes();
@@ -663,7 +663,7 @@ function pdfPages(){
  var map='';for(var i=1;i<=NR;i++){var k='R'+i,m=mode(k)==='archive';map+='<div class="tr"><div class="n">Tray '+i+'</div><span class="m" style="background:'+(m?'#005BAC':'#00B8EE')+'">'+(m?'Archive':'Sorting')+'</span>'+gridHTML(k,RC,'no',true)+'<div class="it">'+pdfChips(k)+'</div></div>'}
  var bf='';for(var b=1;b<=3;b++){var ct=cat(baItem(b)),bb=S.buf[b-1];bf+=ct?'<div style="background:'+ct.color+'"><b>Buffer No '+b+' · Buffer area '+b+'</b><strong>'+esc(ct.name)+'</strong><small>'+bb.time+'분이 지나거나 '+bb.tubes+'개가 모이면 배출</small></div>':'<div class="no"><b>Buffer area '+b+'</b><strong>사용 안 함</strong></div>'}
  var p1='<div class="pg">'+top()+'<div class="hosp">'+esc(S.cust)+'</div><div class="sub">Sysmex TS-10 Automated Tube Sorter · 검체 보관 위치 구성안 · '+ds+'</div>'
-  +'<div class="k3"><div style="flex:1.7"><b>'+used.length+'개</b><span>보관·분류 항목 (Archive·Sorting)</span><div class="its">'+used.map(function(ct){return '<i><u style="background:'+ct.color+'"></u>'+esc(lb(ct))+'<em>'+whereOf(ct).cnt+'개</em></i>'}).join('')+'</div></div><div><b>'+[1,2,3].filter(function(x){return baItem(x)}).length+' / 3</b><span>Buffer area 사용</span></div></div>'
+  +'<div class="k3"><div style="flex:1.7"><b>'+used.length+'개</b><span>보관·분류 항목 (Archive·Sorting)</span><div class="its">'+used.map(function(ct){return '<i><u style="background:'+ct.color+'"></u>'+esc(lb(ct))+(ct.type==='archive'?'':'<em>'+whereOf(ct).cnt+'개</em>')+'</i>'}).join('')+'</div></div><div><b>'+[1,2,3].filter(function(x){return baItem(x)}).length+' / 3</b><span>Buffer area 사용</span></div></div>'
   +'<h3>한눈에 보는 배치도 (Storage area) · 원 안의 숫자는 항목 No (E = ERROR, 번호 없음)</h3><div class="map">'+map+'</div><div class="gd"><div class="mg"><div class="g">'+[6,7,8,9,10,1,2,3,4,5].map(function(n){return '<button class="c e">'+n+'</button>'}).join('')+'</div></div><p>장비 앞에서 본 모습이며 왼쪽부터 Tray 1~8입니다. 각 Tray는 <b>앞쪽(아래) 왼쪽이 1번</b>이고 오른쪽으로 5번까지, 그다음 줄은 다시 왼쪽부터 6번으로 이어집니다. 위치는 <b>Tray번호-위치</b>로 적습니다(예: 4-21 = Tray 4의 21번).</p></div>'
   +'<h3>Buffer area (임시 보관 후 자동 배출)</h3><div class="bf">'+bf+'</div>{FT1}</div>';
  var B=[];
