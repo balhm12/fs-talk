@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v85';
+const NOTIFY_VER = 'v86';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1084,8 +1084,23 @@ function slkSync_(names){
     });
     return hmap;
   };
+  // 338: ✅ 류는 그대로 「확인」. 그 밖의 반응(👍·👀 등)을 FS 명단에 있는 사람(엔지니어)이 달면 「처리 중」·담당 = 그 사람
+  //  (사용자 결정 2026-12-07 「처리중이 맞음」). 글쓴이 본인·봇·명단 밖(CSO·CS쉐어링 상담사)의 반응은 처리 중으로 보지 않음
   const ACK_RE = /^(white_check_mark|heavy_check_mark|ballot_box_with_check|v)$/;
+  let ackR_ = null; const fsName = function(uid){
+    if(!uid || uid === slkBotId_()) return '';
+    if(!ackR_) ackR_ = slkRoster_();
+    const nm = slkPerson_(slkUser_(uid, names));
+    return nm && Object.keys(ackR_).some(function(t){ return ackR_[t] && Object.prototype.hasOwnProperty.call(ackR_[t], nm); }) ? nm : '';
+  };
   const hasAck = function(m){ return !!(m && (m.reactions||[]).some(function(x){ return ACK_RE.test(x.name); })); };
+  const procOf = function(m){
+    if(!m) return '';
+    const rs = (m.reactions||[]).filter(function(x){ return !ACK_RE.test(x.name); });
+    for(let i = 0; i < rs.length; i++){ const us = (rs[i].users||[]).filter(function(u){ return u !== m.user; });
+      for(let j = 0; j < us.length; j++){ const n = fsName(us[j]); if(n) return n; } }
+    return '';
+  };
   const linked = {}; Object.keys(all).forEach(function(k){ const x = all[k]; if(x && x.ch && x.ts) linked[x.ch+'|'+x.ts] = k; });
   // 284: 요청이 가리키는 글이 handover 기록에 없거나(지운 글·다른 채널 글) ✅ 가 없는데, 같은 요청의 handover 글에 ✅ 가 있으면 그 글로 옮김
   //  후보 = 같은 id 의 글 → 같은 종류 채널·같은 병원·장비·2시간 안의 글(다른 요청에 이미 묶인 글은 제외). loose = 지금 글이 기록에 없을 때(✅ 없는 글로도 옮김)
@@ -1159,7 +1174,9 @@ function slkSync_(names){
     if(ackR && (r.st === 'new' || autoDone || (r.st === 'doing' && !r.mv))){ const an = (patch.ack && patch.ack.n) || (r.ack && r.ack.n) || ''; if(!r.who && an){ patch.who = an; patch.whoAt = Date.now(); } slkAckDone_(patch, r, an, Date.now()); }
     else if(r.st === 'new' || autoDone){
       const rep = Object.keys(th).map(function(k){ return th[k]; }).filter(function(x){ return x.n && x.n !== r.by; })[0];
+      const pn = rep ? '' : procOf(parent);   // 338: 엔지니어의 ✅ 아닌 반응 = 처리 중
       if(rep){ patch.st = 'doing'; patch.who = r.who || rep.n; patch.whoAt = rep.at; }
+      else if(pn){ patch.st = 'doing'; if(!r.who){ patch.who = pn; patch.whoAt = Date.now(); } }
       else if(rx.indexOf('eyes') >= 0){ patch.st = 'doing'; }
     }
     if(Object.keys(patch).length) dbPatch_('talk/slack/req/'+id, patch);   // 바뀐 게 없으면 쓰지 않음
