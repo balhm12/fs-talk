@@ -698,8 +698,10 @@ $('pdfbtn').onclick=async function(){
   await pdfLibs();
   var J=window.jspdf.jsPDF,pdf=new J({unit:'mm',format:'a4',orientation:'portrait'}),pages=pdfPages();
   for(var i=0;i<pages.length;i++){var w=document.createElement('div');w.style.cssText='position:fixed;left:-10000px;top:0';w.innerHTML=pages[i];document.body.appendChild(w);
-   var cv=await window.html2canvas(w.firstChild,{scale:2,backgroundColor:'#ffffff',logging:false});document.body.removeChild(w);
-   if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',0,0,210,297)}
+   // 해상도: A4 폭 794px × 4 = 3176px(약 380dpi), 글자가 번지지 않게 PNG. 아이폰 등 큰 캔버스를 못 만드는 기기는 3 → 2배로 낮춤
+   var cv=null;for(var sc of [4,3,2]){try{cv=await window.html2canvas(w.firstChild,{scale:sc,backgroundColor:'#ffffff',logging:false});var t=cv.getContext('2d').getImageData(0,0,1,1);if(cv.width>=794*sc-2&&t)break}catch(e){}cv=null}
+   document.body.removeChild(w);if(!cv)throw new Error('이 기기에서 PDF 그림을 만들지 못했습니다');
+   if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/png'),'PNG',0,0,210,297,undefined,'FAST')}
   var nm=S.cust.trim().replace(/[\\/:*?"<>|]/g,'')+'_TS-10_구성안_'+new Date().toISOString().slice(0,10)+'.pdf';
   await dl.save({filename:nm,data:pdf.output('blob')});
   m.textContent='PDF를 저장했습니다 ('+pages.length+'쪽).';
