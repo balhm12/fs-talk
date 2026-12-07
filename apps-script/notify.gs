@@ -1084,8 +1084,8 @@ function slkSync_(names){
     });
     return hmap;
   };
-  // 338: 어떤 반응이든 FS 명단에 있는 사람(엔지니어)이 달면 「확인」(사용자 결정 2026-12-07 — 👍 등도 엔지니어가 일단 확인한 것).
-  //  글쓴이 본인·봇·명단 밖(CSO·CS쉐어링 상담사)의 반응은 빼고, ✅ 류를 단 사람을 먼저 접수자로
+  // 338: ✅ 류는 그대로 「확인」. 그 밖의 반응(👍·👀 등)을 FS 명단에 있는 사람(엔지니어)이 달면 「처리 중」·담당 = 그 사람
+  //  (사용자 결정 2026-12-07 「처리중이 맞음」). 글쓴이 본인·봇·명단 밖(CSO·CS쉐어링 상담사)의 반응은 처리 중으로 보지 않음
   const ACK_RE = /^(white_check_mark|heavy_check_mark|ballot_box_with_check|v)$/;
   let ackR_ = null; const fsName = function(uid){
     if(!uid || uid === slkBotId_()) return '';
@@ -1093,14 +1093,14 @@ function slkSync_(names){
     const nm = slkPerson_(slkUser_(uid, names));
     return nm && Object.keys(ackR_).some(function(t){ return ackR_[t] && Object.prototype.hasOwnProperty.call(ackR_[t], nm); }) ? nm : '';
   };
-  const ackOf = function(m){
-    if(!m || !(m.reactions||[]).length) return null;
-    const rs = (m.reactions||[]).slice().sort(function(a,b){ return (ACK_RE.test(b.name)?1:0) - (ACK_RE.test(a.name)?1:0); });
+  const hasAck = function(m){ return !!(m && (m.reactions||[]).some(function(x){ return ACK_RE.test(x.name); })); };
+  const procOf = function(m){
+    if(!m) return '';
+    const rs = (m.reactions||[]).filter(function(x){ return !ACK_RE.test(x.name); });
     for(let i = 0; i < rs.length; i++){ const us = (rs[i].users||[]).filter(function(u){ return u !== m.user; });
-      for(let j = 0; j < us.length; j++){ const n = fsName(us[j]); if(n) return {n:n, e:rs[i].name}; } }
-    return null;
+      for(let j = 0; j < us.length; j++){ const n = fsName(us[j]); if(n) return n; } }
+    return '';
   };
-  const hasAck = function(m){ return !!ackOf(m); };
   const linked = {}; Object.keys(all).forEach(function(k){ const x = all[k]; if(x && x.ch && x.ts) linked[x.ch+'|'+x.ts] = k; });
   // 284: 요청이 가리키는 글이 handover 기록에 없거나(지운 글·다른 채널 글) ✅ 가 없는데, 같은 요청의 handover 글에 ✅ 가 있으면 그 글로 옮김
   //  후보 = 같은 id 의 글 → 같은 종류 채널·같은 병원·장비·2시간 안의 글(다른 요청에 이미 묶인 글은 제외). loose = 지금 글이 기록에 없을 때(✅ 없는 글로도 옮김)
@@ -1164,14 +1164,20 @@ function slkSync_(names){
     if(rx.length && rx.join(',') !== String(r.rx || '')) patch.rx = rx.join(',');
     if(autoDone){ patch.st = 'new'; patch.doneAt = null; }
     // 210: ✅(white_check_mark) = 담당·DP 가 「확인(접수)」했다는 뜻 (사용자 확인 2026-11-09). 완료는 포털 「완료」로만
-    const ackR = ackOf(parent);   // 338: 엔지니어의 어떤 반응이든
-    if(ackR && !r.ack) patch.ack = {n: ackR.n, at: Date.now()};
+    const ackR = (parent.reactions||[]).filter(function(x){ return ACK_RE.test(x.name); })[0];
+    if(ackR && !r.ack){
+      const uids = (ackR.users||[]).filter(function(u){ return u !== slkBotId_(); });
+      const an = uids.length ? slkPerson_(slkUser_(uids[0], names)) : '';
+      patch.ack = {n: an || '', at: Date.now()};
+    }
     // 266: ✅ 확인 = 「확인 완료」(사용자 결정 A — 전화 처리·방문 안 함이 많아 처리 중에 쌓였음). 현장 「이동」 글이 있는 방문 중 건은 그대로
     if(ackR && (r.st === 'new' || autoDone || (r.st === 'doing' && !r.mv))){ const an = (patch.ack && patch.ack.n) || (r.ack && r.ack.n) || ''; if(!r.who && an){ patch.who = an; patch.whoAt = Date.now(); } slkAckDone_(patch, r, an, Date.now()); }
     else if(r.st === 'new' || autoDone){
       const rep = Object.keys(th).map(function(k){ return th[k]; }).filter(function(x){ return x.n && x.n !== r.by; })[0];
+      const pn = rep ? '' : procOf(parent);   // 338: 엔지니어의 ✅ 아닌 반응 = 처리 중
       if(rep){ patch.st = 'doing'; patch.who = r.who || rep.n; patch.whoAt = rep.at; }
-      else if(rx.indexOf('eyes') >= 0){ patch.st = 'doing'; }   // 명단 밖 사람의 👀
+      else if(pn){ patch.st = 'doing'; if(!r.who){ patch.who = pn; patch.whoAt = Date.now(); } }
+      else if(rx.indexOf('eyes') >= 0){ patch.st = 'doing'; }
     }
     if(Object.keys(patch).length) dbPatch_('talk/slack/req/'+id, patch);   // 바뀐 게 없으면 쓰지 않음
     if(patch.ack){ r.ack = patch.ack; try{ slkAckSiblings_(all, id, r, patch.ack); }catch(e){} }   // 282
