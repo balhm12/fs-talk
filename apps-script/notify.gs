@@ -133,7 +133,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v84';
+const NOTIFY_VER = 'v85';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1450,6 +1450,12 @@ function slkEscalate_(nowMs){
   dbTalk_(up);
   return {at:now, reqs:due.length, people:Object.keys(per).length, devices:targets.length, sent:sent};
 }
+/* 336: group-sysmex-talk(그룹톡) 알림을 팀별로 — 사용자 요청 「그룹톡 알람도 팀별로, 미지정은 다같이」.
+ * 글의 팀 = 팀·사무소방 복사본을 정하는 slkTeamRooms_ 결과의 팀(slk.tm). 끈 팀 = talk/mute/{uid}/sk_talk~{팀} = true.
+ * 글의 팀이 모두 꺼져 있으면 채널 방 알림 안 보냄. 팀이 없는 글(미지정)은 채널 방을 켠 사람 모두에게. 화면 sktOff 와 같은 기준 */
+const SKT_PFX = 'sk_talk~';
+function slkTeamsOf_(rooms){ const out = []; (rooms||[]).forEach(function(r){ const t = ROOM_SCOPE[r] && ROOM_SCOPE[r][0]; if(t && out.indexOf(t) < 0) out.push(t); }); return out; }
+function sktOff_(tm, mu){ return !!(tm && tm.length && mu) && tm.every(function(t){ return mu[SKT_PFX + t] === true; }); }
 function slkPushFlush_(q){
   q = (q || []).filter(function(p){ return p && p.rooms && p.rooms.length && +p.at > Date.now() - 15*60*1000; });
   if(!q.length) return null;
@@ -1465,7 +1471,7 @@ function slkPushFlush_(q){
     const pk = u.team + '_' + u.name, hits = [];
     q.forEach(function(p){
       if(p.by === pk || (!p.by && p.name === u.name)) return;           // 쓴 사람 본인(다른 기기 포함)에게는 안 보냄
-      const ok = p.rooms.filter(function(r){ return roomPushOk_(u, id, r, mute, admins); });
+      const ok = p.rooms.filter(function(r){ return roomPushOk_(u, id, r, mute, admins) && !(r === 'sk_talk' && sktOff_(p.tm, mute[id])); });
       if(!ok.length) return;
       const team = ok.filter(function(r){ return ROOM_SCOPE[r]; })[0];
       if(!team && over){ skipped++; return; }
@@ -1530,13 +1536,15 @@ function slkToChan_(m, raw, text, name, at, ch, C, opt){
   const files = (m.files||[]).length, t = (text + (files ? (text ? '\n' : '') + '(첨부 ' + files + '개 — Slack 에서 보기)' : '')).trim();
   if(!t) return;
   const key = 's'+slkKey_(m.ts), v = {uid:'slack', name:(name||'Slack').slice(0,40), text:t.slice(0,4000), ts:at, slk:{ch:ch, ts:m.ts, cn:C.name}};
+  const trs = slkTeamRooms_(raw, text, name, C), tm = slkTeamsOf_(trs);
+  if(tm.length) v.slk.tm = tm;   // 336: 글의 팀(그룹톡 팀별 알림)
   const upd = {}; upd[C.pr+'/'+key] = v;
-  const pq = (opt && opt.noTeam) ? null : {rooms:[C.pr], name:v.name, text:t, at:at};
+  const pq = (opt && opt.noTeam) ? null : {rooms:[C.pr], name:v.name, text:t, at:at, tm:tm};
   if(opt && opt.noTeam){ slkMsgWrite_(upd, []); return; }
   SLK_PUSHQ.push(pq);
   // 232: CSO 가 같은 글을 handover 와 group-sysmex-talk 에 같이 올리면 팀 방에 두 번 들어가던 것 → 같은 사람·같은 내용은 15분 안에 한 번만
   const cache = CacheService.getScriptCache(), hsh = slkHash_((name||'')+'|'+String(text||'').replace(/\s+/g,'')), cks = [];
-  slkTeamRooms_(raw, text, name, C).forEach(function(r){
+  trs.forEach(function(r){
     const ck = 'slkdup:'+r+':'+hsh; if(cache.get(ck)) return; cache.put(ck, '1', 900); cks.push(ck);
     upd[r+'/'+key+'t'] = v; pq.rooms.push(r);
   });
@@ -1560,12 +1568,14 @@ function slackSend_(req){
   if(!j || !j.ts) return {ok:false,err:'Slack 전송 실패',ver:NOTIFY_VER};
   const now = Date.now(), key = 's'+slkKey_(j.ts);
   const v = {uid:uid, name:name, text:text.slice(0,4000), ts:now, slk:{ch:ch, ts:j.ts, cn:C.name, out:true}};
+  const trs = slkTeamRooms_(text, text, name, C), tm = slkTeamsOf_(trs);
+  if(tm.length) v.slk.tm = tm;   // 336
   const upd = {}; upd[room+'/'+key] = v;
   const rooms = [room];
-  slkTeamRooms_(text, text, name, C).forEach(function(r){ upd[r+'/'+key+'t'] = v; rooms.push(r); });
+  trs.forEach(function(r){ upd[r+'/'+key+'t'] = v; rooms.push(r); });
   dbMsgs_(upd);
   if(C.type === 'feed'){ try{ slkFieldHint_(text, name, now); }catch(e){ console.error(e); } }
-  try{ slkPushFlush_([{rooms:rooms, name:name, text:text, at:now, by:me.team+'_'+me.name}]); }catch(e){ console.error(e); }   // 235
+  try{ slkPushFlush_([{rooms:rooms, name:name, text:text, at:now, by:me.team+'_'+me.name, tm:tm}]); }catch(e){ console.error(e); }   // 235
   return {ok:true, ts:j.ts, rooms:rooms, ver:NOTIFY_VER};   // 256: 복사된 방도 알려 줌
 }
 /* 224: 한 번 — 222 때 CS 방·전체방에 들어간 Slack 글을 채널 방으로 옮김(CS 방은 포털 전용으로 되돌림) */

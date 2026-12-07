@@ -2006,6 +2006,11 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
   .hchip.on,.chip.on,.seg button.on,.ptxtabs .btn[aria-pressed=true]{border-color:Highlight}
   .hchip.on:not(:focus-visible),.chip.on:not(:focus-visible),.seg button.on:not(:focus-visible),.ptxtabs .btn[aria-pressed=true]:not(:focus-visible){outline:2px solid Highlight;outline-offset:-3px}
 }
+/* 336: 그룹톡 팀별 알림 */
+.ralsub{margin:0 0 6px 14px;padding:2px 0 2px 12px;border-left:2px solid var(--line)}
+.ralsubh{font-size:12px;font-weight:700;color:var(--sub);margin:8px 0 2px}
+.ralsubp{display:block;font-size:12px;color:var(--sub);margin:0 0 4px;line-height:1.45}
+.ralrow.sub b{font-size:14px}
 </style>
 
 </head>
@@ -2846,7 +2851,11 @@ function unread(id){return msgs.filter(m=>inRoom(m,id)&&isUnread(m,id)).length;}
 /* 239: 안 읽은 숫자는 Slack 채널 방(CSO·CS쉐어링·group-sysmex-talk)만 — 다른 고정 방(팀·사무소·공지·FS)은 관리자만 숫자가 보임(사용자 요청). 1:1·그룹 대화는 그대로 */
 function showUnr(id){return isAdmin||!ROOMS.some(x=>x.id===id)||/^sk_(cso|night|talk)$/.test(id);}
 function unreadMention(id){return msgs.some(m=>inRoom(m,id)&&isUnread(m,id)&&mentionsMe(m));}
-function totalUnread(){return msgs.filter(m=>shown(m)&&showUnr(m.room)&&!isMuted(m.room)&&!isMine(m)&&m.ts>readFor(m)&&!slkReadElse(m)).length;}   // 알림을 꺼 둔 방은 아이콘 숫자에서 뺌
+/* 336: group-sysmex-talk(그룹톡) 팀별 알림 — 글의 팀(slk.tm, 서버 slkTeamRooms_)이 모두 꺼져 있으면 알림·아이콘 숫자에서 뺌, 팀이 없는 글(미지정)은 그대로. 서버 sktOff_ 와 같은 기준 */
+const SKT_TEAMS=[["FS WEST","WEST"],["FS EAST","EAST"],["FS CENTRAL","CENTRAL"],["FS SOUTH","SOUTH"],["FSS Team","FSS"],["FSOM Team","FSOM"]];
+const sktMuted=t=>myMute["sk_talk~"+t]===true;
+const sktOff=m=>!!m&&m.room==="sk_talk"&&!!m.slk&&Array.isArray(m.slk.tm)&&m.slk.tm.length>0&&m.slk.tm.every(sktMuted);
+function totalUnread(){return msgs.filter(m=>shown(m)&&showUnr(m.room)&&!isMuted(m.room)&&!sktOff(m)&&!isMine(m)&&m.ts>readFor(m)&&!slkReadElse(m)).length;}   // 알림을 꺼 둔 방은 아이콘 숫자에서 뺌
 const isImgF=f=>/^image\//.test(f&&f.mime||"");
 function previewText(m){if(m.text)return m.text;if(m.file)return isImgF(m.file)?"사진":"파일: "+m.file.name;return "";}
 const msgText=m=>m.text+(m.file?" "+m.file.name:"");
@@ -5358,7 +5367,7 @@ async function openScan(){
 }
 /* ===== 사용 현황(관리자용) — 기기마다 기능별 「하루 한 번」만 숫자 +1. 이름·uid·시각 등 개인 기록은 남기지 않음 =====
    talk/usage/{날짜}/{기능} = 그날 그 기능을 쓴 기기 수. 규칙이 +1만 허용 */
-const TRK={ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
+const TRK={skt_team:"그룹톡 팀별 알림",ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
   open:"앱 열기(기기)",search:"검색 실행",scan:"바코드 스캔",sil:"실마리 상세",sch_add:"일정 등록",dm:"1:1 대화 시작",call:"조직도 전화",guide:"사용 안내"};
 function track(f){
   try{if(!me||me.status!=="approved"||!/^[a-z0-9_]{1,24}$/.test(f))return;const d=ymd(new Date()),k="fstalk-trk-"+d;
@@ -7621,8 +7630,19 @@ function drawRoomAlarms(){
   const mine=me?ROOMS.filter(roomMine):[];
   const groups=[["우리 팀",mine],["전체",myRooms().filter(r=>r.grp==="전체")],["Slack 채널",myRooms().filter(r=>r.grp==="Slack")],["다른 팀·사무소",myRooms().filter(r=>r.grp==="팀"&&!mine.includes(r))]];
   groups.forEach(([lb,list])=>{if(!list.length)return;const n=list.filter(r=>!isMuted(r.id)).length;c.appendChild(el("div","ralg",lb+" · 켬 "+n+"/"+list.length));
-    list.forEach(r=>{const on=!isMuted(r.id);const row=sw(on,r.name,r.ch?"Slack #"+r.ch:(r.desc||"").split(" · ")[0],()=>setMute(r.id,on),r.id);if(a.all)row.classList.add("dim");c.appendChild(row);});});
+    list.forEach(r=>{const on=!isMuted(r.id);const row=sw(on,r.name,r.ch?"Slack #"+r.ch:(r.desc||"").split(" · ")[0],()=>setMute(r.id,on),r.id);if(a.all)row.classList.add("dim");c.appendChild(row);
+      if(r.id==="sk_talk"&&on){   // 336: 그룹톡은 팀별로 켜고 끄기, 팀이 정해지지 않은 글은 항상 알림
+        const box=el("div","ralsub");box.setAttribute("role","group");box.setAttribute("aria-label","group-sysmex-talk 팀별 알림");
+        const nOn=SKT_TEAMS.filter(([k])=>!sktMuted(k)).length;
+        box.appendChild(el("div","ralsubh","팀별 알림 · 켬 "+nOn+"/"+SKT_TEAMS.length));
+        box.appendChild(el("small","ralsubp","글쓴이·멘션으로 팀이 정해진 글만 팀별로 나뉩니다. 팀이 정해지지 않은 글은 모두에게 옵니다."));
+        SKT_TEAMS.forEach(([k,l])=>{const o=!sktMuted(k);const sr=sw(o,l,me&&me.team===k?"우리 팀 — 우리 팀방으로도 옵니다":"",()=>setSkt(k,o),"sk_talk~"+k);sr.classList.add("sub");if(a.all)sr.classList.add("dim");box.appendChild(sr);});
+        c.appendChild(box);}
+    });});
 }
+async function setSkt(team,on){const lb=(SKT_TEAMS.find(x=>x[0]===team)||[team,team])[1];
+  try{if(on)await R("mute/"+uid+"/sk_talk~"+team).set(true);else await R("mute/"+uid+"/sk_talk~"+team).remove();track("skt_team");toast("group-sysmex-talk "+lb+" 글 알림을 "+(on?"껐습니다.":"켰습니다."));}
+  catch(e){toast("변경 실패: "+(e.code||e.message));}}
 async function setMute(r,on){
   if(r==="_all"){
     try{if(on)await R("mute/"+uid+"/_all").set(true);else await R("mute/"+uid+"/_all").remove();toast(on?"이 기기에서 모든 알림을 껐습니다.":"알림을 다시 켰습니다.");}
