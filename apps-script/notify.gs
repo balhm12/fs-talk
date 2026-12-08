@@ -116,7 +116,8 @@ function doPost0_(e){
       noPush:Object.keys(st.noPush).filter(function(k){ return !st.pushPeople[k]; }).map(function(k){ return st.noPush[k]; }).slice(0,30)};
     if(!targets.length) return out_({ok:true,sent:0,targets:0,stats:stats,ver:NOTIFY_VER});
     const isNotice = room === 'notice';
-    const title = isDm ? '💬 ' + (msg.name||'') + ' (1:1)' : isGroup ? '👥 ' + groupName + ' · ' + (msg.name||'') : isNotice ? '📢 [공지] ' + (msg.name||'') : roomName_(room) + ' · ' + (msg.name||'');
+    // 341: 알림 제목은 보낸 사람 이름이 먼저(사용자 요청 「알람에 사람 이름이 먼저」 — 잠금 화면에서 방 이름이 길면 이름이 잘렸음)
+    const title = isDm ? '💬 ' + (msg.name||'') + ' (1:1)' : isGroup ? '👥 ' + (msg.name||'') + ' · ' + groupName : isNotice ? '📢 ' + (msg.name||'') + ' · 공지' : (msg.name||'') + ' · ' + roomName_(room);
     if(isNotice) targets.forEach(function(t){ t.title = null; });   // 공지는 멘션이 있어도 공지 제목으로
     let body = String(msg.text||'').replace(/\s+/g,' ');
     if(msg.file) body = (/^image\//.test(msg.file.mime||'') ? '📷 사진' : '📎 ' + (msg.file.name||'파일')) + (body ? ' ' + body : '');
@@ -133,7 +134,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v86';
+const NOTIFY_VER = 'v88';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1496,7 +1497,8 @@ function slkPushFlush_(q){
     });
     if(!hits.length) return;
     const last = hits[hits.length-1];
-    const title = hits.length === 1 ? (ROOM_NAME[last.room] || last.room) + ' · ' + last.p.name + ' (Slack)' : 'Slack 새 글 ' + hits.length + '건 · ' + (ROOM_NAME[last.room] || last.room);
+    const rl = ROOM_NAME[last.room] || last.room;   // 341: 한 건이면 이름이 먼저 — 「김○○ · Slack · group-sysmex-talk」
+    const title = hits.length === 1 ? last.p.name + ' · ' + rl + (/^sk_/.test(last.room) ? '' : ' (Slack)') : 'Slack 새 글 ' + hits.length + '건 · ' + rl;
     const body = (hits.length === 1 ? '' : last.p.name + ': ') + String(last.p.text || '').replace(/\s+/g,' ').slice(0,140);
     tk.forEach(function(k){ targets.push({uid:id, key:k, token:t[k].token, title:title, body:body, room:last.room}); });
   });
