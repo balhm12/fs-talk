@@ -51,6 +51,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 .pre{border-top:1px solid #EEF0F3;padding:8px 0;display:grid;grid-template-columns:24px 64px 1fr;gap:6px 8px;align-items:center;font-size:14px}.pre input[type=checkbox]{width:22px;height:22px;accent-color:var(--p)}.pre input[type=number],.pre input:not([type]){padding:8px;border:1px solid #C9CFD8;border-radius:8px;font-size:15px;width:100%}.pre .row2{grid-column:2/4;display:grid;grid-template-columns:1fr 110px;gap:6px;align-items:center}.pre select{padding:8px;border:1px solid #C9CFD8;border-radius:8px;font-size:15px;background:#fff;width:100%}.pre .dd{grid-column:2/4;font-size:12.5px;color:var(--gr)}
 table.tb td .ot{font-size:11px;font-weight:700;color:#005BAC;border:1px solid #9CC3E6;border-radius:3px;padding:0 4px;margin-right:4px;white-space:nowrap}table.tb td .ms{display:block;font-size:11px;color:#005BAC;font-weight:700;margin-top:1px}
 table.kst th{font-size:11.5px;white-space:nowrap}
+.phd{font-size:10.5px;color:#6B6B6B;margin-top:2px;line-height:1.4}
 .mini{display:flex;gap:8px;margin:8px 0 0;flex-wrap:wrap}
 .mini button,.btn{border:1px solid var(--p);background:#fff;color:var(--p);padding:8px 12px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
 .btn.pri{background:var(--p);color:#fff}
@@ -121,6 +122,9 @@ table.itb td{padding:6px 8px;border:1px solid #DDDDDD;font-size:13px}
 .phbox{background:#F7F9FC;border:1px solid #DDDDDD;border-radius:8px;padding:7px;text-align:center}
 .phbox .lb{font-size:12px;font-weight:700;color:#005BAC;text-align:left;margin-bottom:3px}
 .phbox img{display:block;margin:0 auto}
+.phrow{display:flex;gap:10px;align-items:stretch;justify-content:center}
+.phrow .phbox{flex:0 0 auto;display:flex;flex-direction:column}
+.phrow .phbox img{margin-top:auto}
 .phcap{font-size:11.5px;color:#3F3F3F;margin-top:3px;text-align:left}
 .flow{display:flex;gap:6px}
 .flow .st{flex:1;border:1px solid #DDDDDD;border-radius:8px;background:#fff;padding:6px 4px;text-align:center}
@@ -226,6 +230,9 @@ const OPS={normal:'정상 운영',limited:'일부 제한',stop:'대상 장비 �
 const STAT={confirm:'확정',discuss:'협의 중',change:'변경'};
 const OWN={'':'시스멕스',cus:'고객',joint:'공동',etc:'기타 업체'};
 const OWN_DEF={n4:'joint',n6:'joint',n7:'joint',m7:'joint',m9:'joint',m11:'joint',m10:'joint'};
+const PHASE={n1:'반입 준비·하차',n1b:'반입 준비·하차',n2:'반입 준비·하차',n2a:'반입 준비·하차',n2b:'설치·연결',n2c:'설치·연결',n3:'설치·연결',n3b:'설치·연결',n4:'성능 확인',n5:'성능 확인',n6:'성능 확인',n7:'교육·인수',
+ m1:'이전 준비·철수',m1b:'이전 준비·철수',m2:'이전 준비·철수',m3:'이전 준비·철수',m4:'운반·이동',m5:'운반·이동',m6:'재설치·연결',m6b:'재설치·연결',m6c:'재설치·연결',m11:'성능 확인',m7:'성능 확인',m8:'성능 확인',m9:'성능 확인',m10:'변경사항 안내·인수'};
+const shortNm=n=>String(n).replace(/\s*\([^)]*계속[^)]*\)\s*$/,'').replace(/\s*\(.*?\)/g,'').trim();
 const INS_IDS=['n2','n2b','n2c','n3','m6','m6b'],VER_IDS=['n4','n5','n6','m7','m8','m9','m11'];
 const PRE_DEF=[{off:7,t:'장비 구성 및 일정 협의',ow:'joint',pk:[],on:1},{off:3,t:'시설 및 전산 환경 준비',ow:'cus',pk:['p1','p12','p2','p3'],on:1},{off:1,t:'최종 준비 상태 확인',ow:'joint',pk:[],on:1},{off:0,t:'장비 설치 및 성능 확인',ow:'',pk:[],on:1}];
 const SUP=[['edu','사용자 교육'],['chk','초기 운영 확인'],['visit','방문 지원'],['tel','전화 지원'],['rem','원격 지원']];
@@ -286,7 +293,7 @@ function defState(){
   const prep={};PREP.forEach(p=>{prep[p[0]]={st:'unc',dl:'',ow:p[3],note:'',own:'cus'};});
   const x={};XTRA.forEach(p=>{x[p[0]]=0;});
   return {hosp:'',place:'',date:'',dateEnd:'',status:'discuss',eng:'',tel:'',from:'',to:'',
-    xnote:'',lines:{xr:[],uf:[]},targets:{xr:0,uf:0},cat:'xr',sec:{photo:1,flow:0},incDone:0,open:{1:1,2:1,3:1,4:1,5:1},
+    xnote:'',lines:{xr:[],uf:[]},targets:{xr:0,uf:0},cat:'xr',sec:{photo:1,flow:0,grp:1},incDone:0,open:{1:1,2:1,3:1,4:1,5:1},
     sys:{xr:mkSys('new'),uf:mkSys('move')},prep,x,
     pre:{on:0,items:PRE_DEF.map(o=>Object.assign({},o,{pk:o.pk.slice()}))},sup:{on:0,edu:0,chk:0,visit:0,tel:0,rem:0,note:''}};
 }
@@ -520,6 +527,7 @@ function buildForm(){
    ${prow}
    <label class="xrow"><input type="checkbox" data-p="incDone" ${S.incDone?'checked':''}><span>확인 완료 항목도 PDF 에 포함</span></label>${preCard}`));
   h.push(card(5,'안내 구성','',`
+   <label class="xrow"><input type="checkbox" data-p="sec.grp" ${S.sec.grp?'checked':''}><span>상세 일정을 큰 단계로 묶어 표시 (고객용 · 기본 켬)<br><span class="ownh">끄면 입력한 작업을 한 줄씩 모두 표시합니다. 시간·고객 협조사항은 단계 안에서 합쳐서 보여 줍니다.</span></span></label>
    <label class="xrow"><input type="checkbox" data-p="sec.flow" ${S.sec.flow?'checked':''}><span>진행 순서 표시 (기본 제외 · 복합 설치 시 선택, 교육·인수 단계는 작업에서 체크한 경우에만)</span></label>
    <label class="f" style="margin:10px 0 4px">별도 협의 사항 · 현장별 내용 (비우면 PDF에 나오지 않습니다)<textarea data-p="xnote" rows="3" style="display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #C9CFD8;border-radius:8px;font-size:16px" placeholder="이 현장에만 해당하는 협의 내용">${esc(S.xnote)}</textarea></label>
    <div class="grp">설치 후 초기 운영 지원 (고객과 협의된 내용만 체크)</div>
@@ -674,6 +682,23 @@ function buildBlocks(compact,hov){
   const cfm=S.status==='confirm';
   const tv=(c,x)=>x!=null?fmx(c,x):(cfm?'__:__':'미정');
   g(1,{t:'blk',html:`<div class="hdr"><img src="${LOGO}" width="592" height="180" alt="Sysmex"><div class="tt">${title}</div></div>`});
+  const ph=act.filter(k=>S.lines[k].length);
+  if(S.sec.photo&&ph.length){
+    const maxH=hov||(compact?(ph.length>1?150:210):(ph.length>1?125:300));
+    g(1,{t:'blk',html:`<div class="sh">대상 시스템 구성</div>`,keep:1});
+    const D=ph.map(k=>({k,d:drawLine(S.lines[k])}));
+    if(D.length>1){
+      /* 시스템이 여럿이면 사진을 가로로 나란히(같은 배율) — 한 쪽 안에 들어가게 */
+      const GAP=10,PAD=16;let f=Math.min(...D.map(o=>maxH/o.d.H),1);
+      const tot=()=>D.reduce((a,o)=>a+o.d.W*f+PAD+2,0)+GAP*(D.length-1);
+      if(tot()>PW){f*=(PW-GAP*(D.length-1)-D.length*(PAD+2))/D.reduce((a,o)=>a+o.d.W*f,0)*f/f;}
+      if(tot()>PW){f=f*PW/tot();}
+      g(1,{t:'blk',html:`<div class="phrow">${D.map(o=>{const w=Math.floor(o.d.W*f),hh=Math.floor(o.d.H*f);
+        return `<div class="phbox"><div class="lb">${SYS[o.k]} | ${TYPE[S.sys[o.k].type]}</div><img src="${o.d.url}" style="width:${w}px;height:${hh}px" alt=""></div>`;}).join('')}</div>`});
+    }else D.forEach(o=>{const d=o.d,k=o.k;const sc=Math.min((PW-20)/d.W,maxH/d.H,1);
+      const w=Math.round(d.W*sc),hh=Math.round(d.H*sc);
+      g(1,{t:'blk',html:`<div class="phbox"><div class="lb">${SYS[k]} | ${TYPE[S.sys[k].type]}</div><img src="${d.url}" style="width:${w}px;height:${hh}px" alt=""></div>`});});
+  }
   g(1,{t:'blk',html:`<p class="intro">고객의 검사 업무에 미치는 영향을 최소화하고 안정적인 장비 운영을 지원하기 위해 작업 일정과 준비사항을 안내드립니다.</p>${S.status!=='confirm'?`<div class="stnote" style="margin-top:6px">${S.status==='discuss'?'본 일정은 협의 중이며 확정되면 다시 안내드립니다.':'본 일정은 변경된 안내이며 이전 안내를 대체합니다.'}</div>`:''}`});
   const mv=act.some(k=>S.sys[k].type==='move');
   g(1,{t:'blk',html:`<table class="itb"><colgroup><col style="width:34%"><col style="width:33%"><col style="width:33%"></colgroup>
@@ -694,14 +719,6 @@ function buildBlocks(compact,hov){
     const pl=S.pre.on?preList():[];
     if(pl.length)g(1,{t:'blk',html:`<div class="sh">설치 전 주요 일정</div><table class="tb"><colgroup><col style="width:150px"><col style="width:398px"><col style="width:150px"></colgroup><thead><tr><th>일정</th><th>내용</th><th>담당</th></tr></thead><tbody>${pl.map(o=>`<tr><td class="n">${esc(dateFmt(o.d))}<br><span class="sm">${o.off>0?'D-'+o.off:o.off===0?'작업 당일':'D+'+(-o.off)}${o.src?' · '+o.src:''}</span></td><td>${esc(o.t)}</td><td>${esc(OWN[o.ow||''])}</td></tr>`).join('')}</tbody></table>`});
   }
-  const ph=act.filter(k=>S.lines[k].length);
-  if(S.sec.photo&&ph.length){
-    const maxH=hov||(compact?(ph.length>1?150:210):(ph.length>1?125:300));
-    g(1,{t:'blk',html:`<div class="sh">대상 시스템 구성</div>`,keep:1});
-    ph.forEach(k=>{const d=drawLine(S.lines[k]);const sc=Math.min((PW-20)/d.W,maxH/d.H,1);
-      const w=Math.round(d.W*sc),hh=Math.round(d.H*sc);
-      g(1,{t:'blk',html:`<div class="phbox"><div class="lb">${SYS[k]} | ${TYPE[S.sys[k].type]}</div><img src="${d.url}" style="width:${w}px;height:${hh}px" alt=""></div>`});});
-  }
   if(S.sec.flow){
     const hasEdu=act.some(k=>S.sys[k].rows.some(r=>r.on&&(r.id==='n7'||r.id==='m10')));
     const F=[['사전 준비','설치 환경 확인'],['설치·이전','반입·이동·연결'],['성능 확인','가동·전산 확인'],...(hasEdu?[['교육·인수','사용자 안내']]:[]),['검사 개시·재개','고객과 최종 협의']];
@@ -713,8 +730,22 @@ function buildBlocks(compact,hov){
     const T={id:'t'+k,title:String.fromCharCode(65+idx)+'. '+SYS[k]+' '+TYPE[sy.type],small:c.multi?(c.days.length+'일 작업'):(sysDate(k)?dateFmt(sysDate(k)):''),cols:[130,358,210],head:['예정 시간','작업 내용','고객 협조사항']};
     g(2,{t:'th',T,keep:1});
     const insId=mileEnd(k,INS_IDS).id,verId=mileEnd(k,VER_IDS).id;
+    if(S.sec.grp){
+      let lastPh='';const segs=[];
+      c.rows.forEach(o=>{const ph=PHASE[o.r.id]||lastPh||'작업';lastPh=ph;const l=segs[segs.length-1];
+        if(l&&l.ph===ph&&l.d===o.d)l.rows.push(o);else segs.push({ph,d:o.d,rows:[o]});});
+      segs.forEach((sg,si)=>{const grp=(c.multi&&(si===0||sg.d!==segs[si-1].d))?`<tr class="gr"><td colspan="3">${sg.d}일차${c.days[sg.d-1]&&c.days[sg.d-1].date?' · '+esc(dayLabel(c.days[sg.d-1].date)):''}</td></tr>`:'';
+        const ok=sg.rows.every(o=>o.s!=null),a=sg.rows[0],z=sg.rows[sg.rows.length-1];
+        const tm=ok?fm(a.s-a.off*1440)+'~'+fm(z.e-z.off*1440):(cfm?'__:__~__:__':'미정');
+        const names=[...new Set(sg.rows.map(o=>shortNm(o.r.nm)))].join(' · ');
+        const owns=[...new Set(sg.rows.map(o=>o.r.own).filter(Boolean))];
+        const cps=[...new Set(sg.rows.map(o=>String(o.r.cp||'').trim()).filter(x=>x&&x!=='—'))].join(' / ');
+        const hasI=sg.rows.some(o=>o.r.id===insId),hasV=sg.rows.some(o=>o.r.id===verId);
+        g(2,{t:'row',T,html:`${grp}<tr><td class="n">${tm}</td><td><b>${esc(sg.ph)}</b><div class="phd">${esc(names)}</div>${hasI?'<span class="ms">▶ 물리적 설치 완료</span>':''}${hasV?'<span class="ms">▶ 성능 확인 완료 (검사 개시·재개와 구분)</span>':''}</td><td>${owns.map(w=>'<span class="ot">'+OWN[w]+'</span>').join('')}${esc(cps)}</td></tr>`});});
+    }else{
     c.rows.forEach((o,ri)=>{const grp=(c.multi&&(ri===0||o.d!==c.rows[ri-1].d))?`<tr class="gr"><td colspan="3">${o.d}일차${c.days[o.d-1]&&c.days[o.d-1].date?' · '+esc(dayLabel(c.days[o.d-1].date)):''}</td></tr>`:'';
       g(2,{t:'row',T,html:`${grp}<tr><td class="n">${o.s!=null?fm(o.s-o.off*1440)+'~'+fm(o.e-o.off*1440):(cfm?'__:__~__:__':'미정')}</td><td>${esc(o.r.nm)}${o.r.id===insId?'<span class="ms">▶ 물리적 설치 완료</span>':''}${o.r.id===verId?'<span class="ms">▶ 성능 확인 완료 (검사 개시·재개와 구분)</span>':''}</td><td>${o.r.own?'<span class="ot">'+OWN[o.r.own]+'</span>':''}${esc(o.r.cp||'')}</td></tr>`});});
+    }
     if(c.goal!=null)g(2,{t:'row',T,html:`<tr class="goal"><td class="n">${fmx(c,c.goal)}</td><td>${sy.type==='move'?'검사 재개 목표':'검사 개시 목표'}</td><td>${sy.type==='move'?'최종 확인':'검사 개시 협의'}</td></tr>`});
   });
   // ---- 고객 준비 및 안내
