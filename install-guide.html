@@ -135,6 +135,17 @@ table.itb td{padding:6px 8px;border:1px solid #DDDDDD;font-size:13px}
 .para{font-size:13.3px;margin:0 0 5px}
 .contact{border:1px solid #DDDDDD;border-left:4px solid #005BAC;border-radius:6px;background:#F7F9FC;padding:8px 12px;font-size:13px}
 .contact b{color:#005BAC}
+.phsum{border:1px solid #D3E3F3;background:#F4F8FD;border-radius:8px;padding:8px 10px;margin:6px 0 8px}.phsum .phh{font-size:13px;margin-bottom:4px}.phsum .phh span{color:#6B6B6B;font-size:12px}
+.phsum .phs{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-top:1px dashed #D3E3F3}.phsum .phs span{color:#3F3F3F;font-variant-numeric:tabular-nums;text-align:right}
+.phsum .lnk{margin-top:4px;min-height:36px}
+
+.eband{position:absolute;left:48px;right:48px;top:14px;height:18px;background:#3F3F3F;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;border-radius:3px;letter-spacing:.2px}
+.cbx{display:inline-block;width:13px;height:13px;border:1.6px solid #3F3F3F;border-radius:2px;vertical-align:middle}
+table.tb td.wr{height:27px}table.tb td.ck{text-align:center;padding:5px 2px}
+table.tb.eng th{background:#3F3F3F;border-color:#3F3F3F}table.tb.eng td.n{background:#F1F1F1;color:#3F3F3F}table.tb.eng tr.gr td{background:#E4E4E4;color:#3F3F3F}
+.sh.eng{color:#3F3F3F;border-left-color:#3F3F3F}.ttl.eng{color:#3F3F3F;border-left-color:#3F3F3F}
+.memo{border:1px solid #DDDDDD;border-radius:6px;padding:6px 10px;font-size:12.5px}.memo .ln{border-bottom:1px solid #C9C9C9;height:22px}
+
 
 label.f,.grid>*{min-width:0}
 label.f input,label.f select{min-width:0;max-width:100%}
@@ -203,6 +214,7 @@ table.tb tr.gr td{background:#EAF2FB;color:#005BAC;font-weight:700;padding:3px 8
 <div class="wrap hide" id="v2">
   <div id="vbox"></div>
   <div class="pvbar">
+    <div class="seg sm" id="outseg" role="group" aria-label="출력 종류"><button data-out="cus" class="on" aria-pressed="true">고객용</button><button data-out="eng" aria-pressed="false">엔지니어용 (내부용)</button></div>
     <div class="info" id="pvinfo"></div>
     <button class="btn" id="prtbtn">인쇄·텍스트 PDF</button>
     <button class="btn pri" id="pdfbtn">PDF 저장</button>
@@ -234,9 +246,9 @@ const PHASE={n1:'반입 준비·하차',n1b:'반입 준비·하차',n2:'반입 �
  m1:'이전 준비·철수',m1b:'이전 준비·철수',m2:'이전 준비·철수',m3:'이전 준비·철수',m4:'운반·이동',m5:'운반·이동',m6:'재설치·연결',m6b:'재설치·연결',m6c:'재설치·연결',m11:'성능 확인',m7:'성능 확인',m8:'성능 확인',m9:'성능 확인',m10:'변경사항 안내·인수'};
 const shortNm=n=>String(n).replace(/\s*\([^)]*계속[^)]*\)\s*$/,'').replace(/\s*\(.*?\)/g,'').trim();
 const INS_IDS=['n2','n2b','n2c','n3','m6','m6b'],VER_IDS=['n4','n5','n6','m7','m8','m9','m11'];
-const PRE_DEF=[{off:7,t:'장비 구성 및 일정 협의',ow:'joint',pk:[],on:1},{off:3,t:'시설 및 전산 환경 준비',ow:'cus',pk:['p1','p12','p2','p3'],on:1},{off:1,t:'최종 준비 상태 확인',ow:'joint',pk:[],on:1},{off:0,t:'장비 설치 및 성능 확인',ow:'',pk:[],on:1}];
+const PRE_DEF=[{off:7,t:'장비 구성 및 일정 협의',ow:'joint',pk:[],on:1},{off:3,t:'시설 및 전산 환경 준비',ow:'cus',pk:['p1','장비 반입·이동 통로와 설치 공간을 함께 확인합니다.','p2','p3'],on:1},{off:1,t:'최종 준비 상태 확인',ow:'joint',pk:[],on:1},{off:0,t:'장비 설치 및 성능 확인',ow:'',pk:[],on:1}];
 const SUP=[['edu','사용자 교육'],['chk','초기 운영 확인'],['visit','방문 지원'],['tel','전화 지원'],['rem','원격 지원']];
-const PST={unc:'미확인',need:'고객 준비 필요',skr:'SKR 조치 필요',talk:'협의 필요',done:'확인 완료',na:'해당 없음'};
+const PST={unc:'미확인',need:'함께 준비 필요',skr:'SKR 조치 필요',talk:'협의 필요',done:'확인 완료',na:'해당 없음'};
 
 /* ---------- 작업 템플릿 (예시이며 공식 표준시간이 아님) ---------- */
 const T_NEW=[
@@ -270,20 +282,19 @@ const T_MOVE=[
 const tplRows=t=>(t==='move'?T_MOVE:T_NEW).map(r=>({id:r[0],nm:r[1],cp:r[2],on:r[3],dur:'',own:OWN_DEF[r[0]]||''}));
 const mkSys=t=>({type:t,date:'',start:'',ops:t==='move'?'stop':'normal',stopStart:'',resume:'',goal:'',scope:'',rows:tplRows(t)});
 
-/* ---------- 고객 준비사항 (고객 행동 중심 문구) ---------- */
+/* ---------- 협의 사항 (함께 확인·준비하는 문구) ---------- */
 const PREP=[
  ['p1','장비 반입·이동에 필요한 통로 및 설치 공간을 확보해 주세요.','작업 전','시설·검사실',0],
- ['p12','장비를 하차할 수 있는 장소(지게차 등 하역 장비 사용 가능 여부)와 건물 내 반입 경로를 확인해 주세요.','작업 전','시설',0],
- ['p2','전원, 접지 및 해당 장비의 급수·배수·설치 환경 조건을 확인해 주세요.','작업 전','시설',0],
- ['p3','전산 담당자와 장비 연결 및 결과 전송 확인 일정을 협의해 주세요.','작업 전','전산',0],
- ['p4','성능 확인에 필요한 정도관리 물질과 검체를 준비해 주세요.','작업 당일','검사실',0],
- ['p5','작업자 출입 및 폐기물 처리 절차를 안내해 주세요.','작업 전','검사실',0],
- ['p6','검사 중단 기간의 대체 검사 방안을 확인해 주세요.','작업 전','검사실',0],
- ['p7','사용자 교육 대상자와 참석 일정을 확인해 주세요.','작업 당일','검사실',0],
- ['p8','이전 전 검사 데이터와 설정값을 보존하는 방법을 확인해 주세요.','작업 전','검사실',1],
- ['p9','기존 장소의 정리 범위와 기존 시약·소모품 처리 방법을 확인해 주세요.','작업 전','검사실',1],
- ['p10','이동할 테이블·가구와 이동 담당을 확인해 주세요.','작업 전','시설',1],
- ['p11','장비가 설치 전에 먼저 도착하는 경우, 임시 보관 장소를 확인해 주세요.','작업 전','시설',0]];
+ ['p12','장비 하차 장소(지게차 등 하역 장비 사용 가능 여부)와 건물 내 반입 경로를 함께 확인합니다.','작업 전','시설',0],
+ ['p2','전원, 접지 및 급수·배수 등 설치 환경 조건을 함께 확인합니다.','작업 전','시설',0],
+ ['p3','전산 담당자와 장비 연결·결과 전송 확인 일정을 협의합니다.','작업 전','전산',0],
+ ['p4','성능 확인에 사용할 정도관리 물질과 검체를 함께 정합니다.','작업 당일','검사실',0],
+ ['p5','작업자 출입 및 폐기물 처리 절차를 협의합니다.','작업 전','검사실',0],
+ ['p6','검사 중단 기간의 대체 검사 방안을 협의합니다.','작업 전','검사실',0],
+ ['p7','사용자 교육 대상자와 참석 일정을 협의합니다.','작업 당일','검사실',0],
+ ['p8','이전 전 검사 데이터와 설정값 보존 방법을 함께 확인합니다.','작업 전','검사실',1],
+ ['p9','기존 장소의 정리 범위와 기존 시약·소모품 처리 방법을 협의합니다.','작업 전','검사실',1],
+ ['p10','이동할 테이블·가구와 이동 담당을 협의합니다.','작업 전','시설',1]];
 const REQ=['p1','p12','p2','p3','p4','p8','p9','p10'];
 const XTRA=[
  ['x1','이전 설치 협의','이전 전 검사 데이터 및 설정값 보존 방법 확인. 기존 위치의 정리 범위와 대체 검사 방법은 작업 전 협의.',1],
@@ -293,14 +304,14 @@ function defState(){
   const prep={};PREP.forEach(p=>{prep[p[0]]={st:'unc',dl:'',ow:p[3],note:'',own:'cus'};});
   const x={};XTRA.forEach(p=>{x[p[0]]=0;});
   return {hosp:'',place:'',date:'',dateEnd:'',status:'discuss',eng:'',tel:'',from:'',to:'',
-    xnote:'',lines:{xr:[],uf:[]},targets:{xr:0,uf:0},cat:'xr',sec:{photo:1,flow:0,grp:1},incDone:0,open:{1:1,2:1,3:1,4:1,5:1},
+    xnote:'',inote:'',rev:'',lines:{xr:[],uf:[]},targets:{xr:0,uf:0},cat:'xr',sec:{photo:1,flow:0,grp:1},incDone:0,open:{1:1,2:1,3:1,4:1,5:1},
     sys:{xr:mkSys('new'),uf:mkSys('move')},prep,x,
     pre:{on:0,items:PRE_DEF.map(o=>Object.assign({},o,{pk:o.pk.slice()}))},sup:{on:0,edu:0,chk:0,visit:0,tel:0,rem:0,note:''}};
 }
 function meFill(){try{const pr=JSON.parse(localStorage.getItem('instpos_me')||'null');if(pr){if(!S.eng)S.eng=pr.eng||'';if(!S.tel)S.tel=pr.tel||'';}}catch(e){}}
 let S=defState();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();const D=defState();
-  S=Object.assign(d,o);S.sec=Object.assign(D.sec,o.sec||{});S.prep=Object.assign(D.prep,o.prep||{});S.x=Object.assign(D.x,o.x||{});S.sup=Object.assign(D.sup,o.sup||{});S.pre=Object.assign(D.pre,o.pre||{});if(!Array.isArray(S.pre.items))S.pre.items=D.pre.items;
+  S=Object.assign(d,o);S.sec=Object.assign(D.sec,o.sec||{});S.prep=Object.assign(D.prep,o.prep||{});S.x=Object.assign(D.x,o.x||{});S.sup=Object.assign(D.sup,o.sup||{});S.pre=Object.assign(D.pre,o.pre||{});if(!Array.isArray(S.pre.items)||S.pre.items.some(o=>!o||!Array.isArray(o.pk)))S.pre.items=D.pre.items;Object.keys(D.prep).forEach(id=>{if(!S.prep[id]||typeof S.prep[id]!=='object')S.prep[id]=D.prep[id];});
   Object.keys(S.prep).forEach(id=>{if(S.prep[id]&&S.prep[id].own==null)S.prep[id].own='cus';});
   S.targets=Object.assign(D.targets,o.targets||{});S.open=Object.assign(D.open,o.open||{});
   S.lines=Object.assign(D.lines,o.lines||{});['xr','uf'].forEach(k=>{S.lines[k]=(S.lines[k]||[]).filter(id=>M[id]);
@@ -330,9 +341,17 @@ function firstDate(){const ds=active().map(sysDate).filter(Boolean).sort();retur
 function preList(){const b=firstDate();if(!b)return [];
   return S.pre.items.filter(it=>it.on&&String(it.t||'').trim()).map(it=>{let d=addDays(b,-(+it.off||0)),src='';
     const ds=(it.pk||[]).filter(id=>prepShown(PREP.find(p=>p[0]===id)||[0,0,0,0,0])&&S.prep[id]&&!['na','skr'].includes(S.prep[id].st)).map(id=>parseDl(S.prep[id].dl,b)).filter(Boolean).sort();
-    if(ds.length){d=ds[0];src='고객 준비 기한';}
+    if(ds.length){d=ds[0];src='협의 기한';}
     return {d,t:it.t,ow:it.ow||'',off:diffDays(b,d),src};}).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);}
-function mileEnd(k,ids){const c=calc(k);let e=null,nm='';c.rows.forEach(o=>{if(ids.includes(o.r.id)&&o.e!=null){e=o.e;nm=o.r.id;}});return {e,id:nm,c};}
+function mileEnd(k,ids){const c=calc(k);let e=null,nm='';
+  if(ids===INS_IDS){/* 물리적 설치 완료 = 설치·연결 단계의 마지막 작업 종료 */
+    let lp='',last=-1;const phs=c.rows.map(o=>{lp=PHASE[o.r.id]||lp||'작업';return lp;});
+    c.rows.forEach((o,i)=>{if(ids.includes(o.r.id))last=i;});
+    if(last>=0){const ph=phs[last];let j=last;while(j+1<c.rows.length&&phs[j+1]===ph)j++;
+      for(let q=j;q>=last;q--){if(c.rows[q].e!=null){e=c.rows[q].e;nm=c.rows[q].r.id;break;}}
+      if(e==null){e=c.rows[last].e;nm=c.rows[last].r.id;}}
+    return {e,id:nm,c};}
+  c.rows.forEach(o=>{if(ids.includes(o.r.id)&&o.e!=null){e=o.e;nm=o.r.id;}});return {e,id:nm,c};}
 function calc(k){
   const sy=S.sys[k];const base=sysDate(k);
   let cur=pt(sy.start);const start=cur;let off=0,dayN=1;
@@ -413,6 +432,18 @@ function drawLine(line){
 const lineNames=ids=>ids.map(id=>M[id].name).join(' → ');
 
 /* ---------- 입력 화면 ---------- */
+function phSummary(k,c){
+  if(!c.rows.length)return '';
+  const segs=[];let last='';
+  c.rows.forEach(o=>{const ph=PHASE[o.r.id]||last||'작업';last=ph;const l=segs[segs.length-1];
+    if(l&&l.ph===ph&&l.d===o.d)l.rows.push(o);else segs.push({ph,d:o.d,rows:[o]});});
+  const tot=c.rows.reduce((a,o)=>a+(parseInt(o.r.dur,10)||0),0);
+  const open=S.open['d'+k]!==0;
+  const list=segs.map(sg=>{const a=sg.rows[0],z=sg.rows[sg.rows.length-1];const m=sg.rows.reduce((x,o)=>x+(parseInt(o.r.dur,10)||0),0);
+    const tm=(a.s!=null&&z.e!=null)?fm(a.s-a.off*1440)+'~'+fm(z.e-z.off*1440):'시간 미정';
+    return `<div class="phs"><b>${c.multi?sg.d+'일차 · ':''}${esc(sg.ph)}</b><span>${tm} · ${m}분 · 작업 ${sg.rows.length}개</span></div>`;}).join('');
+  return `<div class="phsum"><div class="phh"><b>큰 단계 요약</b> <span>총 ${fmDur(tot)}${c.start!=null&&c.end!=null&&!c.multi?' · '+fm(c.start)+'~'+fm(c.end):''} · 고객용 PDF 의 단계와 같은 묶음입니다</span></div>${list}<button class="lnk" data-dt="${k}" aria-expanded="${open}">${open?'세부 작업 접기':'세부 작업 펼치기 (시간·협조사항 수정)'}</button></div>`;
+}
 function sysCard(k){
   const sy=S.sys[k],c=calc(k);const p='sys.'+k;
   let dn=1;const anyDay=sy.rows.some(r=>r.day);const mp=new Map(c.rows.map(o=>[o.r,o]));
@@ -443,7 +474,8 @@ function sysCard(k){
    <label class="f" style="margin-top:10px">${sy.type==='move'?'검사 재개':'검사 개시'} 목표 시각 (비우면 마지막 작업 종료)<input type="time" data-p="${p}.goal" value="${esc(sy.goal)}"></label>
    <p class="hint" style="margin:6px 0 0">검사 개시·재개는 성능·QC·보정·LIS 확인 후 고객과 협의해 정합니다. 작업 종료와 같은 뜻이 아닙니다.</p>
    <div class="grp">작업 시간표 <span style="font-weight:400;color:var(--gr);font-size:12px">체크한 작업만, 위에서 아래 순서로 시각이 이어집니다</span></div>
-   ${rows}
+   ${phSummary(k,c)}
+   <div class="${S.open['d'+k]===0?'hide':''}" id="rows-${k}">${rows}</div>
    <div class="mini"><button data-addrow="${k}:work">작업 추가</button><button data-addrow="${k}:break">휴식·대기 추가</button><button data-addday="${k}">일차 추가 (맨 아래)</button></div>
    <p class="hint" style="margin:8px 0 0" data-hint="${k}">${sysHint(k,c)}</p>
   </div></div>`;
@@ -463,10 +495,10 @@ function recStatus(id){
   return 'need';
 }
 function prepStatus(id){return (S.prep[id]||{}).st||'unc';}
-const STEPS=[[1,'기본 정보'],[2,'시스템'],[3,'일정'],[4,'준비사항'],[5,'안내 구성']];
+const STEPS=[[1,'기본 정보'],[2,'시스템'],[3,'협의 사항'],[4,'일정'],[5,'안내 구성']];
 function badge(n,V){
   if(n===5)return ['opt','선택'];
-  if(n===3&&!active().length)return ['need','시스템 먼저'];
+  if(n===4&&!active().length)return ['need','시스템 먼저'];
   const E=V.e.filter(x=>x.n===n).length,W=V.w.filter(x=>x.n===n).length;
   if(E)return ['need','작성 필요 '+E];
   if(W)return ['warn','미확인 '+W];
@@ -492,6 +524,7 @@ function buildForm(){
     <label class="f">일정 상태<select data-p="status">${Object.keys(STAT).map(x=>`<option value="${x}" ${S.status===x?'selected':''}>${STAT[x]}</option>`).join('')}</select></label>
     <label class="f">담당 엔지니어 *<input data-p="eng" value="${esc(S.eng)}" placeholder="이름"></label>
     <label class="f">연락처 *<input data-p="tel" value="${esc(S.tel)}" inputmode="tel" placeholder="010-0000-0000"></label>
+    <label class="f">개정 번호 (선택 · 고객용·엔지니어용 PDF 공통)<input data-p="rev" value="${esc(S.rev)}" placeholder="예: Rev.1"></label>
     ${hasMove()?`<label class="f">이전 전 위치<input data-p="from" value="${esc(S.from)}" placeholder="예: 기존 검사실"></label>
     <label class="f">이전 후 위치<input data-p="to" value="${esc(S.to)}" placeholder="예: 신규 검사실"></label>`:''}
    </div><p class="hint" style="margin:10px 0 0">일정 상태 기본값은 '협의 중'입니다. '확정'은 필수 입력이 모두 있어야 PDF 를 저장·인쇄할 수 있습니다. 담당 엔지니어와 연락처는 다음 작성 때 자동으로 채워집니다.</p>`));
@@ -505,7 +538,7 @@ function buildForm(){
    <div class="mini"><button id="clearline">이 줄 비우기</button></div>
    <div id="photoPv"></div>`));
   const act=active();
-  h.push(card(3,'시스템별 일정','',act.length?act.map(sysCard).join(''):'<p class="hint" style="margin:0">위 2번에서 작업 대상 시스템을 선택하면 일정 입력이 나타납니다.</p>'));
+  const schedCard=(card(4,'시스템별 일정','',act.length?act.map(sysCard).join(''):'<p class="hint" style="margin:0">2번에서 작업 대상 시스템을 선택하면 일정 입력이 나타납니다.</p>'));
   const prow=PREP.filter(prepShown).map(p=>{const id=p[0];const pr=S.prep[id];const open=(pr.dl||pr.note||(pr.ow&&pr.ow!==p[3])||(pr.own&&pr.own!=='cus'))?' open':'';
     return `<div class="prow"><div class="t">${esc(p[1])}<div class="rec">${esc(p[2])} · 추천: ${PST[recStatus(id)]}${REQ.includes(id)?' · 필수':''} <button class="lnk" data-rec="${id}">추천 적용</button></div></div>
      <select class="ps" data-p="prep.${id}.st" data-re="1" aria-label="상태">${Object.keys(PST).map(x=>`<option value="${x}" ${pr.st===x?'selected':''}>${PST[x]}</option>`).join('')}</select>
@@ -520,21 +553,23 @@ function buildForm(){
   const preRows=S.pre.items.map((it,i)=>`<div class="pre"><input type="checkbox" data-p="pre.items.${i}.on" data-re="1" ${it.on?'checked':''} aria-label="사용"><label class="f" style="margin:0">D-<input type="number" min="0" max="60" inputmode="numeric" data-p="pre.items.${i}.off" value="${esc(it.off)}" style="display:inline-block;width:56px;margin:0"></label><input data-p="pre.items.${i}.t" value="${esc(it.t)}" aria-label="내용">
      <div class="row2"><span class="ownh">담당</span><select data-p="pre.items.${i}.ow" aria-label="담당 주체">${OWN_OPT(it.ow)}</select></div></div>`).join('');
   const preCard=`<div class="grp">설치 전 주요 일정 (제안값 · 수정·제외 가능)</div>
-   <label class="xrow"><input type="checkbox" data-p="pre.on" data-re="1" ${S.pre.on?'checked':''}><span>고객 안내서 1쪽에 사전 준비 일정 표시<br><span class="ownh">작업 예정일 기준으로 날짜를 계산합니다. 준비사항에 기한을 적으면 그 날짜가 우선됩니다. D-7·D-3·D-1은 예시이며 공식 기준이 아닙니다.</span></span></label>
-   ${S.pre.on?preRows+`<div class="mini"><button data-preadd="1">일정 추가</button><button data-prelast="1">준비사항 기한 제안 (작업 3일 전)</button></div>`:''}`;
-  h.push(card(4,'고객 준비사항','',`${rdy}<p class="hint">추천값은 참고용이며, 상태를 직접 정해야 합니다. '미확인'은 고객 PDF 에 나오지 않고, 확정 전에 경고가 표시됩니다. '고객 준비 필요'와 '협의 필요'는 PDF 에 나오고, 확인 완료는 선택, SKR 조치 필요·해당 없음은 제외됩니다.</p>
+   <label class="xrow"><input type="checkbox" data-p="pre.on" data-re="1" ${S.pre.on?'checked':''}><span>고객 안내서 1쪽에 사전 준비 일정 표시<br><span class="ownh">작업 예정일 기준으로 날짜를 계산합니다. 협의 사항에 기한을 적으면 그 날짜가 우선됩니다. D-7·D-3·D-1은 예시이며 공식 기준이 아닙니다.</span></span></label>
+   ${S.pre.on?preRows+`<div class="mini"><button data-preadd="1">일정 추가</button><button data-prelast="1">협의 사항 기한 제안 (작업 3일 전)</button></div>`:''}`;
+  h.push(card(3,'협의 사항 (함께 확인·준비)','',`${rdy}<p class="hint">고객과 함께 확인·협의할 사항을 먼저 정리하고, 협의가 끝나면 4번에서 일정을 확정합니다. 추천값은 참고용이며, 상태를 직접 정해야 합니다. '미확인'은 고객 PDF 에 나오지 않고, 확정 전에 경고가 표시됩니다. '함께 준비 필요'와 '협의 필요'는 PDF 에 나오고, 확인 완료는 선택, SKR 조치 필요·해당 없음은 제외됩니다.</p>
    <div class="mini" style="margin:0 0 6px"><button class="btn pri" data-recall="1">미확인 항목에 추천값 모두 적용</button></div>
    ${prow}
    <label class="xrow"><input type="checkbox" data-p="incDone" ${S.incDone?'checked':''}><span>확인 완료 항목도 PDF 에 포함</span></label>${preCard}`));
+  h.push(schedCard);
   h.push(card(5,'안내 구성','',`
    <label class="xrow"><input type="checkbox" data-p="sec.grp" ${S.sec.grp?'checked':''}><span>상세 일정을 큰 단계로 묶어 표시 (고객용 · 기본 켬)<br><span class="ownh">끄면 입력한 작업을 한 줄씩 모두 표시합니다. 시간·고객 협조사항은 단계 안에서 합쳐서 보여 줍니다.</span></span></label>
    <label class="xrow"><input type="checkbox" data-p="sec.flow" ${S.sec.flow?'checked':''}><span>진행 순서 표시 (기본 제외 · 복합 설치 시 선택, 교육·인수 단계는 작업에서 체크한 경우에만)</span></label>
    <label class="f" style="margin:10px 0 4px">별도 협의 사항 · 현장별 내용 (비우면 PDF에 나오지 않습니다)<textarea data-p="xnote" rows="3" style="display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #C9CFD8;border-radius:8px;font-size:16px" placeholder="이 현장에만 해당하는 협의 내용">${esc(S.xnote)}</textarea></label>
+   <label class="f" style="margin:10px 0 4px">내부 메모 (엔지니어용 PDF 에만 나옴 · 고객용에는 절대 나오지 않음)<textarea data-p="inote" rows="3" style="display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #C9CFD8;border-radius:8px;font-size:16px" placeholder="예: 지게차 사용 시간, 현장 출입 절차, 내부 확인 사항">${esc(S.inote)}</textarea></label>
    <div class="grp">설치 후 초기 운영 지원 (고객과 협의된 내용만 체크)</div>
    <div class="hint" style="margin:0 0 4px">체크한 항목만 안내서 3쪽에 나옵니다. 별도 서비스 관리 기능은 아닙니다.</div>
    ${SUP.map(x=>`<label class="xrow"><input type="checkbox" data-p="sup.${x[0]}" data-re="1" ${S.sup[x[0]]?'checked':''}><span>${x[1]}</span></label>`).join('')}
    ${SUP.some(x=>S.sup[x[0]])?`<label class="f" style="margin:6px 0 4px">지원 시기·방식 (선택)<input data-p="sup.note" value="${esc(S.sup.note)}" placeholder="예: 설치 후 1주일간 전화 지원"></label>`:''}
-   <div class="grp">정해진 문구 (필요할 때만 켜세요 · 준비사항·일정 변경 안내와 내용이 겹칠 수 있습니다)</div>
+   <div class="grp">정해진 문구 (필요할 때만 켜세요 · 협의 사항·일정 변경 안내와 내용이 겹칠 수 있습니다)</div>
    ${XTRA.filter(x=>x[0]!=='x1'||hasMove()).map(x=>`<label class="xrow"><input type="checkbox" data-p="x.${x[0]}" ${S.x[x[0]]?'checked':''}><span><b>${esc(x[1])}</b><br>${esc(x[2])}</span></label>`).join('')}
 `));
   $('#v1').innerHTML=h.join('');
@@ -605,6 +640,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='clearline'){S.lines[S.cat]=[];save();rerender();}
   else if(d.stype){const [k,t]=d.stype.split(':');const sy=S.sys[k];if(sy.type!==t){const old={};sy.rows.forEach(r=>{old[r.id]=r.dur;});
     const dr=sy.rows.filter(r=>r.day);if(dr.length&&!confirm('설치 유형을 바꾸면 작업 목록이 새로 바뀝니다. 일차 구분은 맨 아래로 이동하므로 위치를 다시 정해야 합니다. 계속할까요?'))return;sy.type=t;sy.ops=t==='move'?'stop':'normal';sy.rows=tplRows(t).map(r=>Object.assign(r,{dur:old[r.id]||''})).concat(dr);save();rerender();}}
+  else if(d.dt){const k=d.dt;S.open['d'+k]=S.open['d'+k]===0?1:0;save();rerender();}
   else if(d.sops){const [k,o]=d.sops.split(':');S.sys[k].ops=o;save();rerender();}
   else if(d.mv){const [k,i,s]=d.mv.split(':').map((v,ix)=>ix?+v:v);const a=S.sys[k].rows,j=i+s;if(j>=0&&j<a.length){[a[i],a[j]]=[a[j],a[i]];save();rerender();}}
   else if(d.dup){const [k,i]=d.dup.split(':');const r0=S.sys[k].rows[+i];S.sys[k].rows.splice(+i+1,0,{id:'c'+Date.now(),nm:String(r0.nm).replace(/ \(계속\)$/,'')+' (계속)',cp:r0.cp,on:1,dur:'',custom:1,own:r0.own||''});save();rerender();}
@@ -619,7 +655,7 @@ document.addEventListener('click',e=>{
   else if(d.preadd){S.pre.items.push({off:1,t:'',ow:'',pk:[],on:1});save();rerender();}
   else if(d.prelast){const b=firstDate();if(!b){say('작업 예정일을 먼저 입력해 주세요.');return;}const dd=addDays(b,-3);const lab=dayLabel(dd).slice(5).replace('.','/');let n=0;
     PREP.filter(prepShown).forEach(p=>{const pr=S.prep[p[0]];if(p[2]==='작업 전'&&['unc','need','talk','skr'].includes(pr.st||'unc')&&!String(pr.dl||'').trim()){pr.dl=lab+'까지';n++;}});
-    save();rerender();say('기한이 비어 있는 준비사항 '+n+'건에 '+lab+'까지(작업 3일 전)를 제안했습니다. 필요하면 고쳐 주세요.');}
+    save();rerender();say('기한이 비어 있는 협의 사항 '+n+'건에 '+lab+'까지(작업 3일 전)를 제안했습니다. 필요하면 고쳐 주세요.');}
   else if(d.reset){const mm=document.getElementById('moremenu');if(mm)mm.open=false;if(!confirm('입력한 내용을 모두 지우고 처음 상태로 돌립니다. 계속할까요?'))return;
     try{localStorage.removeItem(KEY);}catch(e){}S=defState();meFill();buildForm();window.scrollTo(0,0);say('초기화했습니다.');}
 });
@@ -651,23 +687,23 @@ function validate(){
     let dn2=1;sy.rows.forEach((r,i)=>{if(r.day){dn2++;if(!r.start)E(SYS[k]+' '+dn2+'일차 시작 시각','[data-p="sys.'+k+'.rows.'+i+'.start"]',3);}});
     const bi=sy.rows.findIndex(r=>r.on&&!(r.custom&&!String(r.nm).trim())&&!(parseInt(r.dur,10)>0));
     if(bi>=0)E(SYS[k]+' 작업별 소요(분)','[data-p="sys.'+k+'.rows.'+bi+'.dur"]',3);
-    const c=calc(k);if(!c.multi&&c.end!=null&&c.end>=1440)w.push({l:SYS[k]+' 일정이 자정을 넘어갑니다(다음날 표시).',sel:'#sys-'+k,n:3});
+    const c=calc(k);if(!c.multi&&c.end!=null&&c.end>=1440)w.push({l:SYS[k]+' 일정이 자정을 넘어갑니다(다음날 표시).',sel:'#sys-'+k,n:4});
     if(sy.ops!=='normal'&&sy.ops!=='tbd'){const a=sy.stopStart?pt(sy.stopStart):c.start,b=sy.resume?(pt(sy.resume)!=null?pt(sy.resume)+c.lastOff*1440:null):c.goal;
-      if(a!=null&&b!=null&&b<a)w.push({l:SYS[k]+' 재개 목표가 중단 시작보다 앞입니다(다음날로 계산).',sel:'#sys-'+k,n:3});}
-    if(sy.goal&&c.end!=null&&c.goal!=null&&c.goal<c.end)w.push({l:SYS[k]+' 목표 시각이 마지막 작업 종료보다 빠릅니다.',sel:'[data-p="sys.'+k+'.goal"]',n:3});
+      if(a!=null&&b!=null&&b<a)w.push({l:SYS[k]+' 재개 목표가 중단 시작보다 앞입니다(다음날로 계산).',sel:'#sys-'+k,n:4});}
+    if(sy.goal&&c.end!=null&&c.goal!=null&&c.goal<c.end)w.push({l:SYS[k]+' 목표 시각이 마지막 작업 종료보다 빠릅니다.',sel:'[data-p="sys.'+k+'.goal"]',n:4});
   });
   act.forEach(k=>{const sy=S.sys[k],c=calc(k);
     const ins=mileEnd(k,INS_IDS),ver=mileEnd(k,VER_IDS);
     const hasV=sy.rows.some(r=>r.on&&VER_IDS.includes(r.id)),hasI=sy.rows.some(r=>r.on&&INS_IDS.includes(r.id));
-    if(hasI&&!hasV)w.push({l:SYS[k]+' 성능 확인 작업이 꺼져 있어 「성능 확인 완료」 시각이 안내서에 나오지 않습니다.',sel:'#sys-'+k,n:3});
-    if(!hasI)w.push({l:SYS[k]+' 설치(재설치) 작업이 꺼져 있어 「설치 완료」 시각이 안내서에 나오지 않습니다.',sel:'#sys-'+k,n:3});
-    if(sy.goal&&ver.e!=null&&c.goal!=null&&c.goal<ver.e)w.push({l:SYS[k]+' 검사 개시·재개 목표가 성능 확인 완료보다 빠릅니다.',sel:'[data-p="sys.'+k+'.goal"]',n:3});});
+    if(hasI&&!hasV)w.push({l:SYS[k]+' 성능 확인 작업이 꺼져 있어 「성능 확인 완료」 시각이 안내서에 나오지 않습니다.',sel:'#sys-'+k,n:4});
+    if(!hasI)w.push({l:SYS[k]+' 설치(재설치) 작업이 꺼져 있어 「설치 완료」 시각이 안내서에 나오지 않습니다.',sel:'#sys-'+k,n:4});
+    if(sy.goal&&ver.e!=null&&c.goal!=null&&c.goal<ver.e)w.push({l:SYS[k]+' 검사 개시·재개 목표가 성능 확인 완료보다 빠릅니다.',sel:'[data-p="sys.'+k+'.goal"]',n:4});});
   const shownP=PREP.filter(prepShown);
   const unc=shownP.filter(p=>REQ.includes(p[0])&&prepStatus(p[0])==='unc').length;
-  if(unc)w.push({l:'필수 준비사항 '+unc+'건이 아직 미확인입니다. 확정 전에 상태를 정해 주세요.',sel:'#sec4',n:4});
+  if(unc)w.push({l:'필수 협의 사항 '+unc+'건이 아직 미확인입니다. 확정 전에 상태를 정해 주세요.',sel:'#sec3',n:3});
   const bad=shownP.filter(p=>REQ.includes(p[0])&&['need','talk','skr'].includes(prepStatus(p[0]))).length;
-  if(bad)w.push({l:'필수 준비사항 '+bad+'건이 조치·협의가 필요한 상태입니다. 설치 진행 여부는 담당 엔지니어가 최종 판단해 주세요.',sel:'#sec4',n:4});
-  if(S.pre.on){const b=firstDate();if(b){shownP.forEach(p=>{const pr=S.prep[p[0]];const d=parseDl(pr.dl,b);if(d&&d>b&&p[2]==='작업 전')w.push({l:'준비 기한이 작업 예정일보다 늦습니다: '+p[1],sel:'#sec4',n:4});});}}
+  if(bad)w.push({l:'필수 협의 사항 '+bad+'건이 조치·협의가 필요한 상태입니다. 설치 진행 여부는 담당 엔지니어가 최종 판단해 주세요.',sel:'#sec3',n:3});
+  if(S.pre.on){const b=firstDate();if(b){shownP.forEach(p=>{const pr=S.prep[p[0]];const d=parseDl(pr.dl,b);if(d&&d>b&&p[2]==='작업 전')w.push({l:'준비 기한이 작업 예정일보다 늦습니다: '+p[1],sel:'#sec3',n:3});});}}
   return {e,w};
 }
 
@@ -682,6 +718,12 @@ function buildBlocks(compact,hov){
   const cfm=S.status==='confirm';
   const tv=(c,x)=>x!=null?fmx(c,x):(cfm?'__:__':'미정');
   g(1,{t:'blk',html:`<div class="hdr"><img src="${LOGO}" width="592" height="180" alt="Sysmex"><div class="tt">${title}</div></div>`});
+  const mv=act.some(k=>S.sys[k].type==='move');
+  g(1,{t:'blk',html:`<table class="itb"><colgroup><col style="width:34%"><col style="width:33%"><col style="width:33%"></colgroup>
+    <tr><th>고객 기관</th><th>설치 장소</th><th>일정 상태</th></tr>
+    <tr><td>${BLK(S.hosp)}</td><td>${BLK(S.place)}</td><td>${esc(STAT[S.status])}</td></tr>
+    <tr><td><span class="b">담당 엔지니어</span>${BLK(S.eng)}</td><td colspan="2"><span class="b">연락처</span>${BLK(S.tel)}</td></tr>
+    ${mv&&(S.from||S.to)?`<tr><td colspan="3"><span class="b">이전 위치</span>${esc(S.from||'')}${S.from&&S.to?' → ':''}${esc(S.to||'')}</td></tr>`:''}</table>`});
   const ph=act.filter(k=>S.lines[k].length);
   if(S.sec.photo&&ph.length){
     const maxH=hov||(compact?(ph.length>1?150:210):(ph.length>1?125:300));
@@ -699,13 +741,7 @@ function buildBlocks(compact,hov){
       const w=Math.round(d.W*sc),hh=Math.round(d.H*sc);
       g(1,{t:'blk',html:`<div class="phbox"><div class="lb">${SYS[k]} | ${TYPE[S.sys[k].type]}</div><img src="${d.url}" style="width:${w}px;height:${hh}px" alt=""></div>`});});
   }
-  g(1,{t:'blk',html:`<p class="intro">고객의 검사 업무에 미치는 영향을 최소화하고 안정적인 장비 운영을 지원하기 위해 작업 일정과 준비사항을 안내드립니다.</p>${S.status!=='confirm'?`<div class="stnote" style="margin-top:6px">${S.status==='discuss'?'본 일정은 협의 중이며 확정되면 다시 안내드립니다.':'본 일정은 변경된 안내이며 이전 안내를 대체합니다.'}</div>`:''}`});
-  const mv=act.some(k=>S.sys[k].type==='move');
-  g(1,{t:'blk',html:`<table class="itb"><colgroup><col style="width:34%"><col style="width:33%"><col style="width:33%"></colgroup>
-    <tr><th>고객 기관</th><th>설치 장소</th><th>일정 상태</th></tr>
-    <tr><td>${BLK(S.hosp)}</td><td>${BLK(S.place)}</td><td>${esc(STAT[S.status])}</td></tr>
-    <tr><td><span class="b">담당 엔지니어</span>${BLK(S.eng)}</td><td colspan="2"><span class="b">연락처</span>${BLK(S.tel)}</td></tr>
-    ${mv&&(S.from||S.to)?`<tr><td colspan="3"><span class="b">이전 위치</span>${esc(S.from||'')}${S.from&&S.to?' → ':''}${esc(S.to||'')}</td></tr>`:''}</table>`});
+  g(1,{t:'blk',html:`<p class="intro">고객의 검사 업무에 미치는 영향을 최소화하고 안정적인 장비 운영을 지원하기 위해 작업 일정과 협의 사항을 안내드립니다.</p>${S.status!=='confirm'?`<div class="stnote" style="margin-top:6px">${S.status==='discuss'?'본 일정은 협의 중이며 확정되면 다시 안내드립니다.':'본 일정은 변경된 안내이며 이전 안내를 대체합니다.'}</div>`:''}`});
   if(act.length){
     const dd=k=>{const c=calc(k);const d=c.base;if(!d)return cfm?'__.__.__':'미정';
       if(!c.multi)return dateFmt(d);const last=c.days[c.days.length-1].date;return dateFmt(d)+(last?' ~ '+dateFmt(last).slice(5):'')+' ('+c.days.length+'일)';};
@@ -748,21 +784,21 @@ function buildBlocks(compact,hov){
     }
     if(c.goal!=null)g(2,{t:'row',T,html:`<tr class="goal"><td class="n">${fmx(c,c.goal)}</td><td>${sy.type==='move'?'검사 재개 목표':'검사 개시 목표'}</td><td>${sy.type==='move'?'최종 확인':'검사 개시 협의'}</td></tr>`});
   });
-  // ---- 고객 준비 및 안내
+  // ---- 협의 사항 및 안내
   const items=PREP.filter(prepShown).map(p=>({p,st:prepStatus(p[0])})).filter(o=>o.st==='need'||o.st==='talk'||(S.incDone&&o.st==='done'));
   const ord=w=>w==='작업 전'?0:1;
   items.sort((a,b)=>ord(a.p[2])-ord(b.p[2]));
   if(items.length){
     const hasDl=items.some(o=>String(S.prep[o.p[0]].dl||'').trim());
-    g(3,{t:'blk',html:`<div class="sh">사전 준비 및 고객 협조사항</div><p class="para">원활한 작업을 위해 아래 사항을 준비해 주시기 바랍니다.</p>`,keep:1});
-    const T=hasDl?{id:'tp',title:'',small:'',cols:[408,120,170],head:['준비사항','준비 기한','협조 부서'],bare:1}:{id:'tp',title:'',small:'',cols:[498,200],head:['준비사항','협조 부서'],bare:1};
+    g(3,{t:'blk',html:`<div class="sh">사전 협의 사항</div><p class="para">원활한 작업을 위해 아래 사항을 작업 전에 함께 확인하고 준비하겠습니다. 협의가 완료되면 확정된 일정으로 안내드립니다.</p>`,keep:1});
+    const T=hasDl?{id:'tp',title:'',small:'',cols:[104,424,170],head:['협의 기한','협의 사항','협의 부서'],bare:1}:{id:'tp',title:'',small:'',cols:[498,200],head:['협의 사항','협의 부서'],bare:1};
     g(3,{t:'th',T,keep:1});
     let lastW='';
     items.forEach(o=>{const pr=S.prep[o.p[0]];const w=o.p[2];
       const grp=w!==lastW?`<tr class="gr"><td colspan="${hasDl?3:2}">${esc(w)}</td></tr>`:'';lastW=w;
       const suf=o.st==='talk'?' <b>(협의 필요)</b>':o.st==='done'?' (확인 완료)':'';
       const note=String(pr.note||'').trim();
-      g(3,{t:'row',T,html:`${grp}<tr><td>${esc(o.p[1])}${suf}${note?`<div class="nt">협의: ${esc(note)}</div>`:''}</td>${hasDl?`<td>${esc(pr.dl||'')}</td>`:''}<td>${pr.own&&pr.own!=='cus'?'<span class="ot">'+OWN[pr.own]+'</span>':''}${esc(pr.ow||'')}</td></tr>`});});
+      g(3,{t:'row',T,html:`${grp}<tr>${hasDl?`<td class="n">${esc(pr.dl||'미정')}</td>`:''}<td>${esc(o.p[1])}${suf}${note?`<div class="nt">협의: ${esc(note)}</div>`:''}</td><td>${pr.own&&pr.own!=='cus'?'<span class="ot">'+OWN[pr.own]+'</span>':''}${esc(pr.ow||'')}</td></tr>`});});
   }
   const xs=XTRA.filter(x=>S.x[x[0]]&&(x[0]!=='x1'||mv));
   const xn=String(S.xnote||'').trim();
@@ -780,9 +816,72 @@ function buildBlocks(compact,hov){
   g(3,{t:'blk',html:`<div class="contact"><b>문의 및 일정 변경</b><br>Sysmex Korea 담당 엔지니어: ${BLK(S.eng)}<br>연락처: ${BLK(S.tel)}</div>`});
   return B;
 }
+
+/* ---------- 엔지니어용(내부용) 쪽 구성 ---------- */
+let OUT='cus';
+const CB='<span class="cbx"></span>';
+function buildEngBlocks(){
+  const B=[];const act=active();const g=o=>{o.g=1;B.push(o);};
+  const cfm=S.status==='confirm';
+  const tv=(c,x)=>x!=null?fmx(c,x):'미정';
+  g({t:'blk',html:`<div class="hdr"><img src="${LOGO}" width="592" height="180" alt="Sysmex"><div class="tt">설치 작업 계획서<br><span style="font-size:14px">엔지니어용 · 내부용</span></div></div>`});
+  g({t:'blk',html:`<table class="itb"><colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>
+    <tr><th>고객 기관</th><th>설치 장소</th><th>일정 상태</th><th>개정</th></tr>
+    <tr><td>${BLK(S.hosp)}</td><td>${BLK(S.place)}</td><td>${esc(STAT[S.status])}</td><td>${esc(S.rev||'–')} · ${DATE}</td></tr>
+    <tr><td colspan="2"><span class="b">담당 엔지니어</span>${BLK(S.eng)}</td><td colspan="2"><span class="b">연락처</span>${BLK(S.tel)}</td></tr>
+    ${act.some(k=>S.sys[k].type==='move')&&(S.from||S.to)?`<tr><td colspan="4"><span class="b">이전 위치</span>${esc(S.from||'')}${S.from&&S.to?' → ':''}${esc(S.to||'')}</td></tr>`:''}</table>`});
+  const ph=act.filter(k=>S.lines[k].length);
+  if(S.sec.photo&&ph.length){
+    g({t:'blk',html:`<div class="sh eng">대상 시스템 구성</div>`,keep:1});
+    const D=ph.map(k=>({k,d:drawLine(S.lines[k])}));const maxH=D.length>1?140:190;
+    const GAP=10,PAD=16;let f=Math.min(...D.map(o=>maxH/o.d.H),1);
+    const tot=()=>D.reduce((a,o)=>a+o.d.W*f+PAD+2,0)+GAP*(D.length-1);
+    if(tot()>PW)f=f*PW/tot();
+    g({t:'blk',html:`<div class="phrow">${D.map(o=>{const w=Math.floor(o.d.W*f),hh=Math.floor(o.d.H*f);
+      return `<div class="phbox"><div class="lb">${SYS[o.k]} | ${TYPE[S.sys[o.k].type]}</div><img src="${o.d.url}" style="width:${w}px;height:${hh}px" alt=""></div>`;}).join('')}</div>`});
+  }
+  if(act.length){
+    g({t:'blk',html:`<div class="sh eng">시스템별 핵심 일정 · 검사 운영</div><table class="tb eng"><colgroup><col style="width:84px"><col style="width:96px"><col style="width:58px"><col style="width:64px"><col style="width:84px"><col style="width:58px"><col style="width:254px"></colgroup>
+      <thead><tr><th>시스템</th><th>작업 예정일</th><th>시작</th><th>설치 완료</th><th>성능 확인 완료</th><th>종료</th><th>검사 운영 · 개시·재개 목표</th></tr></thead><tbody>${act.map(k=>{
+        const sy=S.sys[k],c=calc(k),ins=mileEnd(k,INS_IDS),ver=mileEnd(k,VER_IDS),oi=opsInfo(k);
+        const d=c.base?dateFmt(c.base)+(c.multi?' ('+c.days.length+'일)':''):'미정';
+        return `<tr><td class="n">${SYS[k]}<br><span class="sm">${TYPE[sy.type]}</span></td><td>${esc(d)}</td><td>${tv(c,c.start)}</td><td>${ins.id?tv(c,ins.e):'–'}</td><td>${ver.id?tv(c,ver.e):'–'}</td><td>${tv(c,c.end)}</td><td><b>${esc(OPS[sy.ops]||'')}</b> · ${esc(oi.banner.t)}${c.goal!=null?'<br>목표 '+fmx(c,c.goal):''}</td></tr>`;}).join('')}</tbody></table>`});
+  }
+  act.forEach((k,idx)=>{
+    const sy=S.sys[k],c=calc(k);
+    const T={id:'e'+k,title:String.fromCharCode(65+idx)+'. '+SYS[k]+' '+TYPE[sy.type]+' 작업표',small:c.multi?(c.days.length+'일 작업'):(sysDate(k)?dateFmt(sysDate(k)):''),cols:[104,214,60,128,44,148],head:['예정 시간','작업 내용','담당','고객 협조사항','완료','실제 시작~종료 · 특이사항'],eng:1};
+    g({t:'th',T,keep:1});
+    c.rows.forEach((o,ri)=>{const grp=(c.multi&&(ri===0||o.d!==c.rows[ri-1].d))?`<tr class="gr"><td colspan="6">${o.d}일차${c.days[o.d-1]&&c.days[o.d-1].date?' · '+esc(dayLabel(c.days[o.d-1].date)):''}</td></tr>`:'';
+      g({t:'row',T,html:`${grp}<tr><td class="n">${o.s!=null?fm(o.s-o.off*1440)+'~'+fm(o.e-o.off*1440):'미정'}<br><span class="sm">${o.r.dur}분</span></td><td>${esc(o.r.nm)}</td><td>${esc(OWN[o.r.own||''])}</td><td>${esc(o.r.cp||'')}</td><td class="ck">${CB}</td><td class="wr"></td></tr>`});});
+    if(c.goal!=null)g({t:'row',T,html:`<tr class="goal"><td class="n">${fmx(c,c.goal)}</td><td>${sy.type==='move'?'검사 재개 목표':'검사 개시 목표'} (협의 후 확정)</td><td></td><td></td><td class="ck">${CB}</td><td class="wr"></td></tr>`});
+  });
+  // 사전점검 전체
+  const shown=PREP.filter(prepShown).map((p,i)=>[p,i]).sort((a,b)=>((a[0][2]==='작업 전')?0:1)-((b[0][2]==='작업 전')?0:1)||a[1]-b[1]).map(x=>x[0]);
+  if(shown.length){
+    const T={id:'ep',title:'사전점검 (전체 항목)',small:'필수 여부 · 상태 · 조치 · 담당 · 기한',cols:[236,40,86,148,100,88],head:['점검 항목','필수','상태','조치·협의 내용','담당','기한'],eng:1};
+    g({t:'th',T,keep:1});let lw='';
+    shown.forEach(p=>{const pr=S.prep[p[0]];const w=p[2];const grp=w!==lw?`<tr class="gr"><td colspan="6">${esc(w)}</td></tr>`:'';lw=w;
+      g({t:'row',T,html:`${grp}<tr><td>${esc(p[1])}</td><td class="ck">${REQ.includes(p[0])?'필수':'–'}</td><td>${esc(PST[prepStatus(p[0])])}</td><td>${esc(pr.note||'')}</td><td>${pr.own&&pr.own!=='cus'?esc(OWN[pr.own])+' ':esc(OWN.cus)+' '}${esc(pr.ow||'')}</td><td>${esc(pr.dl||'')}</td></tr>`});});
+  }
+  const pl=S.pre.on?preList():[];
+  if(pl.length)g({t:'blk',html:`<div class="sh eng">설치 전 주요 일정</div><table class="tb eng"><colgroup><col style="width:150px"><col style="width:398px"><col style="width:150px"></colgroup><thead><tr><th>일정</th><th>내용</th><th>담당</th></tr></thead><tbody>${pl.map(o=>`<tr><td class="n">${esc(dateFmt(o.d))}<br><span class="sm">${o.off>0?'D-'+o.off:o.off===0?'작업 당일':'D+'+(-o.off)}</span></td><td>${esc(o.t)}</td><td>${esc(OWN[o.ow||''])}</td></tr>`).join('')}</tbody></table>`});
+  // 확인 항목
+  act.forEach((k,idx)=>{const sy=S.sys[k];
+    const T={id:'ev'+k,title:SYS[k]+' 확인 항목',small:'참고용 체크 — 승인된 서비스 절차를 대체하지 않음',cols:[46,306,110,236],head:['확인','확인 항목','확인 시각','확인자 · 비고'],eng:1};
+    g({t:'th',T,keep:1});
+    ['성능 확인 (승인된 절차에 따른 확인)','QC 측정 및 결과 확인','Calibration 필요 여부 확인·수행','LIS/HIS 인터페이스 결과 전송 확인','고객 인수 · 사용자 안내',(sy.type==='move'?'검사 재개':'검사 개시')+' 협의·확인 (검증 완료 후 확정)'].forEach(t=>
+      g({t:'row',T,html:`<tr><td class="ck">${CB}</td><td>${esc(t)}</td><td class="wr"></td><td></td></tr>`}));
+  });
+  g({t:'blk',html:`<p class="fn">※ 위 확인 항목은 현장 기록용 참고 목록이며 서비스 매뉴얼·SOP 등 승인된 절차를 대체하지 않습니다. 검증이 끝나기 전에는 검사 개시·재개를 확정하지 마십시오. 환자 정보와 실제 검사 결과는 이 문서에 적지 않습니다.</p>`});
+  const im=String(S.inote||'').trim();
+  g({t:'blk',html:`<div class="sh eng">내부 메모 · 현장 특이사항</div><div class="memo">${im?esc(im).replace(/\n/g,'<br>')+'<div class="ln"></div>':''}<div class="ln"></div><div class="ln"></div><div class="ln"></div></div>`});
+  return B;
+}
+function buildEngPages(){LAYOUT='eng';return paginate(buildEngBlocks(),new Set());}
+function buildOutPages(){return OUT==='eng'?buildEngPages():buildPages();}
 function tableHTML(T,rows,cont){
-  const ttl=T.bare?'':`<div class="ttl">${esc(T.title)}${T.small?`<small>${esc(T.small)}</small>`:''}${cont?'<small>(계속)</small>':''}</div>`;
-  return ttl+`<table class="tb"><colgroup>${T.cols.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${T.head.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  const ttl=T.bare?'':`<div class="ttl${T.eng?' eng':''}">${esc(T.title)}${T.small?`<small>${esc(T.small)}</small>`:''}${cont?'<small>(계속)</small>':''}</div>`;
+  return ttl+`<table class="tb${T.eng?' eng':''}"><colgroup>${T.cols.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${T.head.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 function measure(html){const m=$('#meas');m.innerHTML=`<div class="in" style="position:static;width:${PW}px">${html}</div>`;return m.firstChild.offsetHeight;}
 function paginate(B,breakG){
@@ -827,24 +926,29 @@ function buildPages(){
   return b;
 }
 function pageHTML(inner,n,total){
-  return `<div class="pg"><div class="in">${inner}</div><div class="ft"><span>Sysmex Korea</span><span>작성일 ${DATE}&nbsp;·&nbsp;${n} / ${total}</span></div></div>`;
+  const eng=OUT==='eng',rv=String(S.rev||'').trim();
+  return `<div class="pg">${eng?'<div class="eband">엔지니어용 · 내부용 — 고객에게 전달하지 마세요</div>':''}<div class="in">${inner}</div><div class="ft"><span>Sysmex Korea${eng?' · 엔지니어용 · 내부용':''}</span><span>작성일 ${DATE}${rv?'&nbsp;·&nbsp;'+esc(rv):''}&nbsp;·&nbsp;${n} / ${total}</span></div></div>`;
 }
 
 /* ---------- 미리보기 ---------- */
 function renderPreview(){
-  const v=validate();const inner=buildPages();const total=inner.length;
+  const v=validate();const inner=buildOutPages();const total=inner.length;
   LASTV={list:[...v.e,...v.w]};
   const msg=[];
   const btns=arr=>arr.map(x=>`<button class="lnk" data-goto="${LASTV.list.indexOf(x)}">${esc(x.l)}</button>`).join(' · ');
   if(v.e.length)msg.push(`<div class="vbox ${S.status==='confirm'?'err':'warn'}"><b>${S.status==='confirm'?'확정 상태에서는 아래 입력이 필요합니다 (PDF 저장·인쇄 차단)':'아래 입력이 비어 있습니다 (협의 중·변경 상태라 저장은 가능)'}</b><br>${btns(v.e)}</div>`);
   v.w.forEach(x=>msg.push(`<div class="vbox warn">${btns([x])}</div>`));
-  if(LAYOUT==='over')msg.push(`<div class="vbox err">내용이 많아 ${total}쪽입니다. 3쪽 이내가 되도록 작업 항목이나 준비사항을 줄이거나 문서를 나누어 주세요.</div>`);
+  if(OUT==='eng')msg.push('<div class="vbox warn"><b>엔지니어용(내부용) 미리보기입니다.</b> 모든 쪽에 「엔지니어용 · 내부용」이 표시되며 고객에게 전달하면 안 됩니다. 쪽수는 내용에 따라 자동으로 늘어납니다.</div>');
+  if(LAYOUT==='over'&&OUT!=='eng')msg.push(`<div class="vbox err">내용이 많아 ${total}쪽입니다. 3쪽 이내가 되도록 작업 항목이나 협의 사항을 줄이거나 문서를 나누어 주세요.</div>`);
   if(!v.e.length&&!v.w.length&&LAYOUT!=='over')msg.push('<div class="vbox ok">필수 입력이 모두 있습니다.</div>');
   $('#vbox').innerHTML=msg.join('');
   const host=$('#pvhost');const avail=Math.min(window.innerWidth-24,860);const sc=Math.min(1,avail/794);
   host.innerHTML=inner.map((h,i)=>`<div class="pgbox" style="width:${Math.round(794*sc)}px;height:${Math.round(1123*sc)}px"><div style="transform:scale(${sc});transform-origin:0 0;width:794px;height:1123px">${pageHTML(h,i+1,total)}</div></div>`).join('');
-  $('#pvinfo').textContent=`${total}쪽 · A4 세로 (${LAYOUT==='2'?'2쪽 구성':'3쪽 구성'})`;
+  $('#pvinfo').textContent=OUT==='eng'?`${total}쪽 · A4 세로 · 엔지니어용(내부용)`:`${total}쪽 · A4 세로 (${LAYOUT==='2'?'2쪽 구성':'3쪽 구성'})`;
+  document.querySelectorAll('#outseg button').forEach(b=>{const on=b.dataset.out===OUT;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  $('#pdfbtn').textContent=OUT==='eng'?'PDF 저장 (엔지니어용)':'PDF 저장 (고객용)';
 }
+$('#outseg').onclick=e=>{const b=e.target.closest('button[data-out]');if(!b)return;OUT=b.dataset.out;renderPreview();};
 window.addEventListener('resize',()=>{if(!$('#v2').classList.contains('hide'))renderPreview();});
 
 /* ---------- PDF 저장 ---------- */
@@ -855,14 +959,16 @@ function loadLibs(){if(libs)return libs;libs=(async()=>{
   if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');})();
   libs.catch(()=>{libs=null;});return libs;}
 const safeName=s=>String(s||'').replace(/[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ ._-]/g,'').trim().replace(/\s+/g,' ');
-async function renderCanvas(el){let err;for(const sc of [3,2]){try{return await html2canvas(el,{scale:sc,backgroundColor:'#ffffff',useCORS:true,logging:false});}catch(e){err=e;}}throw err;}
+/* 해상도: 4배(약 380dpi)·PNG 로 글자 번짐 없이. 큰 캔버스를 못 만드는 기기(아이폰 등)는 3배 → 2배로 자동 낮춤 */
+async function renderCanvas(el){let err;for(const sc of [4,3,2]){try{const cv=await html2canvas(el,{scale:sc,backgroundColor:'#ffffff',useCORS:true,logging:false});
+  const u=cv.toDataURL('image/png');if(cv.width>0&&u.length>2000){cv._u=u;return cv;}err=new Error('캔버스를 만들지 못했습니다');}catch(e){err=e;}}throw err;}
 async function savePDF(blob,name){
   let dl=null;try{if(window.claude&&claude.use)dl=await claude.use('downloads');}catch(e){}
   if(dl){await dl.save({filename:name,data:blob});return;}
   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-function fileLabel(){return '설치일정안내_'+(safeName(S.hosp)||'고객')+'_'+DATE;}
-function gate(){const v=validate();if(S.status==='confirm'&&v.e.length){say('확정 상태에서는 필수 입력이 필요합니다: '+v.e.map(x=>x.l).join(', ')+" (일정 상태를 '협의 중'으로 바꾸면 미완성 상태로 저장할 수 있습니다)");tab(2);return false;}
+function fileLabel(){return (OUT==='eng'?'설치작업계획_엔지니어용_내부용_':'설치일정안내_고객용_')+(safeName(S.hosp)||'고객')+'_'+DATE;}
+function gate(){if(OUT==='eng')return true;const v=validate();if(S.status==='confirm'&&v.e.length){say('확정 상태에서는 필수 입력이 필요합니다: '+v.e.map(x=>x.l).join(', ')+" (일정 상태를 '협의 중'으로 바꾸면 미완성 상태로 저장할 수 있습니다)");tab(2);return false;}
   if(S.status!=='confirm'&&!confirm('일정 상태가 「'+STAT[S.status]+'」입니다. 고객 문서에 '+(S.status==='discuss'?'"협의 중이며 확정되면 다시 안내" 문구와 미정 표시가':'"변경된 안내" 문구가')+' 나옵니다. 이대로 저장할까요?'))return false;
   return true;}
 $('#pdfbtn').onclick=async()=>{
@@ -871,12 +977,12 @@ $('#pdfbtn').onclick=async()=>{
   try{
     say('PDF 만드는 중...');await loadLibs();
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-    const inner=buildPages();const total=inner.length;
+    const inner=buildOutPages();const total=inner.length;
     const stage=$('#stage');stage.innerHTML=inner.map((h,i)=>pageHTML(h,i+1,total)).join('');
     const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
     const els=stage.querySelectorAll('.pg');
     for(let i=0;i<els.length;i++){say(`PDF 만드는 중... ${i+1} / ${els.length}쪽`);
-      const cv=await renderCanvas(els[i]);if(i)doc.addPage();doc.addImage(cv.toDataURL('image/jpeg',0.95),'JPEG',0,0,210,297,undefined,'FAST');}
+      const cv=await renderCanvas(els[i]);if(i)doc.addPage();doc.addImage(cv._u,'PNG',0,0,210,297,undefined,'FAST');cv._u=null;}
     stage.innerHTML='';
     await savePDF(doc.output('blob'),fileLabel()+'.pdf');
     say(`PDF ${total}쪽을 저장했습니다: ${fileLabel()}.pdf`);
@@ -885,16 +991,21 @@ $('#pdfbtn').onclick=async()=>{
 };
 $('#prtbtn').onclick=()=>{
   if(!gate())return;
-  const inner=buildPages();const total=inner.length;
+  const inner=buildOutPages();const total=inner.length;
   $('#stage').innerHTML=inner.map((h,i)=>pageHTML(h,i+1,total)).join('');
   say('인쇄 창에서 대상을 PDF 로 저장하면 글자가 선택·검색되는 PDF 가 됩니다. (이 화면 안에서 막히면 새 창에서 열어 주세요)');
   try{window.print();}catch(e){say('이 화면에서는 인쇄 창을 열 수 없습니다. 위 「PDF 저장」을 쓰거나 새 창에서 열어 주세요.');}
 };
 
 /* ---------- 시작 ---------- */
-buildForm();
+/* 예전 버전에서 저장된 값이 맞지 않아 화면이 비는 일이 없게: 실패하면 그 값을 따로 보관하고 기본값으로 다시 시작 */
+try{buildForm();}catch(e0){
+  try{const bad=localStorage.getItem(KEY);if(bad)localStorage.setItem(KEY+'_bad',bad);localStorage.removeItem(KEY);}catch(_){}
+  S=defState();meFill();
+  try{buildForm();say('이전에 저장한 내용을 읽지 못해 새로 시작했습니다.');}catch(e1){document.body.insertAdjacentHTML('beforeend','<pre style="padding:12px;color:#b00;white-space:pre-wrap">화면을 만들지 못했습니다: '+esc(String(e1&&e1.message||e1))+'</pre>');}
+}
 loadImgs().then(()=>{renderPhotoPv();});
-window.__T={get S(){return S;},set S(v){S=v;},buildForm,renderPreview,buildPages,validate,calc,opsInfo,get LAYOUT(){return LAYOUT;}};
+window.__T={setOut(v){OUT=v;},buildEngPages,buildOutPages,get S(){return S;},set S(v){S=v;},buildForm,renderPreview,buildPages,validate,calc,opsInfo,get LAYOUT(){return LAYOUT;}};
 </script>
 </body>
 </html>
