@@ -299,12 +299,12 @@ function defState(){
 }
 function meFill(){try{const pr=JSON.parse(localStorage.getItem('instpos_me')||'null');if(pr){if(!S.eng)S.eng=pr.eng||'';if(!S.tel)S.tel=pr.tel||'';}}catch(e){}}
 let S=defState();
-try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();
-  S=Object.assign(d,o);S.sec=Object.assign(d.sec,o.sec||{});S.prep=Object.assign(d.prep,o.prep||{});S.x=Object.assign(d.x,o.x||{});S.sup=Object.assign(d.sup,o.sup||{});S.pre=Object.assign(d.pre,o.pre||{});if(!Array.isArray(S.pre.items))S.pre.items=d.pre.items;
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();const D=defState();
+  S=Object.assign(d,o);S.sec=Object.assign(D.sec,o.sec||{});S.prep=Object.assign(D.prep,o.prep||{});S.x=Object.assign(D.x,o.x||{});S.sup=Object.assign(D.sup,o.sup||{});S.pre=Object.assign(D.pre,o.pre||{});if(!Array.isArray(S.pre.items))S.pre.items=D.pre.items;
   Object.keys(S.prep).forEach(id=>{if(S.prep[id]&&S.prep[id].own==null)S.prep[id].own='cus';});
-  S.targets=Object.assign(d.targets,o.targets||{});S.open=Object.assign(d.open,o.open||{});
-  S.lines=Object.assign(d.lines,o.lines||{});['xr','uf'].forEach(k=>{S.lines[k]=(S.lines[k]||[]).filter(id=>M[id]);
-    if(!S.sys[k]||!Array.isArray(S.sys[k].rows))S.sys[k]=d.sys[k];S.sys[k].rows.forEach(r=>{if(r.own==null)r.own=OWN_DEF[r.id]||'';});
+  S.targets=Object.assign(D.targets,o.targets||{});S.open=Object.assign(D.open,o.open||{});
+  S.lines=Object.assign(D.lines,o.lines||{});['xr','uf'].forEach(k=>{S.lines[k]=(S.lines[k]||[]).filter(id=>M[id]);
+    if(!S.sys[k]||!Array.isArray(S.sys[k].rows))S.sys[k]=D.sys[k];S.sys[k].rows.forEach(r=>{if(r.own==null)r.own=OWN_DEF[r.id]||'';});
     {const rs=S.sys[k].rows;const o2=rs.find(r=>r.id==='n2');if(o2&&o2.nm==='장비 반입·설치·연결'){o2.nm='장비 하차 및 설치 위치까지 운반';o2.cp='하차 장소·반입 경로 확보';}
       const T=(k==='xr'||k==='uf')&&S.sys[k].type==='move'?T_MOVE:T_NEW;let prev=-1;T.forEach(t=>{const ix=rs.findIndex(r=>r.id===t[0]);if(ix>=0){prev=ix;}else{rs.splice(prev+1,0,{id:t[0],nm:t[1],cp:t[2],on:0,dur:'',own:OWN_DEF[t[0]]||''});prev=prev+1;}});}});}}catch(e){S=defState();}
 meFill();
@@ -462,7 +462,7 @@ function recStatus(id){
   if(id==='p6')return active().some(k=>['limited','stop','alt'].includes(S.sys[k].ops))?'need':'na';
   return 'need';
 }
-function prepStatus(id){return S.prep[id].st||'unc';}
+function prepStatus(id){return (S.prep[id]||{}).st||'unc';}
 const STEPS=[[1,'기본 정보'],[2,'시스템'],[3,'일정'],[4,'준비사항'],[5,'안내 구성']];
 function badge(n,V){
   if(n===5)return ['opt','선택'];
