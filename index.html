@@ -2011,6 +2011,24 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 .ralsubh{font-size:12px;font-weight:700;color:var(--sub);margin:8px 0 2px}
 .ralsubp{display:block;font-size:12px;color:var(--sub);margin:0 0 4px;line-height:1.45}
 .ralrow.sub b{font-size:14px}
+/* ===== 343: 휴대폰 대화방·포털 안 앱 머리 — 뒤로+홈 한 알약(사용자 선택 B안, 2026-12-08). PC(821px 이상)는 그대로 ===== */
+.navpill,.navr{display:contents}
+.navhome{display:none}
+@media (max-width:820px){
+  .app.v-room .top{background:var(--bg);border-bottom:0;gap:8px}
+  .app.v-room .top #topAv{display:none}
+  .app.v-room .top>div:has(#title){text-align:center}
+  .app.v-room .navpill,.app.v-room .navr,#appView .navpill,#appView .navr{display:flex;align-items:center;flex:0 0 auto;gap:0;height:48px;padding:0 2px;border-radius:24px;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 10px rgba(16,30,54,.10)}
+  html[data-theme=dark] .app.v-room .navpill,html[data-theme=dark] .app.v-room .navr,html[data-theme=dark] #appView .navpill,html[data-theme=dark] #appView .navr{box-shadow:none}
+  .app.v-room .navhome,#appView .navhome{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;background:none;border:0;border-radius:22px;color:var(--strong);position:relative;flex:0 0 auto}
+  .navpill .navhome::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:var(--line)}
+  .app.v-room .top .menu{color:var(--strong);border-radius:22px}
+  .app.v-room .top .navr .tb.lbd{height:44px;min-width:44px;width:44px;padding:0;border-radius:22px;color:var(--strong)}
+  .app.v-room .top .navr .tbl{display:none}
+  #appView .navpill .appbk,#appView .navr .appbtn{width:44px;height:44px;border:0;background:none;border-radius:22px}
+  html[data-fs=l] .app.v-room .navhome,html[data-fs=l] #appView .navhome,html[data-fs=l] .app.v-room .top .navr .tb.lbd,html[data-fs=l] #appView .navpill .appbk,html[data-fs=l] #appView .navr .appbtn{width:calc(44px / 1.08);min-width:calc(44px / 1.08);height:calc(44px / 1.08)}
+  html[data-fs=xl] .app.v-room .navhome,html[data-fs=xl] #appView .navhome,html[data-fs=xl] .app.v-room .top .navr .tb.lbd,html[data-fs=xl] #appView .navpill .appbk,html[data-fs=xl] #appView .navr .appbtn{width:calc(44px / 1.17);min-width:calc(44px / 1.17);height:calc(44px / 1.17)}
+}
 </style>
 
 </head>
@@ -2131,17 +2149,17 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
   </aside>
   <main class="main">
     <div class="top">
-      <button class="menu" id="backBtn" aria-label="목록으로" data-ic="back"></button>
+      <span class="navpill"><button class="menu" id="backBtn" aria-label="목록으로" data-ic="back"></button><button class="navhome" id="homeBtn" aria-label="홈으로" title="홈" data-ic="home"></button></span>
       <div id="topAv"></div>
       <div><h2 id="title"></h2><div class="desc" id="desc"></div></div>
       <div class="grow"></div>
-      <button class="tb" id="rsBtn" title="이 방에서 찾기 (Ctrl+F)" aria-label="이 방에서 찾기" hidden data-ic="search"></button>
+      <span class="navr"><button class="tb" id="rsBtn" title="이 방에서 찾기 (Ctrl+F)" aria-label="이 방에서 찾기" hidden data-ic="search"></button>
       <button class="tb" id="favBtn" title="즐겨찾기" aria-label="즐겨찾기" hidden data-ic="star"></button>
       <button class="tb" id="aiBtn" title="AI로 대화 요약" aria-label="AI로 대화 요약" hidden data-ic="sparkles"></button>
       <button class="tb" id="popBtn" title="이 대화방을 작은 새 창으로 열기" aria-label="새 창으로 열기" hidden data-ic="popout"></button>
       <button class="tb" id="muteBtn" title="이 방 알림 켜기·끄기" aria-label="이 방 알림" aria-pressed="false" hidden data-ic="bell"></button>
       <button class="tb" id="infoBtn" title="대화방 정보·참여자" aria-label="대화방 정보·참여자" data-ic="info"></button>
-      <button class="tb" id="chMoreBtn" title="더 보기 — 즐겨찾기·이 방 알림·AI 요약" aria-label="더 보기" aria-haspopup="dialog" hidden data-ic="more"></button>
+      <button class="tb" id="chMoreBtn" title="더 보기 — 즐겨찾기·이 방 알림·AI 요약" aria-label="더 보기" aria-haspopup="dialog" hidden data-ic="more"></button></span>
     </div>
     <div class="banner" id="banner" hidden></div>
 
@@ -2200,10 +2218,10 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
     <section class="view" id="orgView"><div class="home ob" id="orgBody"></div></section>
     <section class="view" id="menuView"><div class="home ob" id="menuBody"></div></section>
     <section class="view" id="appView">
-      <div class="apphd"><button class="appbk" id="appBack" aria-label="뒤로"><span data-ic="back"></span></button><span class="appic" id="appIc"></span><b id="appTitle"></b>
+      <div class="apphd"><span class="navpill"><button class="appbk" id="appBack" aria-label="뒤로"><span data-ic="back"></span></button><button class="navhome" id="appHome" aria-label="홈으로" title="홈"><span data-ic="home"></span></button></span><span class="appic" id="appIc"></span><b id="appTitle"></b>
         <span class="apptabs" id="appTabs"></span><span class="grow"></span>
-        <button class="appbtn" id="appReload" title="새로고침" aria-label="새로고침"><span data-ic="refresh"></span></button>
-        <button class="appbtn" id="appPop" title="새 창으로 열기" aria-label="새 창으로 열기"><span data-ic="popout"></span></button></div>
+        <span class="navr"><button class="appbtn" id="appReload" title="새로고침" aria-label="새로고침"><span data-ic="refresh"></span></button>
+        <button class="appbtn" id="appPop" title="새 창으로 열기" aria-label="새 창으로 열기"><span data-ic="popout"></span></button></span></div>
       <div class="appnote" id="appNote" hidden></div>
       <div class="appframes" id="appFrames"></div>
     </section>
@@ -2249,7 +2267,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-07.341";
+const APP_VERSION="2026-12-08.343";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -4222,6 +4240,8 @@ function showApp(){
   if(A.ext){const h=siteHost(f.src||A.u);const b=el("button","appwin","이 사이트는 항상 새 창으로");b.onclick=()=>{const w=winHosts();if(!w.includes(h))w.push(h);try{localStorage.setItem("fstalk-win",JSON.stringify(w));}catch(e){}track("app_win");toast("「"+h+"」은 이제 새 창으로 엽니다 (버전 정보에서 되돌리기)");openUrl(f.src||A.u);go("home");};note.appendChild(b);}
 }
 $("appBack").onclick=()=>{if(history.length>1)history.back();else go("home");};
+/* 343: 휴대폰 대화방·포털 안 앱 머리의 「홈」 — 뒤로와 한 알약(사용자 선택 B안) */
+$("appHome").onclick=()=>go("home");$("homeBtn").onclick=()=>go("home");
 $("appReload").onclick=()=>{const f=$("appFrames").querySelector('iframe[data-k="'+appKey+'"]');if(f){try{f.contentWindow.location.reload();}catch(e){f.src=f.src;}}};
 $("appPop").onclick=()=>{const f=$("appFrames").querySelector('iframe[data-k="'+appKey+'"]');let u=(APPS[appKey]||{}).u;try{u=f.contentWindow.location.href;}catch(e){}openUrl(u);};
 document.querySelectorAll("[data-app]").forEach(a=>a.addEventListener("click",e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();openApp(a.dataset.app);}));
@@ -5902,7 +5922,7 @@ document.addEventListener("click",e=>{if(infoOpen&&!$("info").contains(e.target)
 function navCur(){document.querySelectorAll("#tabbar button,.rail button,.rail a.rlink").forEach(c=>{if(c.classList.contains("on"))c.setAttribute("aria-current","page");else c.removeAttribute("aria-current");});}
 function showView(){
   ["chatView","searchView","savedView","settingsView","adminView","homeView","appView","orgView","techView","teamView","menuView","reqView"].forEach(v=>$(v).classList.toggle("on",v===view+"View"));
-  $("app").classList.toggle("v-home",view==="home"||view==="app"||view==="org"||view==="tech"||view==="team"||view==="menu"||view==="req");$("app").classList.toggle("v-app",view==="app");
+  $("app").classList.toggle("v-home",view==="home"||view==="app"||view==="org"||view==="tech"||view==="team"||view==="menu"||view==="req");$("app").classList.toggle("v-app",view==="app");$("app").classList.toggle("v-room",view==="chat"&&!!room);
   document.querySelectorAll("[data-app]").forEach(a=>a.classList.toggle("on",view==="app"&&a.dataset.app===appKey));$("rTalk").classList.toggle("on",view==="app"&&appKey==="hist");
   $("rTech").classList.toggle("on",view==="tech");navCur();
   if(view==="app")showApp();
