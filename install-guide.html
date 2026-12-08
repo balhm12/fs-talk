@@ -133,6 +133,7 @@ table.itb td{padding:6px 8px;border:1px solid #DDDDDD;font-size:13px}
 .flow .st .d{font-size:11px;color:#6B6B6B;margin-top:1px}
 .fn{font-size:11.5px;color:#6B6B6B;margin-top:5px}
 .para{font-size:13.3px;margin:0 0 5px}
+.cgrp{margin:0 0 10px;padding:7px 10px 8px;border:1px solid #D3E3F3;border-left:4px solid #005BAC;border-radius:4px;background:#F8FBFE}.cgrp h4{margin:0 0 3px;font-size:14px;color:#005BAC}.cgrp p{margin:0;font-size:13.3px;line-height:1.75;word-break:keep-all}.cgrp .nt{color:#3F3F3F;font-size:12.5px}.cgrp .mt{margin-top:4px;font-size:12px;color:#6B6B6B}
 .contact{border:1px solid #DDDDDD;border-left:4px solid #005BAC;border-radius:6px;background:#F7F9FC;padding:8px 12px;font-size:13px}
 .contact b{color:#005BAC}
 .phsum{border:1px solid #D3E3F3;background:#F4F8FD;border-radius:8px;padding:8px 10px;margin:6px 0 8px}.phsum .phh{font-size:13px;margin-bottom:4px}.phsum .phh span{color:#6B6B6B;font-size:12px}
@@ -246,7 +247,7 @@ const PHASE={n1:'반입 준비·하차',n1b:'반입 준비·하차',n2:'반입 �
  m1:'이전 준비·철수',m1b:'이전 준비·철수',m2:'이전 준비·철수',m3:'이전 준비·철수',m4:'운반·이동',m5:'운반·이동',m6:'재설치·연결',m6b:'재설치·연결',m6c:'재설치·연결',m11:'성능 확인',m7:'성능 확인',m8:'성능 확인',m9:'성능 확인',m10:'변경사항 안내·인수'};
 const shortNm=n=>String(n).replace(/\s*\([^)]*계속[^)]*\)\s*$/,'').replace(/\s*\(.*?\)/g,'').trim();
 const INS_IDS=['n2','n2b','n2c','n3','m6','m6b'],VER_IDS=['n4','n5','n6','m7','m8','m9','m11'];
-const PRE_DEF=[{off:7,t:'장비 구성 및 일정 협의',ow:'joint',pk:[],on:1},{off:3,t:'시설 및 전산 환경 준비',ow:'cus',pk:['p1','장비 반입·이동 통로와 설치 공간을 함께 확인합니다.','p2','p3'],on:1},{off:1,t:'최종 준비 상태 확인',ow:'joint',pk:[],on:1},{off:0,t:'장비 설치 및 성능 확인',ow:'',pk:[],on:1}];
+const PRE_DEF=[{off:7,t:'장비 구성 및 일정 협의',ow:'joint',pk:[],on:1},{off:3,t:'시설 및 전산 환경 함께 확인',ow:'joint',pk:['p1','p12','p2','p3'],on:1},{off:1,t:'최종 준비 상태 확인',ow:'joint',pk:[],on:1},{off:0,t:'장비 설치 및 성능 확인',ow:'',pk:[],on:1}];
 const SUP=[['edu','사용자 교육'],['chk','초기 운영 확인'],['visit','방문 지원'],['tel','전화 지원'],['rem','원격 지원']];
 const PST={unc:'미확인',need:'함께 준비 필요',skr:'SKR 조치 필요',talk:'협의 필요',done:'확인 완료',na:'해당 없음'};
 
@@ -284,7 +285,7 @@ const mkSys=t=>({type:t,date:'',start:'',ops:t==='move'?'stop':'normal',stopStar
 
 /* ---------- 협의 사항 (함께 확인·준비하는 문구) ---------- */
 const PREP=[
- ['p1','장비 반입·이동에 필요한 통로 및 설치 공간을 확보해 주세요.','작업 전','시설·검사실',0],
+ ['p1','장비 반입·이동 통로와 설치 공간을 함께 확인합니다.','작업 전','시설·검사실',0],
  ['p12','장비 하차 장소(지게차 등 하역 장비 사용 가능 여부)와 건물 내 반입 경로를 함께 확인합니다.','작업 전','시설',0],
  ['p2','전원, 접지 및 급수·배수 등 설치 환경 조건을 함께 확인합니다.','작업 전','시설',0],
  ['p3','전산 담당자와 장비 연결·결과 전송 확인 일정을 협의합니다.','작업 전','전산',0],
@@ -542,9 +543,9 @@ function buildForm(){
   const prow=PREP.filter(prepShown).map(p=>{const id=p[0];const pr=S.prep[id];const open=(pr.dl||pr.note||(pr.ow&&pr.ow!==p[3])||(pr.own&&pr.own!=='cus'))?' open':'';
     return `<div class="prow"><div class="t">${esc(p[1])}<div class="rec">${esc(p[2])} · 추천: ${PST[recStatus(id)]}${REQ.includes(id)?' · 필수':''} <button class="lnk" data-rec="${id}">추천 적용</button></div></div>
      <select class="ps" data-p="prep.${id}.st" data-re="1" aria-label="상태">${Object.keys(PST).map(x=>`<option value="${x}" ${pr.st===x?'selected':''}>${PST[x]}</option>`).join('')}</select>
-     <details class="pd"${open}><summary>자세히 (준비 기한 · 협조 부서 · 추가 협의)</summary>
-     <div class="grid two" style="margin-top:6px"><label class="f">준비 기한 (선택)<input data-p="prep.${id}.dl" value="${esc(pr.dl)}" placeholder="예: 12/10까지"></label>
-     <label class="f">협조 부서<input data-p="prep.${id}.ow" value="${esc(pr.ow)}" placeholder="담당 부서"></label></div>
+     <details class="pd"${open}><summary>자세히 (협의 기한 · 협의 부서 · 추가 협의)</summary>
+     <div class="grid two" style="margin-top:6px"><label class="f">협의 기한 (선택)<input data-p="prep.${id}.dl" value="${esc(pr.dl)}" placeholder="예: 12/10까지"></label>
+     <label class="f">협의 부서<input data-p="prep.${id}.ow" value="${esc(pr.ow)}" placeholder="담당 부서"></label></div>
      <label class="f" style="margin-top:6px">담당 주체<select data-p="prep.${id}.own">${OWN_OPT(pr.own==null?'cus':pr.own).replace('>시스멕스<','>시스멕스<')}</select></label>
      <label class="f" style="margin-top:6px">추가 협의 내용 (선택)<input data-p="prep.${id}.note" value="${esc(pr.note)}" placeholder="필요한 경우에만"></label></details></div>`;}).join('');
   const shownP=PREP.filter(prepShown);const cnt=x=>shownP.filter(p=>prepStatus(p[0])===x).length;
@@ -553,7 +554,7 @@ function buildForm(){
   const preRows=S.pre.items.map((it,i)=>`<div class="pre"><input type="checkbox" data-p="pre.items.${i}.on" data-re="1" ${it.on?'checked':''} aria-label="사용"><label class="f" style="margin:0">D-<input type="number" min="0" max="60" inputmode="numeric" data-p="pre.items.${i}.off" value="${esc(it.off)}" style="display:inline-block;width:56px;margin:0"></label><input data-p="pre.items.${i}.t" value="${esc(it.t)}" aria-label="내용">
      <div class="row2"><span class="ownh">담당</span><select data-p="pre.items.${i}.ow" aria-label="담당 주체">${OWN_OPT(it.ow)}</select></div></div>`).join('');
   const preCard=`<div class="grp">설치 전 주요 일정 (제안값 · 수정·제외 가능)</div>
-   <label class="xrow"><input type="checkbox" data-p="pre.on" data-re="1" ${S.pre.on?'checked':''}><span>고객 안내서 1쪽에 사전 준비 일정 표시<br><span class="ownh">작업 예정일 기준으로 날짜를 계산합니다. 협의 사항에 기한을 적으면 그 날짜가 우선됩니다. D-7·D-3·D-1은 예시이며 공식 기준이 아닙니다.</span></span></label>
+   <label class="xrow"><input type="checkbox" data-p="pre.on" data-re="1" ${S.pre.on?'checked':''}><span>고객 안내서 1쪽에 사전 협의 일정 표시<br><span class="ownh">작업 예정일 기준으로 날짜를 계산합니다. 협의 사항에 기한을 적으면 그 날짜가 우선됩니다. D-7·D-3·D-1은 예시이며 공식 기준이 아닙니다.</span></span></label>
    ${S.pre.on?preRows+`<div class="mini"><button data-preadd="1">일정 추가</button><button data-prelast="1">협의 사항 기한 제안 (작업 3일 전)</button></div>`:''}`;
   h.push(card(3,'협의 사항 (함께 확인·준비)','',`${rdy}<p class="hint">고객과 함께 확인·협의할 사항을 먼저 정리하고, 협의가 끝나면 4번에서 일정을 확정합니다. 추천값은 참고용이며, 상태를 직접 정해야 합니다. '미확인'은 고객 PDF 에 나오지 않고, 확정 전에 경고가 표시됩니다. '함께 준비 필요'와 '협의 필요'는 PDF 에 나오고, 확인 완료는 선택, SKR 조치 필요·해당 없음은 제외됩니다.</p>
    <div class="mini" style="margin:0 0 6px"><button class="btn pri" data-recall="1">미확인 항목에 추천값 모두 적용</button></div>
@@ -703,7 +704,7 @@ function validate(){
   if(unc)w.push({l:'필수 협의 사항 '+unc+'건이 아직 미확인입니다. 확정 전에 상태를 정해 주세요.',sel:'#sec3',n:3});
   const bad=shownP.filter(p=>REQ.includes(p[0])&&['need','talk','skr'].includes(prepStatus(p[0]))).length;
   if(bad)w.push({l:'필수 협의 사항 '+bad+'건이 조치·협의가 필요한 상태입니다. 설치 진행 여부는 담당 엔지니어가 최종 판단해 주세요.',sel:'#sec3',n:3});
-  if(S.pre.on){const b=firstDate();if(b){shownP.forEach(p=>{const pr=S.prep[p[0]];const d=parseDl(pr.dl,b);if(d&&d>b&&p[2]==='작업 전')w.push({l:'준비 기한이 작업 예정일보다 늦습니다: '+p[1],sel:'#sec3',n:3});});}}
+  if(S.pre.on){const b=firstDate();if(b){shownP.forEach(p=>{const pr=S.prep[p[0]];const d=parseDl(pr.dl,b);if(d&&d>b&&p[2]==='작업 전')w.push({l:'협의 기한이 작업 예정일보다 늦습니다: '+p[1],sel:'#sec3',n:3});});}}
   return {e,w};
 }
 
@@ -789,16 +790,19 @@ function buildBlocks(compact,hov){
   const ord=w=>w==='작업 전'?0:1;
   items.sort((a,b)=>ord(a.p[2])-ord(b.p[2]));
   if(items.length){
-    const hasDl=items.some(o=>String(S.prep[o.p[0]].dl||'').trim());
     g(3,{t:'blk',html:`<div class="sh">사전 협의 사항</div><p class="para">원활한 작업을 위해 아래 사항을 작업 전에 함께 확인하고 준비하겠습니다. 협의가 완료되면 확정된 일정으로 안내드립니다.</p>`,keep:1});
-    const T=hasDl?{id:'tp',title:'',small:'',cols:[104,424,170],head:['협의 기한','협의 사항','협의 부서'],bare:1}:{id:'tp',title:'',small:'',cols:[498,200],head:['협의 사항','협의 부서'],bare:1};
-    g(3,{t:'th',T,keep:1});
-    let lastW='';
-    items.forEach(o=>{const pr=S.prep[o.p[0]];const w=o.p[2];
-      const grp=w!==lastW?`<tr class="gr"><td colspan="${hasDl?3:2}">${esc(w)}</td></tr>`:'';lastW=w;
-      const suf=o.st==='talk'?' <b>(협의 필요)</b>':o.st==='done'?' (확인 완료)':'';
-      const note=String(pr.note||'').trim();
-      g(3,{t:'row',T,html:`${grp}<tr>${hasDl?`<td class="n">${esc(pr.dl||'미정')}</td>`:''}<td>${esc(o.p[1])}${suf}${note?`<div class="nt">협의: ${esc(note)}</div>`:''}</td><td>${pr.own&&pr.own!=='cus'?'<span class="ot">'+OWN[pr.own]+'</span>':''}${esc(pr.ow||'')}</td></tr>`});});
+    const CG=[['반입·설치 환경',['p1','p12','p2','p10']],['전산 연결',['p3']],['검사 운영',['p4','p5','p6','p7','p8','p9']]];
+    CG.forEach(([ttl,ids])=>{
+      const its=items.filter(o=>ids.includes(o.p[0]));if(!its.length)return;
+      const sent=its.map(o=>{const pr=S.prep[o.p[0]];const dl=String(pr.dl||'').trim();const note=String(pr.note||'').trim();
+        let t=esc(o.p[1]).replace(/\.$/,'');
+        if(o.p[2]==='작업 당일')t+=' (작업 당일)';
+        if(dl)t+=' ('+esc(dl)+(/까지|전|당일|중|이내/.test(dl)?'':'까지')+')';
+        if(o.st==='talk')t+=' <b>(협의 필요)</b>';else if(o.st==='done')t+=' (확인 완료)';
+        t+='.';if(note)t+=' <span class="nt">협의 내용: '+esc(note)+'.</span>';return t;}).join(' ');
+      const dep=[...new Set(its.flatMap(o=>{const pr=S.prep[o.p[0]];return String(pr.ow||'').split(/[·,/]/).map(x=>x.trim()).filter(Boolean);}))].filter((x,_,A)=>!A.some(y=>y!==x&&y.length>x.length&&y.indexOf(x)===0&&/팀$/.test(y)));
+      g(3,{t:'blk',html:`<div class="cgrp"><h4>${esc(ttl)}</h4><p>${sent}</p>${dep.length?`<div class="mt">협의 부서: ${dep.map(esc).join(' · ')}</div>`:''}</div>`});
+    });
   }
   const xs=XTRA.filter(x=>S.x[x[0]]&&(x[0]!=='x1'||mv));
   const xn=String(S.xnote||'').trim();
@@ -812,7 +816,7 @@ function buildBlocks(compact,hov){
   }
   const sup=SUP.filter(x=>S.sup[x[0]]);
   if(sup.length)g(3,{t:'blk',html:`<div class="sh">설치 후 초기 운영 지원</div><p class="para">고객과 협의된 지원 내용입니다. ${sup.map(x=>'<b>'+x[1]+'</b>').join(' · ')}${String(S.sup.note||'').trim()?'<br>'+esc(S.sup.note):''}</p>`});
-  g(3,{t:'blk',html:`<div class="sh">일정 변경 및 검사 재개 안내</div><p class="para">상기 일정은 현장 상황 및 장비 성능 확인 결과에 따라 변경될 수 있습니다. 일정 변경 또는 지연이 예상되는 경우 고객 담당자에게 신속히 안내하고 검사 운영에 미치는 영향을 최소화할 수 있도록 협의하겠습니다. 사전 준비가 어려운 사항이 있으면 작업 전에 알려 주시면 일정을 조정하겠습니다.</p><p class="para">물리적 설치 완료와 성능 확인 완료 이후, 검사 개시 및 재개는 장비 성능과 검사 결과 확인 결과를 바탕으로 고객과 협의하여 결정합니다. 안내된 검사 개시·재개 목표는 확정 시각이 아닙니다.</p>`});
+  g(3,{t:'blk',html:`<div class="sh">일정 변경 및 검사 재개 안내</div><p class="para">상기 일정은 현장 상황 및 장비 성능 확인 결과에 따라 변경될 수 있습니다. 일정 변경 또는 지연이 예상되는 경우 고객 담당자에게 신속히 안내하고 검사 운영에 미치는 영향을 최소화할 수 있도록 협의하겠습니다. 사전 협의가 필요한 사항이 있으면 작업 전에 알려 주시면 일정을 조정하겠습니다.</p><p class="para">물리적 설치 완료와 성능 확인 완료 이후, 검사 개시 및 재개는 장비 성능과 검사 결과 확인 결과를 바탕으로 고객과 협의하여 결정합니다. 안내된 검사 개시·재개 목표는 확정 시각이 아닙니다.</p>`});
   g(3,{t:'blk',html:`<div class="contact"><b>문의 및 일정 변경</b><br>Sysmex Korea 담당 엔지니어: ${BLK(S.eng)}<br>연락처: ${BLK(S.tel)}</div>`});
   return B;
 }
