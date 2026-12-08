@@ -158,13 +158,14 @@ details.adv[open] summary{margin-bottom:8px}
 .pg .rowh{display:flex;gap:14px;font-size:11px;font-weight:700;color:#005BAC;padding:0 0 5px}
 .pg .rowh span{flex:none;box-sizing:border-box}
 .pg .prow .ct{flex:none;width:78px;text-align:right;padding-right:14px;font-size:14px;color:#005BAC;font-weight:700}
+.pg .spec{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.5}.pg .spec th{width:104px;text-align:left;vertical-align:top;padding:4px 10px;background:#EAF2FB;color:#005BAC;font-weight:700;border-bottom:1px solid #fff}.pg .spec td{padding:4px 12px;border-bottom:1px solid #E6E9EE;color:#3F3F3F}
 .pg .ex{display:flex;gap:12px}
-.pg .ex>div{flex:1;border:1px solid #DDD;border-top:4px solid #9E9E9E;border-radius:8px;padding:12px}
-.pg .ex b{font-size:15px;color:#005BAC;display:block;margin-bottom:6px}
-.pg .ex p{margin:0;font-size:12.5px;line-height:1.55}
-.pg .ex .ic{display:flex;gap:3px;margin-bottom:9px;height:20px;align-items:center}
+.pg .ex>div{flex:1;border:1px solid #DDD;border-top:4px solid #9E9E9E;border-radius:8px;padding:9px 11px}
+.pg .ex b{font-size:15px;color:#005BAC;display:block;margin-bottom:3px}
+.pg .ex p{margin:0;font-size:12px;line-height:1.5}
+.pg .ex .ic{display:flex;gap:3px;margin-bottom:5px;height:20px;align-items:center}
 .pg .ex .ic u{width:14px;height:14px;border-radius:50%;display:block;text-decoration:none}
-.pg .nt{font-size:11.5px;color:#666;line-height:1.6;border-left:4px solid #E69E0B;background:#FFF9EC;padding:10px 12px;margin-top:20px}
+.pg .nt{font-size:11.5px;color:#666;line-height:1.6;border-left:4px solid #E69E0B;background:#FFF9EC;padding:7px 12px;margin-top:12px}
 .pg .ft{position:absolute;left:44px;right:44px;bottom:22px;font-size:10.5px;color:#999;display:flex;justify-content:space-between;border-top:1px solid #DDD;padding-top:7px}
 .ez{background:#fff;border:1px solid var(--bd);border-left:4px solid var(--pri);border-radius:8px;padding:12px 14px;margin-bottom:10px}
 .ezt{font-size:13px;font-weight:700;color:var(--tx)}
@@ -372,7 +373,7 @@ function gridHTML(k,cap,numbers,lab){
 function baItem(ba){var v=S.cells['B'+(2*ba-1)+'-1'];return cat(v)?v:''}
 function baCard(ba){var cur=baItem(ba),c=cat(cur),o='<option value="">사용 안 함</option>';
  var nbf=0;S.cats.forEach(function(ct){if(ct.type!=='buffer')return;nbf++;o+='<option value="'+ct.id+'"'+(ct.id===cur?' selected':'')+'>'+ct.name+'</option>'});if(!nbf)o+='<option value="" disabled>항목 종류를 Buffer로 지정하세요</option>';
- return '<div class="rack rb" style="width:176px"><div class="rh"><span class="tn">Buffer area '+ba+'</span><small>20튜브</small><br><select data-ba="'+ba+'" style="width:100%;padding:3px;font-size:12px;margin-top:3px">'+o+'</select></div><div style="height:46px;margin-top:4px;border-radius:4px;background:'+(c?c.color:'#EEE')+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">'+(c?c.name+' · 20튜브':'<span style="color:#999">미사용</span>')+'</div>'+(c?'<div style="display:flex;gap:6px;margin-top:5px;font-size:11px;color:#666"><label style="flex:1;margin:0">대기 시간(분)<input type="number" inputmode="numeric" min="0" data-bat="'+ba+'" value="'+S.buf[ba-1].time+'" style="padding:3px;font-size:13px"></label><label style="flex:1;margin:0">튜브 수<input type="number" inputmode="numeric" min="1" max="20" data-bau="'+ba+'" value="'+S.buf[ba-1].tubes+'" style="padding:3px;font-size:13px"></label></div>':'')+'</div>'}
+ return '<div class="rack rb" style="width:176px"><div class="rh"><span class="tn">Buffer area '+ba+'</span><small>20튜브</small><br><select data-ba="'+ba+'" style="width:100%;padding:3px;font-size:12px;margin-top:3px">'+o+'</select></div><div style="height:46px;margin-top:4px;border-radius:4px;background:'+(c?c.color:'#EEE')+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">'+(c?c.name+' · 20튜브':'<span style="color:#999">미사용</span>')+'</div>'+(c?'<div style="display:flex;gap:6px;margin-top:5px;font-size:11px;color:#666"><label style="flex:1;margin:0">대기 시간(0~20분)<input type="number" inputmode="numeric" min="0" max="20" data-bat="'+ba+'" value="'+S.buf[ba-1].time+'" style="padding:3px;font-size:13px"></label><label style="flex:1;margin:0">튜브 수<input type="number" inputmode="numeric" min="1" max="20" data-bau="'+ba+'" value="'+S.buf[ba-1].tubes+'" style="padding:3px;font-size:13px"></label></div>':'')+'</div>'}
 function setBA(ba,id){for(var r=2*ba-1;r<=2*ba;r++)for(var p=1;p<=BC;p++){if(id)S.cells['B'+r+'-'+p]=id;else delete S.cells['B'+r+'-'+p]}}
 function syncBuf(){var ch=false;for(var ba=1;ba<=3;ba++){var it=baItem(ba),b=S.buf[ba-1];if(!b)continue;var u=it?'Use':'Not Use',nm=it?cat(it).name:'';if(b.use!==u||b.name!==nm){b.use=u;b.name=nm;ch=true}}if(ch&&typeof renderBuf==='function')renderBuf()}
 function renderStage(){syncBuf();
@@ -562,7 +563,7 @@ $('stage').addEventListener('pointermove',function(e){
 $('dragmode').onchange=function(){renderStage()};
 var rzT=null;window.addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(function(){if($('zoom').value==='auto'&&$('t1').classList.contains('on'))renderStage()},200)});
 $('stage').addEventListener('click',function(e){var ck=e.target.getAttribute&&e.target.getAttribute('data-clr');if(ck){pushUndo();if(guard(function(){for(var q=1;q<=RC;q++)delete S.cells[ck+'-'+q]})){save();renderStage();$('status').textContent=dk(ck)+'을(를) 비웠습니다.'}}});
-$('stage').addEventListener('change',function(e){var bt0=e.target.getAttribute('data-bat'),bu0=e.target.getAttribute('data-bau');if(bt0||bu0){pushUndo();var bb0=S.buf[+(bt0||bu0)-1];if(bt0)bb0.time=Math.max(0,+e.target.value||0);else bb0.tubes=Math.max(1,Math.min(20,+e.target.value||1));e.target.value=bt0?bb0.time:bb0.tubes;save();renderBuf();renderProposal(counts(),calcRes());return}
+$('stage').addEventListener('change',function(e){var bt0=e.target.getAttribute('data-bat'),bu0=e.target.getAttribute('data-bau');if(bt0||bu0){pushUndo();var bb0=S.buf[+(bt0||bu0)-1];if(bt0)bb0.time=Math.max(0,Math.min(20,+e.target.value||0));else bb0.tubes=Math.max(1,Math.min(20,+e.target.value||1));e.target.value=bt0?bb0.time:bb0.tubes;save();renderBuf();renderProposal(counts(),calcRes());return}
  var ba0=e.target.getAttribute('data-ba');if(ba0){pushUndo();setBA(+ba0,e.target.value);save();renderStage();return}
 });
 function setRT(rk,val){if(((S.rt||{})[rk]||'125')===val)return;pushUndo();var u0=snap(),b0=segCnt();S.rt=S.rt||{};S.rt[rk]=val;if(val==='50')for(var q=101;q<=RC;q++)delete S.cells[rk+'-'+q];
@@ -666,7 +667,7 @@ function pdfPages(){
  var map='';for(var i=1;i<=NR;i++){var k='R'+i,m=mode(k)==='archive';map+='<div class="tr"><div class="n">Tray '+i+'</div><span class="m" style="background:'+(m?'#005BAC':'#00B8EE')+'">'+(m?'Archive':'Sorting')+'</span>'+gridHTML(k,RC,'no',true)+'<div class="it">'+pdfChips(k)+'</div></div>'}
  var bf='';for(var b=1;b<=3;b++){var ct=cat(baItem(b)),bb=S.buf[b-1];bf+=ct?'<div style="background:'+ct.color+'"><b>Buffer No '+b+' · Buffer area '+b+'</b><strong>'+esc(ct.name)+'</strong><small>'+bb.time+'분이 지나거나 '+bb.tubes+'개가 모이면 배출</small></div>':'<div class="no"><b>Buffer area '+b+'</b><strong>사용 안 함</strong></div>'}
  var p1='<div class="pg">'+top()+'<div class="hosp">'+esc(S.cust)+'</div><div class="sub">Sysmex TS-10 Automated Tube Sorter · 검체 보관 위치 구성안 · '+ds+(mk()?' · 만든이 '+esc(mk()):'')+'</div>'
-  +'<div class="k3"><div style="flex:1.7"><b>'+used.length+'개</b><span>보관·분류 항목 (Archive·Sorting)</span><div class="its">'+used.map(function(ct){return '<i><u style="background:'+ct.color+'"></u>'+esc(lb(ct))+(ct.type==='archive'?'':'<em>'+whereOf(ct).cnt+'개</em>')+'</i>'}).join('')+'</div></div><div><b>'+[1,2,3].filter(function(x){return baItem(x)}).length+' / 3</b><span>Buffer area 사용</span></div></div>'
+  +'<div class="k3"><div style="flex:1.7"><b>'+used.length+'개</b><span>보관·분류 항목 (Archive·Sorting)</span><div class="its">'+used.map(function(ct){return '<i><u style="background:'+ct.color+'"></u>'+esc(lb(ct))+(ct.type==='archive'?'':'<em>'+whereOf(ct).cnt+'개</em>')+'</i>'}).join('')+'</div></div><div><b>'+[1,2,3].filter(function(x){return baItem(x)}).length+' / 3</b><span>Buffer area 사용</span><div class="its">'+[1,2,3].map(function(x){var ct=cat(baItem(x));return ct?'<i><u style="background:'+ct.color+'"></u>B'+x+'. '+esc(ct.name)+'</i>':''}).join('')+'</div></div></div>'
   +'<h3>한눈에 보는 배치도 (Storage area) · 원 안의 숫자는 항목 No (E = ERROR, 번호 없음)</h3><div class="map">'+map+'</div><div class="gd"><div class="mg"><div class="g">'+[6,7,8,9,10,1,2,3,4,5].map(function(n){return '<button class="c e">'+n+'</button>'}).join('')+'</div></div><p>장비 앞에서 본 모습이며 왼쪽부터 Tray 1~8입니다. 각 Tray는 <b>앞쪽(아래) 왼쪽이 1번</b>이고 오른쪽으로 5번까지, 그다음 줄은 다시 왼쪽부터 6번으로 이어집니다. 위치는 <b>Tray번호-위치</b>로 적습니다(예: 4-21 = Tray 4의 21번).</p></div>'
   +'<h3>Buffer area (임시 보관 후 자동 배출)</h3><div class="bf">'+bf+'</div>{FT1}</div>';
  var B=[];
@@ -682,7 +683,13 @@ function pdfPages(){
   +'<div style="border-top-color:#00B8EE">'+ic('#00B8EE',5)+'<b>Sorting area · 분류</b><p>다른 검사로 보낼 검체를 항목별로 모읍니다. 1열(5개) 단위로 구역을 나누고, 가득 차면 검체를 꺼냅니다.</p></div>'
   +'<div style="border-top-color:#E69E0B">'+ic('#E69E0B',5)+'<b>Buffer area · 임시 보관</b><p>검체를 잠시 모아 두었다가, 정한 시간이 지나거나 정한 개수가 모이면 랙에 담아 자동으로 내보냅니다.</p></div>'
   +'</div>');
- B.push('<div class="nt">본 자료는 사전 구성 협의를 위한 초안입니다. 실제 설정은 협의 결과에 따라 Sysmex 서비스 담당자가 장비에서 진행하며, 설치 환경과 운영 조건에 따라 달라질 수 있습니다.</div>');
+ B.push('<h3>주요 사양 (Upgrade Kit 적용 기준)</h3><table class="spec">'
+  +[['처리량','시간당 최대 1,000검체 (기본 TS-10은 500검체) · 운영 조건에 따라 달라집니다'],
+    ['보관 위치','Drawer tray 8개, 최대 1,000위치 · Tray당 125-tube 랙 1개 또는 50-tube 랙 2개'],
+    ['기능','Archive(보관) · Sorting(분류) · Buffer(임시 보관 후 자동 배출, 작업영역 3개 × 20위치)'],
+    ['사용 튜브','캡이 있는 튜브, 높이 70~85 mm · 외경 11~13.5 mm는 홀더 필요']
+   ].map(function(r){return '<tr><th>'+r[0]+'</th><td>'+r[1]+'</td></tr>'}).join('')+'</table>');
+ B.push('<div class="nt">본 자료는 사전 구성 협의용 초안이며, 실제 설정은 협의 결과와 설치 환경·운영 조건에 따라 달라질 수 있습니다.</div>');
  var host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0';document.body.appendChild(host);
  var pages=[p1],cur=null;function np(){host.innerHTML='<div class="pg">'+top()+'<div class="fl"></div></div>';cur=host.querySelector('.fl')}
  function close(){pages.push('<div class="pg">'+top()+cur.innerHTML+'{FT}</div>')}
