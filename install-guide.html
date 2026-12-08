@@ -585,7 +585,7 @@ function renderPal(){
 function renderLine(){
   const lt=$('#linetitle');if(!lt)return;
   const ids=S.lines[S.cat];
-  lt.textContent=SYS[S.cat]+' 라인 (오른쪽 → 왼쪽, 먼저 고른 장비가 맨 오른쪽)';
+  lt.textContent=SYS[S.cat]+' 라인';
   $('#chips').innerHTML=ids.length?ids.map((id,i)=>`<div class="chip"><img src="${IMGS[id]}" alt=""><span>${esc(M[id].name)}</span>
     <button data-lmv="${i}:-1">◀</button><button data-lmv="${i}:1">▶</button><button data-lrm="${i}">✕</button></div>`).join(''):'<span class="hint">아직 추가한 장비가 없습니다.</span>';
   renderPhotoPv();
