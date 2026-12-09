@@ -249,7 +249,7 @@ const PHASE={n1:'반입 준비·하차',n1b:'반입 준비·하차',n2:'반입 �
 const shortNm=n=>String(n).replace(/\s*\([^)]*계속[^)]*\)\s*$/,'').replace(/\s*\(.*?\)/g,'').trim();
 const INS_IDS=['n2','n2b','n2c','n3','m6','m6b'],VER_IDS=['n4','n5','n6','m7','m8','m9','m11'];
 const PRE_DEF=[{off:7,t:'장비 구성 및 일정 협의',ow:'joint',pk:[],on:1},{off:3,t:'시설 및 전산 환경 함께 확인',ow:'joint',pk:['p1','p12','p2','p3'],on:1},{off:1,t:'최종 준비 상태 확인',ow:'joint',pk:[],on:1},{off:0,t:'장비 설치 및 성능 확인',ow:'',pk:[],on:1}];
-const SUP=[['edu','사용자 교육'],['chk','초기 운영 확인'],['visit','방문 지원'],['tel','전화 지원'],['rem','원격 지원']];
+const SUP=[['edu','사용자 교육'],['chk','초기 운영 확인']];
 const PST={unc:'미확인',need:'함께 준비 필요',skr:'SKR 조치 필요',talk:'협의 필요',done:'확인 완료',na:'해당 없음'};
 
 /* ---------- 작업 템플릿 (예시이며 공식 표준시간이 아님) ---------- */
