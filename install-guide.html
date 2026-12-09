@@ -244,24 +244,25 @@ const OPS={normal:'정상 운영',limited:'일부 제한',stop:'대상 장비 �
 const STAT={confirm:'확정',discuss:'협의 중',change:'변경'};
 const OWN={'':'시스멕스',cus:'고객',joint:'공동',etc:'기타 업체'};
 const OWN_DEF={n4:'joint',n6:'joint',n7:'joint',m7:'joint',m9:'joint',m11:'joint',m10:'joint'};
-const PHASE={n1:'반입 준비·하차',n1b:'반입 준비·하차',n2:'반입 준비·하차',n2a:'반입 준비·하차',n2b:'설치·연결',n2c:'설치·연결',n3:'설치·연결',n3b:'설치·연결',n4:'성능 확인',n5:'성능 확인',n6:'성능 확인',n7:'교육·인수',
- m1:'이전 준비·철수',m1b:'이전 준비·철수',m2:'이전 준비·철수',m3:'이전 준비·철수',m4:'운반·이동',m5:'운반·이동',m6:'재설치·연결',m6b:'재설치·연결',m6c:'재설치·연결',m11:'성능 확인',m7:'성능 확인',m8:'성능 확인',m9:'성능 확인',m10:'변경사항 안내·인수'};
+const PHASE={n1:'반입 준비·하차',n1b:'반입 준비·하차',n2:'반입 준비·하차',n2a:'반입 준비·하차',n2b:'장비 설치·시스템 연결작업',n2c:'장비 설치·시스템 연결작업',n3:'장비 설치·시스템 연결작업',n3b:'장비 설치·시스템 연결작업',n3c:'각 유닛 버전 업그레이드, 시스템 구성작업',n4:'장비 스타트 업 및 성능 확인',n5:'장비 스타트 업 및 성능 확인',n6:'장비 스타트 업 및 성능 확인',n7:'교육·인수',
+ m1:'이전 준비·철수',m1b:'이전 준비·철수',m2:'이전 준비·철수',m3:'이전 준비·철수',m4:'운반·이동',m5:'운반·이동',m6:'장비 재설치·시스템 연결작업',m6b:'장비 재설치·시스템 연결작업',m6c:'장비 재설치·시스템 연결작업',m11:'성능 확인',m7:'성능 확인',m8:'성능 확인',m9:'성능 확인',m10:'변경사항 안내·인수'};
 const shortNm=n=>String(n).replace(/\s*\([^)]*계속[^)]*\)\s*$/,'').replace(/\s*\(.*?\)/g,'').trim();
 const INS_IDS=['n2','n2b','n2c','n3','m6','m6b'],VER_IDS=['n4','n5','n6','m7','m8','m9','m11'];
 const PRE_DEF=[{off:7,t:'장비 구성 및 일정 협의',ow:'joint',pk:[],on:1},{off:3,t:'시설 및 전산 환경 함께 확인',ow:'joint',pk:['p1','p12','p2','p3'],on:1},{off:1,t:'최종 준비 상태 확인',ow:'joint',pk:[],on:1},{off:0,t:'장비 설치 및 성능 확인',ow:'',pk:[],on:1}];
 const SUP=[['edu','사용자 교육'],['chk','초기 운영 확인']];
-const PST={unc:'미확인',need:'함께 준비 필요',skr:'SKR 조치 필요',talk:'협의 필요',done:'협의 완료',na:'해당 없음'};
+const PST={unc:'미확인',need:'함께 준비 필요',skr:'시스멕스 조치 필요',talk:'협의 필요',done:'협의 완료',na:'해당 없음'};
 
 /* ---------- 작업 템플릿 (예시이며 공식 표준시간이 아님) ---------- */
 const T_NEW=[
  ['n1','사전 준비 및 설치 환경 확인','설치 위치 확인',0],
  ['n1b','반입 장소·경로 확인 (하차 장소·지게차·승강기)','하차 장소·반입 경로 확보',1],
  ['n2','장비 하차 및 설치 위치까지 운반','하차 장소·반입 경로 확보',1],
- ['n2a','포장 개봉 및 부속품 수량 확인','개봉 공간 확보',1],
- ['n2b','장비 설치 (배치·수평 조정)','설치 공간·작업 동선 확보',1],
- ['n2c','장비 간 연결 (모듈 조립·배관·배선·통신)','시설 작업 확인',1],
+ ['n2a','박스 개봉 및 구성품 확인','개봉 공간 확보',1],
+ ['n2b','장비 설치 (모듈 및 컨베이어 설치, 배치·수평 조정)','설치 공간·작업 동선 확보',1],
+ ['n2c','장비 간 연결 (모듈 조립, 각 케이블, 폐수라인, 통신)','시설 작업 확인',1],
  ['n3','전원·시설 연결','전원·시설 확인',0],
  ['n3b','시약·소모품 장착 및 초기 설정','시약·소모품 준비',1],
+ ['n3c','각 유닛 버전 업그레이드, 시스템 구성작업','—',1],
  ['n4','가동 및 검사 성능 확인','정도관리 물질·검체 준비',1],
  ['n5','필요 시 장비 보정','—',0],
  ['n6','병원 전산(LIS) 연결 및 결과 전송 확인','전산 담당자 협조',1],
@@ -288,16 +289,15 @@ const mkSys=t=>({type:t,date:'',start:'',ops:t==='move'?'stop':'normal',stopStar
 const PREP=[
  ['p1','장비 반입·이동 통로와 설치 공간 확인','작업 전','시설·검사실',0],
  ['p12','장비 하차 장소(지게차 등 하역 장비 사용 가능 여부)와 건물 내 반입 경로 확인','작업 전','시설',0],
- ['p2','전원, 접지 및 급수·배수 등 설치 환경 조건 확인','작업 전','시설',0],
+ ['p2','전원, 접지 및 급수·폐수 등 설치 환경 조건 확인','작업 전','시설',0],
  ['p3','전산 담당자와 장비 연결·결과 전송 확인 일정 협의','작업 전','전산',0],
- ['p4','성능 확인에 사용할 정도관리 물질과 검체 협의','작업 당일','검사실',0],
+ ['p4','성능 확인에 사용할 QC 물질과 검체 협의','작업 당일','검사실',0],
  ['p5','작업자 출입 및 폐기물 처리 절차 협의','작업 전','검사실',0],
  ['p6','검사 중단 기간의 대체 검사 방안 협의','작업 전','검사실',0],
  ['p7','사용자 교육 대상자와 참석 일정 협의','작업 당일','검사실',0],
- ['p8','이전 전 검사 데이터와 설정값 보존 방법 확인','작업 전','검사실',1],
  ['p9','기존 장소의 정리 범위와 기존 시약·소모품 처리 방법 협의','작업 전','검사실',1],
  ['p10','이동할 테이블·가구와 이동 담당 협의','작업 전','시설',1]];
-const REQ=['p1','p12','p2','p3','p4','p8','p9','p10'];
+const REQ=['p1','p12','p2','p3','p4','p9','p10'];
 const XTRA=[
  ['x1','이전 설치 협의','이전 전 검사 데이터 및 설정값 보존 방법 확인. 기존 위치의 정리 범위와 대체 검사 방법은 작업 전 협의.',1],
  ['x2','공통','설치 중 일정 변경이 필요한 경우 담당 엔지니어에게 연락 바랍니다.',0]];
@@ -318,7 +318,7 @@ try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defSta
   S.targets=Object.assign(D.targets,o.targets||{});S.open=Object.assign(D.open,o.open||{});
   S.lines=Object.assign(D.lines,o.lines||{});['xr','uf'].forEach(k=>{S.lines[k]=(S.lines[k]||[]).filter(id=>M[id]);
     if(!S.sys[k]||!Array.isArray(S.sys[k].rows))S.sys[k]=D.sys[k];S.sys[k].rows.forEach(r=>{if(r.own==null)r.own=OWN_DEF[r.id]||'';});
-    {const rs=S.sys[k].rows;const o2=rs.find(r=>r.id==='n2');if(o2&&o2.nm==='장비 반입·설치·연결'){o2.nm='장비 하차 및 설치 위치까지 운반';o2.cp='하차 장소·반입 경로 확보';}
+    {const rs=S.sys[k].rows;const REN={n2a:['포장 개봉 및 부속품 수량 확인','박스 개봉 및 구성품 확인'],n2b:['장비 설치 (배치·수평 조정)','장비 설치 (모듈 및 컨베이어 설치, 배치·수평 조정)'],n2c:['장비 간 연결 (모듈 조립·배관·배선·통신)','장비 간 연결 (모듈 조립, 각 케이블, 폐수라인, 통신)']};rs.forEach(r=>{const q=REN[r.id];if(q&&r.nm===q[0])r.nm=q[1];});const o2=rs.find(r=>r.id==='n2');if(o2&&o2.nm==='장비 반입·설치·연결'){o2.nm='장비 하차 및 설치 위치까지 운반';o2.cp='하차 장소·반입 경로 확보';}
       const T=(k==='xr'||k==='uf')&&S.sys[k].type==='move'?T_MOVE:T_NEW;let prev=-1;T.forEach(t=>{const ix=rs.findIndex(r=>r.id===t[0]);if(ix>=0){prev=ix;}else{rs.splice(prev+1,0,{id:t[0],nm:t[1],cp:t[2],on:0,dur:'',own:OWN_DEF[t[0]]||''});prev=prev+1;}});}});}}catch(e){S=defState();}
 meFill();
 let sv=null;
@@ -785,11 +785,11 @@ function buildBlocks(compact,hov){
       segs.forEach((sg,si)=>{const grp=(c.multi&&(si===0||sg.d!==segs[si-1].d))?`<tr class="gr"><td colspan="3">${sg.d}일차${c.days[sg.d-1]&&c.days[sg.d-1].date?' · '+esc(dayLabel(c.days[sg.d-1].date)):''}</td></tr>`:'';
         const ok=sg.rows.every(o=>o.s!=null),a=sg.rows[0],z=sg.rows[sg.rows.length-1];
         const tm=ok?fm(a.s-a.off*1440)+'~'+fm(z.e-z.off*1440):(cfm?'__:__~__:__':'미정');
-        const names=[...new Set(sg.rows.map(o=>shortNm(o.r.nm)))].join(' · ');
+        const names=[...new Set(sg.rows.map(o=>shortNm(o.r.nm)))].filter(x=>x!==sg.ph).join(' · ');
         const owns=[...new Set(sg.rows.map(o=>o.r.own).filter(Boolean))];
         const cps=[...new Set(sg.rows.map(o=>String(o.r.cp||'').trim()).filter(x=>x&&x!=='—'))].join(' / ');
         const hasI=sg.rows.some(o=>o.r.id===insId),hasV=sg.rows.some(o=>o.r.id===verId);
-        g(2,{t:'row',T,html:`${grp}<tr><td class="n">${tm}</td><td><b>${esc(sg.ph)}</b><div class="phd">${esc(names)}</div>${hasI?'<span class="ms">▶ 물리적 설치 완료</span>':''}${hasV?'<span class="ms">▶ 성능 확인 완료 (검사 개시·재개와 구분)</span>':''}</td><td>${owns.map(w=>'<span class="ot">'+OWN[w]+'</span>').join('')}${esc(cps)}</td></tr>`});});
+        g(2,{t:'row',T,html:`${grp}<tr><td class="n">${tm}</td><td><b>${esc(sg.ph)}</b>${names?`<div class="phd">${esc(names)}</div>`:''}${hasI?'<span class="ms">▶ 물리적 설치 완료</span>':''}${hasV?'<span class="ms">▶ 성능 확인 완료 (검사 개시·재개와 구분)</span>':''}</td><td>${owns.map(w=>'<span class="ot">'+OWN[w]+'</span>').join('')}${esc(cps)}</td></tr>`});});
     }else{
     c.rows.forEach((o,ri)=>{const grp=(c.multi&&(ri===0||o.d!==c.rows[ri-1].d))?`<tr class="gr"><td colspan="3">${o.d}일차${c.days[o.d-1]&&c.days[o.d-1].date?' · '+esc(dayLabel(c.days[o.d-1].date)):''}</td></tr>`:'';
       g(2,{t:'row',T,html:`${grp}<tr><td class="n">${o.s!=null?fm(o.s-o.off*1440)+'~'+fm(o.e-o.off*1440):(cfm?'__:__~__:__':'미정')}</td><td>${esc(o.r.nm)}${o.r.id===insId?'<span class="ms">▶ 물리적 설치 완료</span>':''}${o.r.id===verId?'<span class="ms">▶ 성능 확인 완료 (검사 개시·재개와 구분)</span>':''}</td><td>${o.r.own?'<span class="ot">'+OWN[o.r.own]+'</span>':''}${esc(o.r.cp||'')}</td></tr>`});});
@@ -802,7 +802,7 @@ function buildBlocks(compact,hov){
   items.sort((a,b)=>ord(a.p[2])-ord(b.p[2]));
   if(items.length){
     g(3,{t:'blk',html:`<div class="sh">사전 협의 사항</div><p class="para"><b>설치 유형</b>　${act.map(k=>esc(SYS[k])+' '+TYPE[S.sys[k].type]).join(' · ')}</p><p class="para">원활한 작업을 위해 아래 사항을 작업 전에 함께 확인하고 준비하겠습니다. 협의가 완료되면 확정된 일정으로 안내드립니다.</p>`,keep:1});
-    const CG=[['반입·설치 환경',['p1','p12','p2','p10']],['전산 연결',['p3']],['검사 운영',['p4','p5','p6','p7','p8','p9']]];
+    const CG=[['반입·설치 환경',['p1','p12','p2','p10']],['전산 연결',['p3']],['검사 운영',['p4','p5','p6','p7','p9']]];
     CG.forEach(([ttl,ids])=>{
       const its=items.filter(o=>ids.includes(o.p[0]));if(!its.length)return;
       const sent=its.map(o=>{const pr=S.prep[o.p[0]];const dl=String(pr.dl||'').trim();const note=String(pr.note||'').trim();
@@ -827,7 +827,7 @@ function buildBlocks(compact,hov){
   }
   const sup=SUP.filter(x=>S.sup[x[0]]);
   if(sup.length)g(3,{t:'blk',html:`<div class="sh">설치 후 초기 운영 지원</div><p class="para">고객과 협의된 지원 내용입니다. ${sup.map(x=>'<b>'+x[1]+'</b>').join(' · ')}${String(S.sup.note||'').trim()?'<br>'+esc(S.sup.note):''}</p>`});
-  g(3,{t:'blk',html:`<div class="sh">일정 변경 및 검사 재개 안내</div><p class="para">상기 일정은 현장 상황 및 장비 성능 확인 결과에 따라 변경될 수 있습니다. 일정 변경 또는 지연이 예상되는 경우 고객 담당자에게 신속히 안내하고 검사 운영에 미치는 영향을 최소화할 수 있도록 협의하겠습니다. 사전 협의가 필요한 사항이 있으면 작업 전에 알려 주시면 일정을 조정하겠습니다.</p><p class="para">물리적 설치 완료와 성능 확인 완료 이후, 검사 개시 및 재개는 장비 성능과 검사 결과 확인 결과를 바탕으로 고객과 협의하여 결정합니다. 안내된 검사 개시·재개 목표는 확정 시각이 아닙니다.</p>`});
+  g(3,{t:'blk',html:`<div class="sh">일정 변경 및 검사 재개 안내</div><p class="para">현장 상황 및 장비 성능에 따라 일정이 변경될 수 있으며, 변경 시 검사 운영에 지장이 없도록 사전 협의하겠습니다.</p><p class="para">검사 개시·재개 시점은 장비 성능 및 검사 결과 확인 후 고객과 협의하여 결정하며, 안내된 목표 시각은 변경될 수 있습니다.</p>`});
   g(3,{t:'blk',html:`<div class="contact"><b>문의 및 일정 변경</b><br>Sysmex Korea 담당 엔지니어: ${BLK(S.eng)}<br>연락처: ${BLK(S.tel)}</div>`});
   return B;
 }
