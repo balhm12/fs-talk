@@ -195,7 +195,7 @@ table.tb tr.gr td{background:#EAF2FB;color:#005BAC;font-weight:700;padding:3px 8
 .trow.mo .more{display:flex}
 .trow .more button{border:1px solid var(--p);background:#fff;color:var(--p);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;cursor:pointer}
 .prow .ps{width:100%;padding:10px;border:1px solid #C9CFD8;border-radius:8px;font-size:16px;background:#fff}
-.prow details.pd{margin-top:6px}.prow details.pd summary{font-size:13px;color:var(--p);cursor:pointer;font-weight:700}
+.prow .pdn{display:flex;align-items:center;gap:8px;min-height:44px;margin-left:32px;font-size:13px;font-weight:700;color:#26782D;cursor:pointer}.prow .pdn input{width:20px;height:20px;padding:0;margin:0;flex:none}.prow details.pd{margin-top:6px}.prow details.pd summary{font-size:13px;color:var(--p);cursor:pointer;font-weight:700}
 
 @media print{
   @page{size:A4;margin:0}
@@ -250,7 +250,7 @@ const shortNm=n=>String(n).replace(/\s*\([^)]*계속[^)]*\)\s*$/,'').replace(/\s
 const INS_IDS=['n2','n2b','n2c','n3','m6','m6b'],VER_IDS=['n4','n5','n6','m7','m8','m9','m11'];
 const PRE_DEF=[{off:7,t:'장비 구성 및 일정 협의',ow:'joint',pk:[],on:1},{off:3,t:'시설 및 전산 환경 함께 확인',ow:'joint',pk:['p1','p12','p2','p3'],on:1},{off:1,t:'최종 준비 상태 확인',ow:'joint',pk:[],on:1},{off:0,t:'장비 설치 및 성능 확인',ow:'',pk:[],on:1}];
 const SUP=[['edu','사용자 교육'],['chk','초기 운영 확인']];
-const PST={unc:'미확인',need:'함께 준비 필요',skr:'SKR 조치 필요',talk:'협의 필요',done:'확인 완료',na:'해당 없음'};
+const PST={unc:'미확인',need:'함께 준비 필요',skr:'SKR 조치 필요',talk:'협의 필요',done:'협의 완료',na:'해당 없음'};
 
 /* ---------- 작업 템플릿 (예시이며 공식 표준시간이 아님) ---------- */
 const T_NEW=[
@@ -541,13 +541,13 @@ function buildForm(){
    <div id="photoPv"></div>`));
   const act=active();
   const schedCard=(card(4,'시스템별 일정','',act.length?act.map(sysCard).join(''):'<p class="hint" style="margin:0">2번에서 작업 대상 시스템을 선택하면 일정 입력이 나타납니다.</p>'));
-  const isOn=id=>{const st=prepStatus(id);return st==='need'||st==='talk'||(S.incDone&&st==='done');};
+  const isOn=id=>{const st=prepStatus(id);return st==='need'||st==='talk'||st==='done';};
   const prItem=p=>{const id=p[0];const pr=S.prep[id];const open=(pr.dl||pr.note||(pr.ow&&pr.ow!==p[3])||(pr.own&&pr.own!=='cus'))?' open':'';
     return `<div class="prow"><label class="pck"><input type="checkbox" data-prck="${id}" ${isOn(id)?'checked':''}><span class="t">${esc(p[1])}<span class="rec">${esc(p[2])}</span></span></label>
+     ${isOn(id)?`<label class="pdn"><input type="checkbox" data-prdone="${id}" ${pr.st==='done'?'checked':''}><span>협의 완료</span></label>`:''}
      ${isOn(id)?`<details class="pd"${open}><summary>자세히 (협의 기한 · 협의 부서 · 추가 협의 내용)</summary>
      <div class="grid two" style="margin-top:6px"><label class="f">협의 기한 (선택)<input data-p="prep.${id}.dl" value="${esc(pr.dl)}" placeholder="예: 12/10까지"></label>
      <label class="f">협의 부서<input data-p="prep.${id}.ow" value="${esc(pr.ow)}" placeholder="담당 부서"></label></div>
-     <label class="f" style="margin-top:6px">구분<select data-p="prep.${id}.st" data-re="1" aria-label="구분"><option value="need" ${pr.st==='need'?'selected':''}>함께 준비 필요</option><option value="talk" ${pr.st==='talk'?'selected':''}>협의 필요</option></select></label>
      <label class="f" style="margin-top:6px">담당 주체<select data-p="prep.${id}.own">${OWN_OPT(pr.own==null?'cus':pr.own)}</select></label>
      <label class="f" style="margin-top:6px">추가 협의 내용 (선택)<input data-p="prep.${id}.note" value="${esc(pr.note)}" placeholder="필요한 경우에만"></label></details>`:''}</div>`;};
   const shownP=PREP.filter(prepShown);const nOn=shownP.filter(p=>isOn(p[0])).length;
@@ -556,7 +556,7 @@ function buildForm(){
   const prow=`<div class="grp" style="margin-top:0">설치 유형</div><div class="tchs">${typeLine}</div>
    <div class="grp">공통 협의 사항 (신규·이전 설치)</div>${common.map(prItem).join('')}
    ${mvItems.length?`<div class="grp">이전 설치 추가 협의 사항</div>${mvItems.map(prItem).join('')}`:''}`;
-  const rdy=`<div class="rdy"><span>선택한 협의 사항 ${nOn}건 / 전체 ${shownP.length}건</span></div>`;
+  const rdy=`<div class="rdy"><span>선택한 협의 사항 ${nOn}건 / 전체 ${shownP.length}건</span>${shownP.filter(p=>prepStatus(p[0])==='done').length?`<span>협의 완료 ${shownP.filter(p=>prepStatus(p[0])==='done').length}건</span>`:''}</div>`;
   const preRows=S.pre.items.map((it,i)=>`<div class="pre"><input type="checkbox" data-p="pre.items.${i}.on" data-re="1" ${it.on?'checked':''} aria-label="사용"><label class="f" style="margin:0">D-<input type="number" min="0" max="60" inputmode="numeric" data-p="pre.items.${i}.off" value="${esc(it.off)}" style="display:inline-block;width:56px;margin:0"></label><input data-p="pre.items.${i}.t" value="${esc(it.t)}" aria-label="내용">
      <div class="row2"><span class="ownh">담당</span><select data-p="pre.items.${i}.ow" aria-label="담당 주체">${OWN_OPT(it.ow)}</select></div></div>`).join('');
   const preCard=`<div class="grp">설치 전 주요 일정 (제안값 · 수정·제외 가능)</div>
@@ -623,7 +623,8 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.dataset&&t.dataset.prck){const id=t.dataset.prck;const st=prepStatus(id);S.prep[id].st=t.checked?((st==='talk')?'talk':'need'):'unc';save();rerender();return;}
+  if(t.dataset&&t.dataset.prck){const id=t.dataset.prck;const st=prepStatus(id);S.prep[id].st=t.checked?((st==='talk')?'talk':(st==='done')?'done':'need'):'unc';save();rerender();return;}
+  if(t.dataset&&t.dataset.prdone){const id=t.dataset.prdone;S.prep[id].st=t.checked?'done':'need';save();rerender();return;}
   if(!t.dataset.p)return;
   setP(S,t.dataset.p,t.type==='checkbox'?(t.checked?1:0):t.value);save();
   if(t.dataset.re)rerender();
@@ -660,7 +661,7 @@ document.addEventListener('click',e=>{
   else if(d.more){b.closest('.trow').classList.toggle('mo');}
   else if(d.dur){const [k,i,v]=d.dur.split(':');S.sys[k].rows[+i].dur=v;const inp=b.closest('.trow').querySelector('input[data-p$=".dur"]');if(inp)inp.value=v;save();updBadges();updTimes();}
   else if(d.rec){S.prep[d.rec].st=recStatus(d.rec);save();rerender();}
-  else if(d.recall){PREP.filter(prepShown).forEach(p=>{if(recStatus(p[0])==='need'&&!['need','talk'].includes(prepStatus(p[0])))S.prep[p[0]].st='need';});save();rerender();}
+  else if(d.recall){PREP.filter(prepShown).forEach(p=>{if(recStatus(p[0])==='need'&&!['need','talk','done'].includes(prepStatus(p[0])))S.prep[p[0]].st='need';});save();rerender();}
   else if(d.recno){PREP.filter(prepShown).forEach(p=>{S.prep[p[0]].st='unc';});save();rerender();}
   else if(d.preadd){S.pre.items.push({off:1,t:'',ow:'',pk:[],on:1});save();rerender();}
   else if(d.prelast){const b=firstDate();if(!b){say('작업 예정일을 먼저 입력해 주세요.');return;}const dd=addDays(b,-3);const lab=dayLabel(dd).slice(5).replace('.','/');let n=0;
@@ -759,7 +760,12 @@ function buildBlocks(compact,hov){
     g(1,{t:'blk',html:act.map(k=>{const oi=opsInfo(k);const multi=act.length>1;
       return `<div class="opb ${oi.banner.w?'w':''}"><b>검사 운영 안내${multi?' · '+SYS[k]:''}</b>${esc(oi.banner.t)}${oi.banner.w&&oi.banner.s?'<br>'+esc(oi.banner.s):(oi.banner.s&&S.sys[k].ops==='tbd'?'<br>'+esc(oi.banner.s):'')}</div>`;}).join('')+`<div class="fn" style="margin-top:0">※ 검사 개시·재개 목표는 장비 성능 및 검사 결과 확인 후 고객과 협의하여 정합니다.</div>`});
     const pl=S.pre.on?preList():[];
-    if(pl.length)g(1,{t:'blk',html:`<div class="sh">설치 전 주요 일정</div><table class="tb"><colgroup><col style="width:150px"><col style="width:398px"><col style="width:150px"></colgroup><thead><tr><th>일정</th><th>내용</th><th>담당</th></tr></thead><tbody>${pl.map(o=>`<tr><td class="n">${esc(dateFmt(o.d))}<br><span class="sm">${o.off>0?'D-'+o.off:o.off===0?'작업 당일':'D+'+(-o.off)}${o.src?' · '+o.src:''}</span></td><td>${esc(o.t)}</td><td>${esc(OWN[o.ow||''])}</td></tr>`).join('')}</tbody></table>`});
+    if(pl.length){
+      const TP={id:'pl',title:'',small:'',cols:[150,398,150],head:['일정','내용','담당'],bare:1};
+      g(1,{t:'blk',html:`<div class="sh">설치 전 주요 일정</div>`,keep:1});
+      g(1,{t:'th',T:TP,keep:1});
+      pl.forEach(o=>g(1,{t:'row',T:TP,html:`<tr><td class="n">${esc(dateFmt(o.d))}<br><span class="sm">${o.off>0?'D-'+o.off:o.off===0?'작업 당일':'D+'+(-o.off)}${o.src?' · '+o.src:''}</span></td><td>${esc(o.t)}</td><td>${esc(OWN[o.ow||''])}</td></tr>`}));
+    }
   }
   if(S.sec.flow){
     const hasEdu=act.some(k=>S.sys[k].rows.some(r=>r.on&&(r.id==='n7'||r.id==='m10')));
@@ -791,7 +797,7 @@ function buildBlocks(compact,hov){
     if(c.goal!=null)g(2,{t:'row',T,html:`<tr class="goal"><td class="n">${fmx(c,c.goal)}</td><td>${sy.type==='move'?'검사 재개 목표':'검사 개시 목표'}</td><td>${sy.type==='move'?'최종 확인':'검사 개시 협의'}</td></tr>`});
   });
   // ---- 협의 사항 및 안내
-  const items=PREP.filter(prepShown).map(p=>({p,st:prepStatus(p[0])})).filter(o=>o.st==='need'||o.st==='talk'||(S.incDone&&o.st==='done'));
+  const items=PREP.filter(prepShown).map(p=>({p,st:prepStatus(p[0])})).filter(o=>o.st==='need'||o.st==='talk'||o.st==='done');
   const ord=w=>w==='작업 전'?0:1;
   items.sort((a,b)=>ord(a.p[2])-ord(b.p[2]));
   if(items.length){
@@ -803,7 +809,7 @@ function buildBlocks(compact,hov){
         let t=esc(o.p[1]);
         if(o.p[2]==='작업 당일')t+=' (작업 당일)';
         if(dl)t+=' ('+esc(dl)+(/까지|전|당일|중|이내/.test(dl)?'':'까지')+')';
-        if(o.st==='talk')t+=' <b>(협의 필요)</b>';else if(o.st==='done')t+=' (확인 완료)';
+        if(o.st==='talk')t+=' <b>(협의 필요)</b>';else if(o.st==='done')t+=' (협의 완료)';
         if(note)t+=' <span class="nt">[협의 내용: '+esc(note)+']</span>';return t;}).join(' / ');
       const dep=[...new Set(its.flatMap(o=>{const pr=S.prep[o.p[0]];return String(pr.ow||'').split(/[·,/]/).map(x=>x.trim()).filter(Boolean);}))].filter((x,_,A)=>!A.some(y=>y!==x&&y.length>x.length&&y.indexOf(x)===0&&/팀$/.test(y)));
       g(3,{t:'blk',html:`<div class="cgrp"><h4>${esc(ttl)}</h4><p>${sent}</p>${dep.length?`<div class="mt">협의 부서: ${dep.map(esc).join(' · ')}</div>`:''}</div>`});
@@ -930,7 +936,7 @@ function buildPages(){
   for(const h of (active().filter(k=>S.lines[k].length).length>1?[150,125,105,90]:[210,170,140,115,95])){
     const a=paginate(buildBlocks(true,h),new Set([3]));
     if(a.length===2){LAYOUT='2';return a;}}
-  const b=paginate(buildBlocks(false),new Set([2,3]));
+  const b=paginate(buildBlocks(false),new Set());
   LAYOUT=b.length<=3?'3':'over';
   return b;
 }
