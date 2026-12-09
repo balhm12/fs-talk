@@ -576,7 +576,7 @@ function buildForm(){
    <div class="hint" style="margin:0 0 4px">체크한 항목만 안내서 3쪽에 나옵니다. 별도 서비스 관리 기능은 아닙니다.</div>
    ${SUP.map(x=>`<label class="xrow"><input type="checkbox" data-p="sup.${x[0]}" data-re="1" ${S.sup[x[0]]?'checked':''}><span>${x[1]}</span></label>`).join('')}
    ${SUP.some(x=>S.sup[x[0]])?`<label class="f" style="margin:6px 0 4px">지원 시기·방식 (선택)<input data-p="sup.note" value="${esc(S.sup.note)}" placeholder="예: 설치 후 1주일간 전화 지원"></label>`:''}
-   <div class="grp">정해진 문구 (필요할 때만 켜세요 · 협의 사항·일정 변경 안내와 내용이 겹칠 수 있습니다)</div>
+   <div class="grp">정해진 문구</div>
    ${XTRA.filter(x=>x[0]!=='x1'||hasMove()).map(x=>`<label class="xrow"><input type="checkbox" data-p="x.${x[0]}" ${S.x[x[0]]?'checked':''}><span><b>${esc(x[1])}</b><br>${esc(x[2])}</span></label>`).join('')}
 `));
   $('#v1').innerHTML=h.join('');
