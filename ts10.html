@@ -214,8 +214,9 @@ button,select,input{touch-action:manipulation}
   <p class="note" style="margin-top:0">아래 줄에서 검사 항목을 고르고 위치를 탭하세요. 다시 탭하면 지워집니다. 한 항목은 이어진 한 구간으로만 지정할 수 있습니다.</p>
   <div class="quick" id="quick"></div><div id="toast"></div><div class="status" id="status">칸을 탭하면 위치 정보가 표시됩니다.</div>
   <div class="stagewrap"><div class="stage" id="stage"></div></div>
-  <div class="row" style="margin-top:8px"><button class="btn" id="undo" disabled>되돌리기</button><button class="btn" id="rall">전체 초기화</button><button class="btn" id="xbtn">장비 설정 파일(XML) 불러오기</button><input type="file" id="xfile" accept=".xml,text/xml,application/xml" style="display:none"></div>
-  <div id="xbox" class="card" style="display:none;margin-top:8px"></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="undo" disabled>되돌리기</button><button class="btn" id="rall">전체 초기화</button><button class="btn" id="svbtn">저장 · 불러오기</button><button class="btn" id="xbtn">장비 설정 파일(XML) 불러오기</button><input type="file" id="xfile" accept=".xml,text/xml,application/xml" style="display:none"></div>
+  <div id="svbox" class="card" style="display:none;margin-top:8px"></div><input type="file" id="svfile" accept=".json,application/json" style="display:none">
+<div id="xbox" class="card" style="display:none;margin-top:8px"></div>
 
   <details class="adv"><summary>표시 옵션</summary>
     <div class="row">
@@ -666,22 +667,23 @@ function pdfPages(){
  function ft(n,T){return '<div class="ft"><span>'+esc(S.cust)+' · TS-10 Automated Tube Sorter</span><span>Sysmex Korea'+(mk()?' '+esc(mk()):'')+' · '+ds+' · '+n+' / '+T+'</span></div>'}
  var map='';for(var i=1;i<=NR;i++){var k='R'+i,m=mode(k)==='archive';map+='<div class="tr"><div class="n">Tray '+i+'</div><span class="m" style="background:'+(m?'#005BAC':'#00B8EE')+'">'+(m?'Archive':'Sorting')+'</span>'+gridHTML(k,RC,'no',true)+'<div class="it">'+pdfChips(k)+'</div></div>'}
  var bf='';for(var b=1;b<=3;b++){var ct=cat(baItem(b)),bb=S.buf[b-1];bf+=ct?'<div style="background:'+ct.color+'"><b>Buffer No '+b+' · Buffer area '+b+'</b><strong>'+esc(ct.name)+'</strong><small>'+bb.time+'분이 지나거나 '+bb.tubes+'개가 모이면 배출</small></div>':'<div class="no"><b>Buffer area '+b+'</b><strong>사용 안 함</strong></div>'}
+ var nb=[1,2,3].filter(function(x){return baItem(x)}).length;
  var p1='<div class="pg">'+top()+'<div class="hosp">'+esc(S.cust)+'</div><div class="sub">Sysmex TS-10 Automated Tube Sorter · 검체 보관 위치 구성안 · '+ds+(mk()?' · 만든이 '+esc(mk()):'')+'</div>'
-  +'<div class="k3"><div style="flex:1.7"><b>'+used.length+'개</b><span>보관·분류 항목 (Archive·Sorting)</span><div class="its">'+used.map(function(ct){return '<i><u style="background:'+ct.color+'"></u>'+esc(lb(ct))+(ct.type==='archive'?'':'<em>'+whereOf(ct).cnt+'개</em>')+'</i>'}).join('')+'</div></div><div><b>'+[1,2,3].filter(function(x){return baItem(x)}).length+' / 3</b><span>Buffer area 사용</span><div class="its">'+[1,2,3].map(function(x){var ct=cat(baItem(x));return ct?'<i><u style="background:'+ct.color+'"></u>B'+x+'. '+esc(ct.name)+'</i>':''}).join('')+'</div></div></div>'
+  +'<div class="k3"><div style="flex:1.7"><b>'+used.length+'개</b><span>보관·분류 항목 (Archive·Sorting)</span><div class="its">'+used.map(function(ct){return '<i><u style="background:'+ct.color+'"></u>'+esc(lb(ct))+(ct.type==='archive'?'':'<em>'+whereOf(ct).cnt+'개</em>')+'</i>'}).join('')+'</div></div>'+(nb?'<div><b>'+nb+' / 3</b><span>Buffer area 사용</span><div class="its">'+[1,2,3].map(function(x){var ct=cat(baItem(x));return ct?'<i><u style="background:'+ct.color+'"></u>B'+x+'. '+esc(ct.name)+'</i>':''}).join('')+'</div></div>':'')+'</div>'
   +'<h3>한눈에 보는 배치도 (Storage area) · 원 안의 숫자는 항목 No (E = ERROR, 번호 없음)</h3><div class="map">'+map+'</div><div class="gd"><div class="mg"><div class="g">'+[6,7,8,9,10,1,2,3,4,5].map(function(n){return '<button class="c e">'+n+'</button>'}).join('')+'</div></div><p>장비 앞에서 본 모습이며 왼쪽부터 Tray 1~8입니다. 각 Tray는 <b>앞쪽(아래) 왼쪽이 1번</b>이고 오른쪽으로 5번까지, 그다음 줄은 다시 왼쪽부터 6번으로 이어집니다. 위치는 <b>Tray번호-위치</b>로 적습니다(예: 4-21 = Tray 4의 21번).</p></div>'
-  +'<h3>Buffer area (임시 보관 후 자동 배출)</h3><div class="bf">'+bf+'</div>{FT1}</div>';
+  +(nb?'<h3>Buffer area (임시 보관 후 자동 배출)</h3><div class="bf">'+bf+'</div>':'')+'{FT1}</div>';
  var B=[];
  var rowsA=[];used.forEach(function(ct){var w=whereOf(ct),ar=[];if(w.cnt)ar.push('<i style="background:'+(ct.type==='archive'?'#005BAC':'#00B8EE')+'">'+(ct.type==='archive'?'Archive':'Sorting')+'</i>');
   var wh=w.tray.map(function(t,i){return t+' <small>('+w.pos[i]+')</small>'});rowsA.push('<div class="prow"><div class="no" style="background:'+ct.color+'">'+nl(ct)+'</div><div class="nm">'+esc(ct.name)+'</div><div class="ar">'+ar.join(' ')+'</div><div class="wh">'+wh.join('<br>')+'</div><div class="ct">'+(w.cnt?w.cnt+'개':'')+'</div></div>')});
- var hd='<h3>항목별 보관 위치</h3><div style="font-size:11.5px;color:#666;margin:-4px 0 10px">항목 No는 Archive·Sorting 공통 번호이며 전산(I/F)에 등록하는 번호와 같아야 합니다. Buffer는 별도 번호(Buffer No)를 씁니다. 괄호 안은 Start Pos ~ End Pos(Tray번호-위치)입니다.</div><div class="rowh"><span style="width:52px;text-align:center">항목 No</span><span style="width:170px">항목명</span><span style="width:92px">영역</span><span style="flex:1 1 auto">위치 (Start Pos ~ End Pos)</span><span style="width:78px;text-align:right;padding-right:14px">위치 수</span></div>';
+ var hd='<h3>항목별 보관 위치</h3><div style="font-size:11.5px;color:#666;margin:-4px 0 10px">항목 No는 Archive·Sorting 공통 번호이며 전산(I/F)에 등록하는 번호와 같아야 합니다.'+(nb?' Buffer는 별도 번호(Buffer No)를 씁니다.':'')+' 괄호 안은 Start Pos ~ End Pos(Tray번호-위치)입니다.</div><div class="rowh"><span style="width:52px;text-align:center">항목 No</span><span style="width:170px">항목명</span><span style="width:92px">영역</span><span style="flex:1 1 auto">위치 (Start Pos ~ End Pos)</span><span style="width:78px;text-align:right;padding-right:14px">위치 수</span></div>';
  if(!rowsA.length)rowsA.push('<div class="prow"><div class="wh" style="padding:12px">배치된 항목이 없습니다.</div></div>');
  rowsA.forEach(function(r,i){B.push((i?'':hd)+r)});
  var bfi=0;for(var b=1;b<=3;b++){var ct=cat(baItem(b)),bb=S.buf[b-1];if(!ct)continue;B.push((bfi++?'':'<h3>Buffer area (별도 번호)</h3>')+'<div class="prow"><div class="no" style="background:'+ct.color+'">B'+b+'</div><div class="nm">'+esc(ct.name)+'</div><div class="ar"><i style="background:#E69E0B">Buffer</i></div><div class="wh">Buffer area '+b+' <small>('+bb.time+'분 또는 '+bb.tubes+'튜브 도달 시 배출)</small></div><div class="ct">최대 20개</div></div>')}
  function ic(col,n){var h='<div class="ic">';for(var i=0;i<n;i++)h+='<u style="background:'+col+'"></u>';return h+'</div>'}
- B.push('<h3>세 가지 영역</h3><div class="ex">'
+ B.push('<h3>'+(nb?'세':'두')+' 가지 영역</h3><div class="ex">'
   +'<div style="border-top-color:#005BAC">'+ic('#005BAC',5)+'<b>Archive area · 보관</b><p>검사가 끝난 검체를 스토리지 랙에 차례로 보관합니다. 랙이 가득 차면 랙째 꺼내 냉장 보관하고 새 랙으로 교체합니다.</p></div>'
   +'<div style="border-top-color:#00B8EE">'+ic('#00B8EE',5)+'<b>Sorting area · 분류</b><p>다른 검사로 보낼 검체를 항목별로 모읍니다. 1열(5개) 단위로 구역을 나누고, 가득 차면 검체를 꺼냅니다.</p></div>'
-  +'<div style="border-top-color:#E69E0B">'+ic('#E69E0B',5)+'<b>Buffer area · 임시 보관</b><p>검체를 잠시 모아 두었다가, 정한 시간이 지나거나 정한 개수가 모이면 랙에 담아 자동으로 내보냅니다.</p></div>'
+  +(nb?'<div style="border-top-color:#E69E0B">'+ic('#E69E0B',5)+'<b>Buffer area · 임시 보관</b><p>검체를 잠시 모아 두었다가, 정한 시간이 지나거나 정한 개수가 모이면 랙에 담아 자동으로 내보냅니다.</p></div>':'')
   +'</div>');
  B.push('<h3>주요 사양 (Upgrade Kit 적용 기준)</h3><table class="spec">'
   +[['처리량','시간당 최대 1,000검체 (기본 TS-10은 500검체) · 운영 조건에 따라 달라집니다'],
@@ -785,6 +787,46 @@ function xShow(){
 $('xbtn').onclick=function(){$('xfile').value='';$('xfile').click()};
 $('xfile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();
  rd.onload=function(){var box=$('xbox');try{var d=new DOMParser().parseFromString(String(rd.result).replace(/^﻿/,''),'application/xml');if(d.getElementsByTagName('parsererror').length)throw 0;XDOC=d;box.dataset.wc='';xShow()}catch(e){box.style.display='block';box.innerHTML='<div class="note">파일을 읽지 못했습니다. TS-10 설정 XML 파일인지 확인하세요.</div>'}};
+ rd.readAsText(f)};
+
+/* ── 구성 저장·불러오기 (이 기기 localStorage ts10saves + 파일) ── */
+function svAll(){try{var a=JSON.parse(localStorage.getItem('ts10saves')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function svPut(a){try{localStorage.setItem('ts10saves',JSON.stringify(a));return true}catch(e){return false}}
+function svDate(t){var d=new Date(t),z=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())}
+function svOk(o){return o&&Array.isArray(o.cats)&&o.cells&&typeof o.cells==='object'}
+function svUse(o){S=JSON.parse(JSON.stringify(o));UNDO=[];updUndo();save();load();init();renderProposal(counts(),calcRes())}
+function svShow(msg){var box=$('svbox'),a=svAll(),nm=(box.dataset.nm!==undefined&&box.dataset.nm!=='')?box.dataset.nm:(S.cust||'');
+ var h='<h2 class="sec" style="margin-top:0">구성 저장 · 불러오기</h2><div class="note" style="margin-bottom:8px">지금 작업 중인 구성은 자동으로 기억됩니다. 여기서는 병원별로 이름을 붙여 <b>이 기기에</b> 따로 저장합니다. 다른 기기로 옮길 때는 파일로 내보내세요.</div>'
+  +'<div class="row" style="align-items:flex-end"><div style="flex:2"><label for="svname">저장 이름</label><input type="text" id="svname" maxlength="40" placeholder="예: OO병원 1안" value="'+esc(nm).replace(/"/g,'&quot;')+'"></div><button class="btn fill" id="svsave">저장</button></div>'
+  +(msg?'<div class="note" style="margin-top:8px">'+esc(msg)+'</div>':'');
+ h+='<div style="margin-top:12px;font-weight:700;font-size:13px">저장된 구성 '+a.length+'개</div>';
+ if(!a.length)h+='<div style="color:#888;font-size:13px;padding:8px 0">아직 저장한 구성이 없습니다.</div>';
+ a.forEach(function(x){h+='<div class="row" style="align-items:center;border-top:1px solid #E6E9EE;padding:6px 0;margin:0"><div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.name)+'</b><small style="color:#666">'+svDate(x.at)+' 저장</small></div><button class="btn" data-svl="'+x.id+'">불러오기</button><button class="btn" data-svd="'+x.id+'">삭제</button></div>'});
+ h+='<div class="row" style="margin-top:10px"><button class="btn" id="svexp">파일로 내보내기</button><button class="btn" id="svimp">파일 불러오기</button><button class="btn" id="svclose">닫기</button></div>';
+ box.innerHTML=h;box.style.display='block'}
+function svArm(b,t){if(b.dataset.s)return true;b.dataset.s=1;var o=b.textContent;b.textContent=t;setTimeout(function(){if(b.isConnected){b.dataset.s='';b.textContent=o}},3000);return false}
+$('svbtn').onclick=function(){var box=$('svbox');if(box.style.display==='block'){box.style.display='none';return}box.dataset.nm='';svShow()};
+$('svbox').addEventListener('input',function(e){if(e.target.id==='svname')this.dataset.nm=e.target.value});
+$('svbox').addEventListener('click',function(e){var t=e.target,box=this,a,id;
+ if(t.id==='svclose'){box.style.display='none';return}
+ if(t.id==='svsave'){var nm=($('svname').value||'').trim();if(!nm){svShow('저장 이름을 적어 주세요.');return}
+  a=svAll();var ex=null;a.forEach(function(x){if(x.name===nm)ex=x});
+  if(ex&&!svArm(t,'같은 이름 있음 · 한 번 더 누르면 덮어씀'))return;
+  var rec={id:ex?ex.id:'s'+Date.now(),name:nm,at:Date.now(),d:JSON.parse(JSON.stringify(S))};
+  a=a.filter(function(x){return x.name!==nm});a.unshift(rec);
+  if(!svPut(a)){svShow('저장하지 못했습니다. 이 기기의 저장 공간을 확인해 주세요.');return}
+  box.dataset.nm=nm;svShow('「'+nm+'」 저장했습니다.');toast('「'+nm+'」 저장했습니다');return}
+ if((id=t.getAttribute('data-svl'))){if(!svArm(t,'한 번 더 누르면 지금 구성을 바꿈'))return;
+  a=svAll();var r=null;a.forEach(function(x){if(x.id===id)r=x});if(!r||!svOk(r.d)){svShow('이 저장본을 읽지 못했습니다.');return}
+  svUse(r.d);box.dataset.nm=r.name;svShow('「'+r.name+'」 불러왔습니다.');toast('「'+r.name+'」 불러왔습니다');return}
+ if((id=t.getAttribute('data-svd'))){if(!svArm(t,'한 번 더 누르면 삭제'))return;
+  a=svAll().filter(function(x){return x.id!==id});svPut(a);svShow('삭제했습니다.');return}
+ if(t.id==='svexp'){var nm2=(($('svname').value||S.cust||'구성').trim()||'구성').replace(/[\\\/:*?"<>|]/g,'_'),d=new Date(),z=function(n){return (n<10?'0':'')+n};
+  var bl=new Blob([JSON.stringify({kind:'ts10-position',v:1,name:nm2,at:Date.now(),d:S})],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');
+  l.href=u;l.download='TS10_'+nm2+'_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast('파일로 내보냈습니다');return}
+ if(t.id==='svimp'){$('svfile').value='';$('svfile').click()}});
+$('svfile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();
+ rd.onload=function(){try{var o=JSON.parse(String(rd.result).replace(/^﻿/,''));var d=o&&o.kind==='ts10-position'?o.d:o;if(!svOk(d))throw 0;svUse(d);$('svbox').dataset.nm=(o&&o.name)||'';svShow('파일에서 불러왔습니다. 이 기기에도 남기려면 「저장」을 누르세요.');toast('파일에서 불러왔습니다')}catch(e){svShow('이 파일은 TS-10 구성 파일이 아니거나 읽을 수 없습니다.')}};
  rd.readAsText(f)};
 function init(){renderBuf();
  $('cust').value=S.cust||'';
