@@ -103,6 +103,33 @@ if (lowSrc) {
 ok(!/(?:el|tile|it)\([^)\n]*"[^"\n]*3점 이하/.test(html), '화면 문구에 「3점 이하」가 직접 적혀 있음 — vocLowTxt 를 쓴다');
 ok(!/vocLow=r=>[^;]*<=3;/.test(html), 'vocLow 가 날짜와 상관없이 3점으로 고정돼 있음');
 
+/* ---------- 6. 부정 서술형 의견도 후속 조치 대상(2026-12-14) ----------
+ * 점수가 기준보다 높아도 만족도 시트 「서술형응답」 분류가 개선요청·심각이면 후속 조치 대상이다.
+ * 포털은 Firebase voc[].cat(시트가 내보낸 분류)으로, 시트는 서술형응답 분류 열로 판정한다 — 목록이 같아야 한다
+ * (Sysmex-schedule survey_analysis.gs VOC_NEG_CATS, tests/test_voc_lowfu.js). */
+const negSrc = /const VOC_LOW_MAX=[\s\S]*?const vocFuTxt=[^\n]*;/.exec(html);
+ok(!!negSrc, 'index.html 에서 부정 의견 판정(VOC_NEG_CATS ~ vocFuTxt)을 찾지 못함');
+if (negSrc) {
+  const N = new Function('let vocData=null;' + negSrc[0] + ';return {VOC_NEG_CATS,vocNeg,vocFollow,vocFuTxt,set:d=>{vocData=d;}};')();
+  ok(JSON.stringify(N.VOC_NEG_CATS) === JSON.stringify(['개선요청', '🚨 심각(즉시조치)', '심각']), 'VOC_NEG_CATS 가 시트 목록과 다름');
+  N.set({ voc: [
+    { fsr: '테스트2', ts: '2026-12-11 16:43', cat: '개선요청' },
+    { fsr: '테스트4', ts: '2026-12-12 09:00', cat: '칭찬' },
+    { fsr: '테스트5', ts: '2026-12-12 10:00', cat: '🚨 심각(즉시조치)' },
+  ] });
+  const R = (fsr, ts, a, b, c, comment) => ({ fsr, ts, q1: a, q2: b, q3: c, comment });
+  [
+    [R('테스트2', '2026-12-11 16:43', 4, 4, 4, '점검 뒤 휴대폰을 보느라 지연됨'), true, '4점 개선요청 의견이 후속 조치 대상이 아님'],
+    [R('테스트4', '2026-12-12 09:00', 4, 5, 5, '친절했습니다'), false, '칭찬이 후속 조치 대상이 됨'],
+    [R('테스트5', '2026-12-12 10:00', 5, 5, 5, '빨리 와 주세요'), true, '심각 분류가 대상이 아님'],
+    [R('테스트2', '2026-12-11 16:43', 4, 4, 4, ''), false, '의견이 비었는데 대상이 됨'],
+    [R('테스트9', '2026-12-13 10:00', 3, 5, 5, ''), true, '3점 이하(저점수)가 빠짐'],
+    [R('테스트3', '2026-12-11 16:43', 4, 4, 4, '다른 사람'), false, '담당FSR 이 다른데 같은 시각 분류를 가져옴'],
+  ].forEach(([r, want, msg]) => ok(N.vocFollow(r) === want, msg));
+  ok(N.vocFuTxt('2026-12') === '3점 이하·부정 의견', '목록 이름에 부정 의견이 없음');
+}
+ok(!/filter\(vocLow\)/.test(html), '후속 조치 목록이 저점수만 거름 — vocFollow 를 쓴다');
+
 console.log(fail ? '\n저점수 후속 조치: ' + pass + ' 통과 / ' + fail + ' 실패'
   : '저점수 후속 조치: ' + pass + '항목 통과');
 process.exit(fail ? 1 : 0);

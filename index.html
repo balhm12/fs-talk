@@ -2029,6 +2029,11 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
   html[data-fs=l] .app.v-room .navhome,html[data-fs=l] #appView .navhome,html[data-fs=l] .app.v-room .top .navr .tb.lbd,html[data-fs=l] #appView .navpill .appbk,html[data-fs=l] #appView .navr .appbtn{width:calc(44px / 1.08);min-width:calc(44px / 1.08);height:calc(44px / 1.08)}
   html[data-fs=xl] .app.v-room .navhome,html[data-fs=xl] #appView .navhome,html[data-fs=xl] .app.v-room .top .navr .tb.lbd,html[data-fs=xl] #appView .navpill .appbk,html[data-fs=xl] #appView .navr .appbtn{width:calc(44px / 1.17);min-width:calc(44px / 1.17);height:calc(44px / 1.17)}
 }
+/* 349: 후속 조치 줄의 구분 칩 — 점수 기준(저점수)·서술형 부정 의견 */
+.vtag{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.vtg{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;line-height:1.5}
+.vtg.low{background:var(--st-new-bg);color:var(--st-new-fg)}
+.vtg.neg{background:var(--st-doing-bg);color:var(--st-doing-fg)}
 </style>
 
 </head>
@@ -2267,7 +2272,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-08.344";
+const APP_VERSION="2026-12-14.349";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -3300,6 +3305,15 @@ const VOC_LOW_MAX=3,VOC_LOW_PREV=2,VOC_LOW_FROM="2026-11-01";
 const vocLowMax=ts=>{const d=String(ts||"").slice(0,10);return d.length<10||d>=VOC_LOW_FROM?VOC_LOW_MAX:VOC_LOW_PREV;};
 const vocLow=r=>Math.min(+r.q1||5,+r.q2||5,+r.q3||5)<=vocLowMax(r.ts);
 const vocLowTxt=m=>(/^\d{4}-\d{2}$/.test(m||"")?vocLowMax(m+"-01"):VOC_LOW_MAX)+"점 이하";
+/* 349: 점수가 기준보다 높아도 서술형 의견이 부정이면 후속 조치 대상(사용자 요청 「부정적인 서술형 의견도 담기게」).
+   부정 판정은 만족도 시트가 이미 한 분류(서술형응답 「분류」 — 수동 보정 반영)를 그대로 쓴다: voc-dashboard/data.voc[{fsr,ts,cat}].
+   포털에서 따로 낱말로 판정하지 않는다(두 곳 기준이 갈라지지 않게). 시트 lowFollowRows_ 도 같은 분류(VOC_NEG_CATS)로 「저점수조치」 탭에 넣는다 */
+const VOC_NEG_CATS=["개선요청","🚨 심각(즉시조치)","심각"];
+let vocCatMap=null,vocCatSrc=null;
+const vocCat=r=>{const V=vocData&&vocData.voc;if(V!==vocCatSrc){vocCatSrc=V;vocCatMap={};(Array.isArray(V)?V:Object.values(V||{})).forEach(v=>{if(v&&v.ts)vocCatMap[(v.fsr||"")+"|"+v.ts]=String(v.cat||"");});}return (vocCatMap||{})[(r.fsr||"")+"|"+(r.ts||"")]||"";};
+const vocNeg=r=>!!(r&&r.comment&&String(r.comment).trim())&&VOC_NEG_CATS.indexOf(vocCat(r))>=0;
+const vocFollow=r=>vocLow(r)||vocNeg(r);
+const vocFuTxt=m=>vocLowTxt(m)+"·부정 의견";
 const vocKey=r=>{let h=2166136261;const s=[r.fsr,r.org,r.ts].join("|");for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return "v"+(h>>>0).toString(36);};
 let vocFu={};
 
@@ -3340,8 +3354,8 @@ function renderVoc(){
   const teams=["FS WEST","FS EAST","FS CENTRAL","FS SOUTH"].map(t=>[t,S.R.filter(r=>String(r.team||"").toUpperCase()===t)]).filter(x=>x[1].length);
   if(teams.length){box.appendChild(el("h3","hsub","팀별 ("+S.mlabel+")"));const tb=el("div","vocteam");teams.forEach(([t,R])=>{const r=el("div","vtr"+(t===tm?" me":""));r.appendChild(el("span",null,t.replace("FS ","")));const v=S.avgOf(R);const w=el("span","vtbar");const i=el("i");i.style.width=(v==null?0:Math.max(4,v/5*100))+"%";w.appendChild(i);r.appendChild(w);r.appendChild(el("b",null,f(v)));r.appendChild(el("small",null,R.length+"건"));tb.appendChild(r);});box.appendChild(tb);}
   // 저점수(기준은 vocLow)
-  const low=S.R.filter(vocLow);const lead=isAdmin||myLead();
-  const lh=el("div","voclow");lh.appendChild(el("b",null,vocLowTxt(S.m)+" 응답 "+low.length+"건"));
+  const low=S.R.filter(vocFollow);const lead=isAdmin||myLead();
+  const lh=el("div","voclow");lh.appendChild(el("b",null,vocFuTxt(S.m)+" "+low.length+"건"));
   if(lead&&low.length){const done=low.filter(r=>(vocFu[vocKey(r)]||{}).s==="done").length;lh.appendChild(el("span",null," · 조치 완료 "+done+" / "+low.length));const bt=el("button","hmore","확인·조치");bt.onclick=openVocLow;lh.appendChild(bt);}
   else if(low.length)lh.appendChild(el("span",null," · 상세는 팀장·관리자만 볼 수 있어요"));
   box.appendChild(lh);
@@ -3354,14 +3368,16 @@ function openVocLow(){
   const S=vocSummary();if(!S)return;const lead=isAdmin||myLead();if(!lead)return;
   const c=$("pCard");c.textContent="";c.classList.add("wide");
   const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=closeProfile;c.appendChild(x);
-  c.appendChild(el("h3",null,S.mlabel+" "+vocLowTxt(S.m)+" 응답 · 후속 조치"));
-  c.appendChild(el("div","pkhint","사유와 조치 내용을 남기면 팀장·관리자가 함께 보고, 만족도 시트 「저점수조치」에도 옮겨집니다. (만족도 원본 응답은 바꾸지 않음)"));
+  c.appendChild(el("h3",null,S.mlabel+" "+vocFuTxt(S.m)+" · 후속 조치"));
+  c.appendChild(el("div","pkhint",vocLowTxt(S.m)+" 응답과, 점수는 그보다 높아도 서술형 의견이 부정(만족도 시트 분류 개선요청·심각)인 응답입니다. 사유와 조치 내용을 남기면 팀장·관리자가 함께 보고, 만족도 시트 「저점수조치」에도 옮겨집니다. (만족도 원본 응답은 바꾸지 않음)"));
   const myTeam=me?String(me.team||"").toUpperCase():"";
-  const L=S.R.filter(vocLow).filter(r=>isAdmin||isTop(me.team)||!myField()||String(r.team||"").toUpperCase()===myTeam).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
+  const L=S.R.filter(vocFollow).filter(r=>isAdmin||isTop(me.team)||!myField()||String(r.team||"").toUpperCase()===myTeam).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
   const list=el("div","vlist");if(!L.length)list.appendChild(el("p","hp","해당하는 응답이 없습니다."));
   L.forEach(r=>{const k=vocKey(r),fu=vocFu[k]||{};const row=el("div","vrow");
     const h=el("div","vrh");h.appendChild(el("b",null,String(r.org||"")));h.appendChild(el("span",null,[r.fsr,r.team,String(r.ts||"").slice(0,10)].filter(Boolean).join(" · ")));
-    h.appendChild(el("span","vsc","신속 "+(r.q1||"–")+" · 전문 "+(r.q2||"–")+" · 응대 "+(r.q3||"–")));row.appendChild(h);
+    h.appendChild(el("span","vsc","신속 "+(r.q1||"–")+" · 전문 "+(r.q2||"–")+" · 응대 "+(r.q3||"–")));
+    {const tg=el("span","vtag");if(vocLow(r))tg.appendChild(el("span","vtg low",vocLowTxt(String(r.ts||"").slice(0,7))));if(vocNeg(r))tg.appendChild(el("span","vtg neg","부정 의견 · "+vocCat(r).replace(/^🚨\s*/,"").replace(/\(.*\)$/,"")));h.appendChild(tg);}
+    row.appendChild(h);
     if(r.comment&&String(r.comment).trim())row.appendChild(el("p","vcm",String(r.comment).slice(0,400)));
     /* 사유·조치 내용 — 상태 칩 아래. 글자마다 저장하면 쓰기 호출이 폭증하므로 「저장」으로 한 번에. */
     const sid="vfr_"+k,tid="vft_"+k;
@@ -4482,8 +4498,8 @@ function renderBrief(){try{renderStart();}catch(e){}
   else it("bell",[["확인할 공지·언급 없음"]],()=>openNotiCenter());
   {const n=slkNewCount();if(n)it("headset",[["Slack 새 요청 "],[n+"건",1]],()=>go("req"),"warn");}
   latestPosters().forEach(P=>{if(!posterSeen(P)&&(!P.at||Date.now()-P.at<14*864e5))it("star",[["새 게시물 "],[P.title,1]],()=>openPosterViewer(P));});
-  if((isAdmin||myLead())&&vocData){const vs=vocSummary();if(vs){const all=myRole()==="group"||!myField(),tm=myTeamU(),open=vs.R.filter(vocLow).filter(r=>all||String(r.team||"").toUpperCase()===tm).filter(r=>(vocFu[vocKey(r)]||{}).s!=="done").length;
-    if(open)it("flag",[[vocLowTxt(vs.m)+" 미조치 "],[open+"건",1]],openVocLow,"warn");}}
+  if((isAdmin||myLead())&&vocData){const vs=vocSummary();if(vs){const all=myRole()==="group"||!myField(),tm=myTeamU(),open=vs.R.filter(vocFollow).filter(r=>all||String(r.team||"").toUpperCase()===tm).filter(r=>(vocFu[vocKey(r)]||{}).s!=="done").length;
+    if(open)it("flag",[[vocFuTxt(vs.m)+" 미조치 "],[open+"건",1]],openVocLow,"warn");}}
   {const rt=el("span","hbrt");if(schAt)rt.appendChild(document.createTextNode("일정표 기준 "+new Date(schAt).toTimeString().slice(0,5)+" 갱신"));const rb=el("button","hmore","새로고침");rb.onclick=()=>{schLoad(true);};rt.appendChild(rb);box.appendChild(rt);}
 }
 function renderStats(){
@@ -4511,9 +4527,9 @@ function renderStats(){
   const vs=vocSummary();
   if(role==="staff"){const pn=pendingNotices().length,un=homeUnread();
     tile("megaphone","확인할 공지",String(pn),"안 읽은 대화 "+un+"건",pn?"warn":null,()=>{if(pn)go("room-notice");else{listTab="rooms";isM()?go(""):go(room?"room-"+room:"");}});}
-  else{if(vs){const tm=myTeamU(),all=role==="group"||!myField(),L=vs.R.filter(vocLow).filter(r=>all||String(r.team||"").toUpperCase()===tm),open=L.filter(r=>(vocFu[vocKey(r)]||{}).s!=="done");
-      tile("flag",vocLowTxt(vs.m)+" 미조치",String(open.length),vs.mlabel+" "+vocLowTxt(vs.m)+" "+L.length+"건"+(all?" · FSG":" · 우리 팀"),open.length?"warn":null,openVocLow);}
-    else tile("star",vocLowTxt()+" 미조치","–",vocErr?"만족도 연결 안 됨":"불러오는 중",null,null);}
+  else{if(vs){const tm=myTeamU(),all=role==="group"||!myField(),L=vs.R.filter(vocFollow).filter(r=>all||String(r.team||"").toUpperCase()===tm),open=L.filter(r=>(vocFu[vocKey(r)]||{}).s!=="done");
+      tile("flag",vocFuTxt(vs.m)+" 미조치",String(open.length),vs.mlabel+" "+vocFuTxt(vs.m)+" "+L.length+"건"+(all?" · FSG":" · 우리 팀"),open.length?"warn":null,openVocLow);}
+    else tile("star",vocFuTxt()+" 미조치","–",vocErr?"만족도 연결 안 됨":"불러오는 중",null,null);}
   // 4 — 만족도: 직원 = 나(없으면 팀), 팀장 = 팀, 그룹장 = FSG
   if(vs){const tm=myTeamU();let R=vs.R,lab="FSG";
     if(role==="lead"&&myField()){R=vs.R.filter(r=>String(r.team||"").toUpperCase()===tm);lab=me.team;}
@@ -5728,11 +5744,11 @@ function renderTeamPage(){
   const h3=el("div","tsech");h3.appendChild(icEl("star","",18));h3.appendChild(el("b",null,"고객 만족도"));b.appendChild(h3);const c3=el("section","tsec");b.appendChild(c3);
   const vs=vocSummary();
   if(!vs)c3.appendChild(el("div","hsoon",vocErr?"만족도에 연결하지 못했습니다":"불러오는 중…"));
-  else{const R=vs.R.filter(r=>String(r.team||"").toUpperCase()===TU),low=R.filter(vocLow),open=low.filter(r=>(vocFu[vocKey(r)]||{}).s!=="done");
+  else{const R=vs.R.filter(r=>String(r.team||"").toUpperCase()===TU),low=R.filter(vocFollow),open=low.filter(r=>(vocFu[vocKey(r)]||{}).s!=="done");
     const g=el("div","kpig");const tile=(l,v,sub)=>{const x=el("div","kpit");x.appendChild(el("small",null,l));x.appendChild(el("b",null,v));if(sub)x.appendChild(el("span","kgoal",sub));g.appendChild(x);};
-    tile(vs.mlabel+" 팀 평균",R.length?vs.avgOf(R).toFixed(2):"–",R.length+"건 · FSG "+(vs.avg==null?"–":vs.avg.toFixed(2)));tile(vocLowTxt(vs.m),String(low.length),"미조치 "+open.length+"건");
+    tile(vs.mlabel+" 팀 평균",R.length?vs.avgOf(R).toFixed(2):"–",R.length+"건 · FSG "+(vs.avg==null?"–":vs.avg.toFixed(2)));tile(vocFuTxt(vs.m),String(low.length),"미조치 "+open.length+"건");
     const by={};R.forEach(r=>{(by[r.fsr]=by[r.fsr]||[]).push(r);});const top=Object.entries(by).sort((a,b)=>b[1].length-a[1].length);tile("응답 받은 팀원",String(top.length)+"명",top.slice(0,3).map(([n,a])=>n+" "+a.length).join(" · "));
-    c3.appendChild(g);if(low.length){const bt=el("button","btn",vocLowTxt(vs.m)+" 확인·조치");bt.onclick=openVocLow;c3.appendChild(bt);}}
+    c3.appendChild(g);if(low.length){const bt=el("button","btn",vocFuTxt(vs.m)+" 확인·조치");bt.onclick=openVocLow;c3.appendChild(bt);}}
   // 3. 팀원 KPI
   const h4=el("div","tsech");h4.appendChild(icEl("chart","",18));h4.appendChild(el("b",null,"팀원 KPI"));b.appendChild(h4);const c4=el("section","tsec");b.appendChild(c4);
   const all=kpiAll?Object.values(kpiAll).filter(r=>r&&r.name&&(String(r.team||"").toUpperCase()===TU||String(r.grp||"").toUpperCase()===TU)).sort((a,b)=>(b.score||0)-(a.score||0)):[];
