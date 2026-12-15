@@ -2276,7 +2276,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-15.350";
+const APP_VERSION="2026-12-15.351";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -7676,22 +7676,40 @@ try{if(firebase.messaging&&firebase.messaging.isSupported())messaging=firebase.m
 const pushSupported=()=>!!messaging&&"Notification" in window&&"serviceWorker" in navigator&&window.isSecureContext;
 const pushOn=()=>pushSupported()&&Notification.permission==="granted"&&!!pushToken;
 function tokenKey(t){let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return "t"+(h>>>0).toString(36)+t.length;}
-async function getSwReg(){return navigator.serviceWorker.getRegistration("./").then(r=>r||navigator.serviceWorker.register("./sw.js",{scope:"./"})).then(()=>navigator.serviceWorker.ready);}
+/* 351: 단계마다 시간 제한 — 안드로이드에서 「알림 켜기」가 눌린 채 반응이 없던 것(어느 단계에서 멈추는지 「알림 점검」에 남김) */
+let pushStep="";
+const withTO=(p,ms,what)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(Object.assign(new Error(what+" — "+Math.round(ms/1000)+"초 안에 응답 없음"),{code:"timeout"})),ms))]);
+async function getSwReg(){
+  pushStep="서비스 워커 등록";
+  let r=await withTO(navigator.serviceWorker.getRegistration("./"),8000,"서비스 워커 찾기");
+  if(!r)r=await withTO(navigator.serviceWorker.register("./sw.js",{scope:"./"}),15000,"서비스 워커 등록");
+  if(r.active)return r;
+  pushStep="서비스 워커 켜기";
+  const w=r.installing||r.waiting;
+  if(w)await withTO(new Promise(res=>{const f=()=>{if(w.state==="activated"||r.active){w.removeEventListener("statechange",f);res();}};w.addEventListener("statechange",f);f();}),15000,"서비스 워커 켜기("+w.state+")");
+  if(r.active)return r;
+  return withTO(navigator.serviceWorker.ready,8000,"서비스 워커 준비");
+}
 async function saveToken(){
   const reg=await getSwReg();
-  const t=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+  pushStep="알림 토큰 받기";
+  const t=await withTO(messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg}),20000,"알림 토큰 받기");
   if(!t)throw new Error("토큰 없음");
   pushToken=t;
-  await R("tokens/"+uid+"/"+tokenKey(t)).set({token:t,ts:firebase.database.ServerValue.TIMESTAMP,ua:navigator.userAgent.slice(0,180)});
+  pushStep="토큰 저장";
+  await withTO(R("tokens/"+uid+"/"+tokenKey(t)).set({token:t,ts:firebase.database.ServerValue.TIMESTAMP,ua:navigator.userAgent.slice(0,180)}),15000,"토큰 저장");
+  pushStep="";
 }
 let pushErr="";   // 350: 알림 연결 실패 이유 — 「알림 점검」 창에 그대로 보임(토스트는 놓치기 쉬움)
 async function enablePush(){
   try{
-    const perm=await Notification.requestPermission();
-    if(perm!=="granted"){pushErr=perm==="denied"?"알림 권한 차단(denied)":"알림 허용을 누르지 않음";track("push_fail");renderPushCard();renderAllBell();openPushDiag();return;}
+    pushStep="알림 권한 묻기";
+    const perm=await withTO(Promise.resolve(Notification.requestPermission()),30000,"알림 권한 묻기");
+    if(perm!=="granted"){pushErr=perm==="denied"?"알림 권한 차단(denied)":"알림 허용을 누르지 않음";track("push_fail");renderPushCard();renderAllBell();openPushDiag();return false;}
     await saveToken();pushErr="";toast("이 기기에서 알림을 받습니다.");track("push_on");
-  }catch(e){pushErr=String((e&&(e.code||e.name))||"")+" "+String((e&&e.message)||e||"");track("push_fail");renderPushCard();renderAllBell();openPushDiag();return;}
+  }catch(e){pushErr=(pushStep?"["+pushStep+"] ":"")+String((e&&(e.code||e.name))||"")+" "+String((e&&e.message)||e||"");track("push_fail");renderPushCard();renderAllBell();openPushDiag();return false;}
   renderPushCard();renderInfo();renderAllBell();try{syncAlarmMarks();}catch(e){}
+  return true;
 }
 /* 350: 알림 점검 — 안드로이드에서 「알림 켜기」를 눌러도 반응이 없던 문제(사용자 신고) 원인 확인용. 저장 없음 */
 function pushBrowser(){const u=navigator.userAgent;
@@ -7701,7 +7719,8 @@ async function openPushDiag(){
   const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=closeProfile;c.appendChild(x);
   c.appendChild(el("h3",null,"알림 점검"));
   const perm="Notification" in window?Notification.permission:"없음";
-  let swOk="확인 중";try{const r=await navigator.serviceWorker.getRegistration("./");swOk=r&&r.active?"켜짐":"없음";}catch(e){swOk="오류";}
+  let swOk="확인 중";try{const r=await withTO(navigator.serviceWorker.getRegistration("./"),5000,"서비스 워커 찾기");
+    if(!r)swOk="없음";else{const p=[];if(r.active)p.push("켜짐");if(r.installing)p.push("설치 중("+r.installing.state+")");if(r.waiting)p.push("대기 중");if(!p.length)p.push("등록만 됨");p.push(navigator.serviceWorker.controller?"화면 연결됨":"화면 연결 안 됨");swOk=p.join(" · ");}}catch(e){swOk="오류: "+(e.message||e);}
   const rows=[["브라우저",pushBrowser()+(isStandalone()?" · 홈 화면 앱":" · 브라우저 창")],["알림 지원",pushSupported()?"지원":"지원 안 함"],
     ["알림 권한",{granted:"허용",denied:"차단",default:"아직 안 물어봄"}[perm]||perm],["서비스 워커",swOk],["알림 연결",pushOn()?"연결됨":"안 됨"],["마지막 오류",pushErr||"없음"]];
   const tb=el("div","pdiag");rows.forEach(([k,v])=>{const r=el("div","pdr");r.appendChild(el("span",null,k));r.appendChild(el("b",null,v));tb.appendChild(r);});c.appendChild(tb);
@@ -7712,7 +7731,7 @@ async function openPushDiag(){
   else tip="알림이 연결돼 있어요. 「시험 알림」이 안 뜨면 휴대폰의 방해 금지·절전 모드, Chrome 앱 알림 설정을 확인하세요.";
   c.appendChild(el("p","hp",tip));
   const bt=el("div","pdbt");
-  if(pushSupported()&&perm!=="denied"){const b=el("button","btn pri",pushOn()?"다시 연결":"알림 켜기 · 다시 연결");b.onclick=async()=>{b.disabled=true;await enablePush();if(!$("pOv").hidden&&$("pCard").querySelector(".pdiag"))openPushDiag();};bt.appendChild(b);}
+  if(pushSupported()&&perm!=="denied"){const b=el("button","btn pri",pushOn()?"다시 연결":"알림 켜기 · 다시 연결");b.onclick=async()=>{b.disabled=true;b.textContent="연결 중…";let ok=false;try{ok=await enablePush();}finally{b.disabled=false;}if(ok&&!$("pOv").hidden&&$("pCard").querySelector(".pdiag"))openPushDiag();};bt.appendChild(b);}
   if(perm==="granted"){const b=el("button","btn","이 기기에 시험 알림");b.onclick=async()=>{try{const r=await getSwReg();await r.showNotification("FS Portal 시험 알림",{body:"이 알림이 보이면 휴대폰 알림 표시는 정상입니다.",icon:"icons/icon-192-p2.png",tag:"fs-test"});toast("시험 알림을 보냈어요.");}catch(e){toast("시험 알림 실패: "+(e.message||e));}};bt.appendChild(b);}
   c.appendChild(bt);$("pOv").hidden=false;track("push_diag");
 }
@@ -7762,7 +7781,9 @@ function drawRoomAlarms(){
     const b=el("button","switch"+(on?" on":""));b.type="button";b.setAttribute("role","switch");b.setAttribute("aria-checked",on?"true":"false");b.setAttribute("aria-label",label+" 알림");if(id)b.dataset.room=id;b.onclick=fn;r.appendChild(b);return r;};
   const a=alarmSummary(),push=pushOn();
   const top=sw(!a.all,"이 기기 전체 알림",a.all?"모든 대화방 알림이 꺼져 있습니다 (멘션·1:1 포함)":!push?"휴대폰 알림은 아직 안 켬 — 켜면 이 기기로 알림이 옵니다":"끄면 아래 방 설정과 상관없이 이 기기에 알림이 오지 않습니다",async()=>{
-    if(!push&&!a.all){await enablePush();renderAllBell();syncAlarmMarks();return;}
+    if(!push&&!a.all){const sb=top.querySelector(".switch"),sm=top.querySelector("small");sb.disabled=true;sb.setAttribute("aria-busy","true");if(sm)sm.textContent="휴대폰 알림 연결 중… (최대 1분)";
+      let ok=false;try{ok=await enablePush();}finally{sb.disabled=false;sb.removeAttribute("aria-busy");}
+      renderAllBell();syncAlarmMarks();if(ok&&ralOpen&&!$("pOv").hidden&&$("pCard").querySelector(".ralrow"))drawRoomAlarms();return;}
     if(!a.all&&!confirm("이 기기에서 모든 대화방 알림을 끌까요?\n(멘션·1:1 알림도 오지 않습니다)"))return;await setMute("_all",!a.all);});
   top.classList.add("raltop");c.appendChild(top);
   c.appendChild(el("p","hp","방마다 켜고 끌 수 있어요. 끈 방은 앱 아이콘 숫자에서 빠지고 알림이 오지 않습니다(@멘션은 옵니다). 처음 설정은 우리 팀·전체공지·FS·Slack 채널 켬, 다른 팀·사무소 방 끔입니다."));
