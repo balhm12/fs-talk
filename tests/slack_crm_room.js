@@ -1,10 +1,14 @@
 // 353: #new-crm-fs-오류-개선 → 포털 채널 방 sk_crm 만(팀·사무소방 복사·요청함·현장 판정 없음), 포털에서 쓰면 Slack 으로
 const assert=require('assert');const t=require('./slack_pull.js');t.cache.at='tok';
 const now=Date.now()/1000, CH='C0CSMM0EYAW';
-t.hist[CH]=[{ts:(now-30).toFixed(6),user:'U2',text:'<기술 요청>\n<인계 : FS WEST>\n기관명 : 테스트병원\n장비 : XN-1000\n요청사항 : 이동합니다'}];
+t.hist[CH]=[{ts:(now-40*86400).toFixed(6),user:'U2',text:'40일 전 오류 글'},{ts:(now-30).toFixed(6),user:'U2',text:'<기술 요청>\n<인계 : FS WEST>\n기관명 : 테스트병원\n장비 : XN-1000\n요청사항 : 이동합니다'}];
 t.g.slackPull(true);
 const room=(t.db.talk.msgs||{}).sk_crm||{};
-const vs=Object.values(room);
+const vs=Object.values(room).filter(v=>!/40일 전/.test(v.text));
+// 356: 채널 방만 있는 채널은 처음 한 번 지난 글 전부(oldest 없이 받음)
+assert(Object.values(room).some(v=>/40일 전/.test(v.text)),'40일 전 글도 채널 방에');
+assert(t.props['SLK_CHAN_ALL_'+CH]==='1'&&t.props['SLK_CHAN_BF_'+CH]==='1','지난 글 채우기 끝 표시');
+assert(t.calls.some(u=>u.includes('conversations.history')&&u.includes(CH)&&!u.includes('oldest')),'oldest 없이 처음부터');
 assert(vs.length===1&&vs[0].uid==='slack'&&vs[0].slk.ch===CH&&vs[0].slk.cn==='new-crm-fs-오류-개선','채널 글이 sk_crm 방에');
 const copies=Object.keys(t.db.talk.msgs).filter(r=>r!=='sk_crm').some(r=>Object.values(t.db.talk.msgs[r]).some(v=>v.slk&&v.slk.ch===CH));
 assert(!copies,'팀·사무소방에 복사하지 않음');
