@@ -780,6 +780,17 @@ const SLACK_CH = {
 };
 const SLK_FEED_KEEP_DAYS = 30;
 
+/* 357: Slack API 오류를 사람이 알아볼 말로(토큰·내용은 넣지 않음) */
+function slkErrText_(m, C){
+  const ch = C && C.name ? '#'+C.name : '그 채널';
+  if(/not_in_channel/.test(m)) return 'fs-portal 앱이 '+ch+' 에 들어가 있지 않습니다 — Slack 그 채널에서 /invite @fs-portal 을 해 주세요';
+  if(/channel_not_found/.test(m)) return ch+' 을(를) 찾지 못했습니다 — 비공개 채널이면 /invite @fs-portal 로 앱을 넣어 주세요';
+  if(/missing_scope/.test(m)) return 'Slack 앱 권한이 모자랍니다(비공개 채널이면 groups:history·groups:read 권한 필요)';
+  if(/is_archived/.test(m)) return ch+' 은(는) 보관된 채널이라 글을 쓸 수 없습니다';
+  if(/ratelimited/.test(m)) return 'Slack 이 잠시 막았습니다 — 1분 뒤 다시 보내 주세요';
+  const k = (m.match(/Slack [\w.]+: ([\w_]+)/)||[])[1];
+  return 'Slack 전송 실패'+(k ? ' ('+k+')' : '');
+}
 function slackApi_(method, params, post){
   const tok = P_('SLACK_BOT_TOKEN'); if(!tok) throw new Error('SLACK_BOT_TOKEN 없음');
   let r, j;
@@ -896,12 +907,12 @@ function slackPull(force, opt){
       const C = SLACK_CH[ch];
       if(C.type === 'chan' && !PR['SLK_CHAN_ALL_'+ch]){   // 356: 채널 방만 있는 채널(NEW CRM 오류 개선)은 처음 한 번 채널의 지난 글 전부
         try{ if(slkChanBackfill_(ch, C, names, 0, {pages:60, budget:150000})){ props.setProperty('SLK_CHAN_ALL_'+ch, '1'); props.setProperty('SLK_CHAN_BF_'+ch, '1'); PR['SLK_CHAN_BF_'+ch] = '1'; } }
-        catch(e){ meta.err = '채널 방 지난 글 채우기: '+String(e.message||e).slice(0,160); console.error(e); }
+        catch(e){ meta.err = '#'+C.name+' 지난 글 채우기: '+slkErrText_(String(e.message||e), C); console.error(e); }
       }
       if(C.type === 'chan' && PR['SLK_CHAN_ALL_'+ch] && !PR['SLK_IMG_DONE_'+ch] && !opt.newOnly && !cch.get('slkImgBf_'+ch)){   // 359: 지난 글 사진(4분에 한 번, 조금씩)
         cch.put('slkImgBf_'+ch, '1', 240);
         try{ if(slkImgBackfill_(ch, C, names, props, PR)){ props.setProperty('SLK_IMG_DONE_'+ch, '1'); meta.imgDone = true; } }
-        catch(e){ meta.err = '#'+C.name+' 지난 사진: '+String(e.message||e).slice(0,160); console.error(e); }
+        catch(e){ meta.err = '#'+C.name+' 지난 사진: '+slkErrText_(String(e.message||e), C); console.error(e); }
       }
       if(C.pr && C.type !== 'chan' && !PR['SLK_CHAN_BF_'+ch]){   // 224: 처음 한 번 — 최근 7일 채널 글을 채널 방에(팀 방에는 새 글부터)
         try{ slkChanBackfill_(ch, C, names, now - 7*864e5); props.setProperty('SLK_CHAN_BF_'+ch, '1'); }catch(e){ meta.err = '채널 방 채우기: '+String(e.message||e).slice(0,160); console.error(e); }
@@ -1605,7 +1616,9 @@ function slackSend_(req){
   cache.put('slks:'+uid, '1', 2);
   const C = SLACK_CH[ch], name = String(me.name||'').slice(0,20);
   const esc = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const j = slackApi_('chat.postMessage', {channel:ch, text:esc, username:name+' (FS Portal)', unfurl_links:false}, true);
+  let j;
+  try{ j = slackApi_('chat.postMessage', {channel:ch, text:esc, username:name+' (FS Portal)', unfurl_links:false}, true); }
+  catch(e){ console.error(e); return {ok:false, err:slkErrText_(String(e.message||e), C), ver:NOTIFY_VER}; }   // 357: 서버 오류 대신 원인을 알려 줌
   if(!j || !j.ts) return {ok:false,err:'Slack 전송 실패',ver:NOTIFY_VER};
   const now = Date.now(), key = 's'+slkKey_(j.ts);
   const v = {uid:uid, name:name, text:text.slice(0,4000), ts:now, slk:{ch:ch, ts:j.ts, cn:C.name, out:true}};
