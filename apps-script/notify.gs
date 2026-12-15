@@ -134,7 +134,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v89';
+const NOTIFY_VER = 'v90';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -893,7 +893,11 @@ function slackPull(force, opt){
     let added = 0;
     Object.keys(SLACK_CH).forEach(function(ch){
       const C = SLACK_CH[ch];
-      if(C.pr && !PR['SLK_CHAN_BF_'+ch]){   // 224: 처음 한 번 — 최근 7일 채널 글을 채널 방에(팀 방에는 새 글부터)
+      if(C.type === 'chan' && !PR['SLK_CHAN_ALL_'+ch]){   // 356: 채널 방만 있는 채널(NEW CRM 오류 개선)은 처음 한 번 채널의 지난 글 전부
+        try{ if(slkChanBackfill_(ch, C, names, 0, {pages:60, budget:150000})){ props.setProperty('SLK_CHAN_ALL_'+ch, '1'); props.setProperty('SLK_CHAN_BF_'+ch, '1'); PR['SLK_CHAN_BF_'+ch] = '1'; } }
+        catch(e){ meta.err = '채널 방 지난 글 채우기: '+String(e.message||e).slice(0,160); console.error(e); }
+      }
+      if(C.pr && C.type !== 'chan' && !PR['SLK_CHAN_BF_'+ch]){   // 224: 처음 한 번 — 최근 7일 채널 글을 채널 방에(팀 방에는 새 글부터)
         try{ slkChanBackfill_(ch, C, names, now - 7*864e5); props.setProperty('SLK_CHAN_BF_'+ch, '1'); }catch(e){ meta.err = '채널 방 채우기: '+String(e.message||e).slice(0,160); console.error(e); }
       }
       const oldLast = PR['SLK_TS_'+ch] || String((now - 3*864e5)/1000);
@@ -1631,10 +1635,15 @@ function slkMarkCso_(m, name){
   c[m.user] = {n:String(name).slice(0,40), at:Date.now()};
   dbPut_('talk/slack/cso/'+m.user, c[m.user]);
 }
-function slkChanBackfill_(ch, C, names, since){
-  let cursor = '', page = 0;
+function slkChanBackfill_(ch, C, names, since, o){
+  o = o || {};
+  const maxPage = o.pages || 3, t0 = Date.now(), own = !SLK_BATCH;
+  if(own && o.pages){ SLK_BATCH = {upd:{}, ck:[], failed:false, err:''}; SLK_REQC = null; }   // 356: 지난 글이 많을 때 100건씩 한 번에 씀
+  let cursor = '', page = 0, done = true;
+  try{
   do{
-    const prm = {channel:ch, oldest:String(since/1000), limit:200}; if(cursor) prm.cursor = cursor;
+    if(o.budget && Date.now() - t0 > o.budget){ done = false; break; }   // 시간이 모자라면 다음 실행에 처음부터 다시(같은 글은 같은 자리에 덮어씀)
+    const prm = {channel:ch, limit:200}; if(since) prm.oldest = String(since/1000); if(cursor) prm.cursor = cursor;
     const j = slackApi_('conversations.history', prm);
     (j.messages||[]).forEach(function(m){
       if(m.subtype && ['bot_message','thread_broadcast','file_share'].indexOf(m.subtype) < 0) return;
@@ -1644,7 +1653,11 @@ function slkChanBackfill_(ch, C, names, since){
       slkToChan_(m, String(m.text||''), slkClean_(String(m.text||'')), who, Math.round(+m.ts*1000), ch, C, {noTeam:true});
     });
     cursor = j.response_metadata && j.response_metadata.next_cursor || '';
-  }while(cursor && ++page < 3);
+  }while(cursor && ++page < maxPage);
+  if(cursor && page >= maxPage) done = false;
+  if(own && SLK_BATCH){ slkBatchFlush_(); if(SLK_BATCH.failed) done = false; }
+  }finally{ if(own && o.pages){ SLK_BATCH = null; SLK_REQC = null; } }
+  return done;
 }
 /* 현장 마무리 보고(「○○병원 마칩니다」)에 열린 요청의 기관명이 있으면 요청에 표시 — 자동으로 닫지는 않음 */
 /* 215: 현장 글(#group-sysmex-talk)의 기관명이 열린 요청과 맞으면 (사용자 결정 2026-11-09)
