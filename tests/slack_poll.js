@@ -6,8 +6,8 @@ t.g.slackPull(true);                      // 처음(채우기·한 번 작업)
 delete t.props.SLK_EV_AT;
 const idle1=run(1), idle5=run(5);
 console.log('이벤트 없음: 매분',idle1,'회 · 5분째',idle5,'회');
-assert(idle1<=6,'이벤트 없을 때 한 번에 6회 이하 (예전 8회): '+idle1);
-assert(idle5<=7,'5분째(상태 기록 포함) 7회 이하: '+idle5);
+assert(idle1<=7,'이벤트 없을 때 한 번에 7회 이하 (예전 8회, 353 채널 하나 더 = +1): '+idle1);
+assert(idle5<=8,'5분째(상태 기록 포함) 8회 이하 (353 채널 하나 더): '+idle5);
 t.props.SLK_EV_AT=String(RD.now()-3600e3);  // 1시간 전 이벤트 → 이벤트로 받는 중
 const ev1=run(1), ev5=run(5);
 console.log('이벤트 받는 중: 매분',ev1,'회 · 5분째',ev5,'회');

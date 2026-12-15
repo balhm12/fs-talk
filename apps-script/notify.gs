@@ -11,7 +11,7 @@
  *   DB_URL      : https://fs-talk-fa383-default-rtdb.asia-southeast1.firebasedatabase.app
  */
 const APP_URL = 'https://balhm12.github.io/fs-talk/';
-const ROOM_NAME = {all:'전체방',notice:'전체공지',ts:'FS',cs:'CS',west:'FS WEST',east:'FS EAST',central:'FS CENTRAL',daejeon:'대전 사무소',gwangju:'광주 사무소',south:'FS SOUTH',busan:'부산 사무소',daegu:'대구 사무소',fss:'FSS Team',fsom:'FSOM Team',sk_cso:'Slack · CSO 요청',sk_night:'Slack · CS쉐어링 요청',sk_talk:'Slack · group-sysmex-talk'};
+const ROOM_NAME = {all:'전체방',notice:'전체공지',ts:'FS',cs:'CS',west:'FS WEST',east:'FS EAST',central:'FS CENTRAL',daejeon:'대전 사무소',gwangju:'광주 사무소',south:'FS SOUTH',busan:'부산 사무소',daegu:'대구 사무소',fss:'FSS Team',fsom:'FSOM Team',sk_cso:'Slack · CSO 요청',sk_night:'Slack · CS쉐어링 요청',sk_talk:'Slack · group-sysmex-talk',sk_crm:'Slack · NEW CRM 오류 개선'};
 const ROOM_SCOPE = {west:['FS WEST'],east:['FS EAST'],central:['FS CENTRAL'],daejeon:['FS CENTRAL','대전'],gwangju:['FS CENTRAL','광주'],south:['FS SOUTH'],busan:['FS SOUTH','부산'],daegu:['FS SOUTH','대구'],fss:['FSS Team'],fsom:['FSOM Team']};
 
 function P_(k){ return PropertiesService.getScriptProperties().getProperty(k); }
@@ -134,7 +134,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v88';
+const NOTIFY_VER = 'v89';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -327,7 +327,7 @@ const FIXED_ROOMS = ['notice','ts','cs','west','east','central','daejeon','gwang
  * 서버는 서비스 권한으로 대화를 읽으므로, 읽기 전에 요청한 사람이 그 방을 볼 수 있는지 다시 확인한다.
  * (전체방·공지·FS·CS = 승인된 누구나, 팀·사무소 방 = 그 팀(+사무소)과 관리자) */
 function canReadFixedRoom_(uid, me, room){
-  if(['all','notice','ts','cs','sk_cso','sk_night','sk_talk'].indexOf(room) >= 0) return true;   // 224: Slack 채널 방도 승인된 누구나
+  if(['all','notice','ts','cs','sk_cso','sk_night','sk_talk','sk_crm'].indexOf(room) >= 0) return true;   // 224: Slack 채널 방도 승인된 누구나
   if(db_('talk/admins/'+uid) === true) return true;
   const cf = roomCfg_()[room];   // 312: 관리자가 정한 공개 범위가 있으면 그것만(규칙 talk/msgs/$room 과 같은 조건)
   if(cf && cf.t) return !!(me && cf.x !== true && cf.t[me.team] === true);
@@ -774,6 +774,7 @@ const SLACK_CH = {
   C0AT8RP3QDN: {k:'cso',   name:'handover-cso-fsg',      type:'req',  pr:'sk_cso'},     // CSO → FSG 기술 문의 이관
   C0AHFJGKMTL: {k:'night', name:'handover-cssharing-fsg', type:'req',  pr:'sk_night'},   // 야간 전화 접수(CS쉐어링) 인계
   C0C6U7RQ44D: {k:'talk',  name:'group-sysmex-talk',      type:'feed', pr:'sk_talk'},    // 현장 대화
+  C0CSMM0EYAW: {k:'crm',   name:'new-crm-fs-오류-개선',  type:'chan', pr:'sk_crm'},     // 353: NEW CRM 오류 개선 — 채널 방만(팀 방 복사·요청함·현장 판정 없음)
   C0CKH9GLFJN: {k:'parts', name:'group-부품출고신청_seoul', type:'parts', pr:null, room:'fsom'}   // 317: 부품 출고 신청 → FSOM 팀방(담당·출고·완료)
   // 224: pr = 포털의 채널 방(Slack ↔ 포털 양쪽). 채널 글은 그 방 + 해당 팀·사무소방에도 보임(slkToChan_)
 };
@@ -917,6 +918,7 @@ function slackPull(force, opt){
             if(C.type === 'req') slkMarkCso_(m, slkPerson_(who));
             slkToChan_(m, raw, text, slkPerson_(who), at, ch, C);   // 224: 모든 맨 위 글 → 채널 방 + 해당 팀·사무소방
           }
+          if(C.type === 'chan') return;   // 353: 채널 방만 쓰는 채널(요청·현장 판정 없음)
           if(C.type === 'feed' && /<\s*(기술|학술)\s*요청\s*>/.test(text)){   // 202: 요청 양식은 요청함 쪽으로
             if(!hTeam && (/학술\s*요청/.test(text) || !/<\s*인계\s*:\s*FS/i.test(text))) return;   // 학술요청·CSO 인계·CSO 완료(<완료 : 이름>)는 FSG 요청 아님(머리말에 FS 팀으로 전달하면 요청). 324: 321 에서 넣었던 CSO 완료 글은 다시 뺌(사용자 결정 「CSO에서 완료된건은 요청에서 제외」)
           }
@@ -1280,6 +1282,7 @@ function slkTeamRooms_(raw, text, name, C){
   while((m = re.exec(String(raw||'')))) add(SLK_GRP_ROOM[m[1].toLowerCase()]);
   if(!grp.length){ const re2 = /인계\s*:\s*FS\s*(WEST|EAST|CENTRAL|SOUTH)\s*(대전|광주|부산|대구)?/gi; while((m = re2.exec(String(text||'')))) add(slkTeamRoom_(m[1], m[2])); }
   const au = slkRoomFor_(name, slkRoster_()), author = au === 'all' ? '' : au;
+  if(C.type === 'chan') return [];   // 353: 채널 방만 — 팀·사무소방에 복사하지 않음
   if(C.type === 'req') return grp.length ? grp : (author ? [author] : (C.k === 'night' ? slkNightRooms_(raw, text) : []));
   return author ? [author] : grp;
 }
@@ -1377,7 +1380,7 @@ function slkReqDedup233_(){   // 한 번 — 같은 Slack 글(ts)로 두 건 생
 }
 function slkLinkFix229_(){   // 한 번 — 이미 들어온 주소만 있는 글을 펼침
   let n = 0;
-  ['sk_talk','sk_cso','sk_night'].forEach(function(room){
+  ['sk_talk','sk_cso','sk_night','sk_crm'].forEach(function(room){
     const all = dbQuery_('talk/msgs/'+room,'orderBy="$key"&startAt="s"&endAt="s~"') || {};
     Object.keys(all).forEach(function(k){
       const v = all[k]; if(!v || v.uid !== 'slack' || !SLK_LINK_RE.test(String(v.text||'').trim())) return;
