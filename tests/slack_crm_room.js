@@ -1,0 +1,19 @@
+// 353: #new-crm-fs-오류-개선 → 포털 채널 방 sk_crm 만(팀·사무소방 복사·요청함·현장 판정 없음), 포털에서 쓰면 Slack 으로
+const assert=require('assert');const t=require('./slack_pull.js');t.cache.at='tok';
+const now=Date.now()/1000, CH='C0CSMM0EYAW';
+t.hist[CH]=[{ts:(now-30).toFixed(6),user:'U2',text:'<기술 요청>\n<인계 : FS WEST>\n기관명 : 테스트병원\n장비 : XN-1000\n요청사항 : 이동합니다'}];
+t.g.slackPull(true);
+const room=(t.db.talk.msgs||{}).sk_crm||{};
+const vs=Object.values(room);
+assert(vs.length===1&&vs[0].uid==='slack'&&vs[0].slk.ch===CH&&vs[0].slk.cn==='new-crm-fs-오류-개선','채널 글이 sk_crm 방에');
+const copies=Object.keys(t.db.talk.msgs).filter(r=>r!=='sk_crm').some(r=>Object.values(t.db.talk.msgs[r]).some(v=>v.slk&&v.slk.ch===CH));
+assert(!copies,'팀·사무소방에 복사하지 않음');
+assert(!Object.values(t.db.talk.slack.req||{}).some(r=>r.ch===CH),'요청함에 넣지 않음');
+assert(!Object.values(t.db.talk.slack.feed||{}).some(r=>r.ch===CH),'현장 대화 기록(feed)에 넣지 않음');
+// 포털 → Slack
+t.db.talk.users={u9:{name:'테스트2',team:'FS WEST',status:'approved'}};
+const r=t.g.slackSend_({idToken:'tok-u9',room:'sk_crm',text:'시험 글'});
+assert(r.ok,'포털에서 쓴 글 전송: '+JSON.stringify(r));
+assert(t.sent.some(p=>p.channel===CH&&/시험 글/.test(p.text)),'Slack 채널로 보냄');
+assert(Object.values(t.db.talk.msgs.sk_crm).some(v=>v.slk&&v.slk.out),'채널 방에 보낸 글 저장');
+console.log('slack_crm_room ok');
