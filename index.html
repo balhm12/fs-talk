@@ -2276,7 +2276,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-15.351";
+const APP_VERSION="2026-12-15.352";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -7701,7 +7701,17 @@ async function saveToken(){
   pushStep="";
 }
 let pushErr="";   // 350: 알림 연결 실패 이유 — 「알림 점검」 창에 그대로 보임(토스트는 놓치기 쉬움)
-async function enablePush(){
+/* 352: 어디서 눌러도 연결 중 표시 — 눌린 버튼 잠금 + 끝날 때까지 안내, 두 번 실행 막기 */
+let pushBusy=false;
+async function enablePush(btn){
+  if(pushBusy){toast("휴대폰 알림 연결 중이에요… 잠시만 기다려 주세요.");return false;}
+  const b=(btn&&btn.nodeType===1)?btn:(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("button,.srow,[role=button]"));
+  pushBusy=true;const t0=b&&b.tagName==="BUTTON"&&!b.classList.contains("switch")?b.textContent:null;
+  if(b){b.setAttribute("aria-busy","true");if(b.tagName==="BUTTON")b.disabled=true;if(t0!==null)b.textContent="연결 중…";}
+  const te=$("toast");te.textContent="휴대폰 알림 연결 중… (최대 1분)";te.classList.add("on");clearTimeout(toast._t);
+  try{return await enablePush0();}finally{pushBusy=false;if(b){b.removeAttribute("aria-busy");if(b.tagName==="BUTTON")b.disabled=false;if(t0!==null&&b.isConnected)b.textContent=t0;}if(te.textContent.startsWith("휴대폰 알림 연결 중"))te.classList.remove("on");}
+}
+async function enablePush0(){
   try{
     pushStep="알림 권한 묻기";
     const perm=await withTO(Promise.resolve(Notification.requestPermission()),30000,"알림 권한 묻기");
@@ -7756,7 +7766,7 @@ function renderAllBell(){
 $("newRoomBtn").onclick=()=>openGroupCreate();
 $("meHead").onclick=()=>go("settings");
 $("allBell").onclick=async()=>{
-  if(!pushOn()){await enablePush();renderAllBell();return;}
+  if(!pushOn()){await enablePush($("allBell"));renderAllBell();return;}
   openRoomAlarms();return;   // 226: 전체·방별 알림 한 화면에서
   const off=!myMute._all;
   if(off&&!confirm("이 기기에서 모든 대화방 알림을 끌까요?\n(멘션·1:1 알림도 오지 않습니다. 다시 누르면 켜집니다)"))return;
@@ -7819,7 +7829,7 @@ function renderPushCard(){
   const c=el("div","inst");
   c.appendChild(el("b",null,"🔔 새 메시지 알림 받기"));
   if(Notification.permission==="denied"){c.appendChild(document.createTextNode("알림이 차단돼 있어요. 휴대폰(또는 브라우저) 설정 → 알림에서 FS Portal을 허용한 뒤 다시 열어 주세요."));}
-  else{c.appendChild(document.createTextNode("앱을 닫아 둬도 새 메시지가 오면 알려 드려요."));c.appendChild(el("br"));const b=el("button","btn pri","알림 켜기");b.onclick=enablePush;c.appendChild(b);}
+  else{c.appendChild(document.createTextNode("앱을 닫아 둬도 새 메시지가 오면 알려 드려요."));c.appendChild(el("br"));const b=el("button","btn pri","알림 켜기");b.onclick=()=>enablePush(b);c.appendChild(b);}
   box.appendChild(c);
 }
 async function notifyRegister(){
