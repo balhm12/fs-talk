@@ -1718,6 +1718,7 @@ html[data-theme=dark] .stalk b{color:#8CC4F5}
 .mutemk{position:absolute;right:6px;bottom:18px;width:16px;height:16px;border-radius:50%;background:#C62F34;color:#fff;display:flex;align-items:center;justify-content:center}.mutemk svg{width:11px;height:11px}#rChat,#tChat{position:relative}
 .ralrow{display:flex;align-items:center;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);min-height:44px}.ralrow .ralt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ralrow .ralt b{font-size:15px}.ralrow .ralt small{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ralrow.raltop{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 4px;background:var(--soft)}.ralrow.dim{opacity:.55}.ralg{margin:14px 0 2px;font-size:12px;font-weight:700;color:var(--sub)}
 .slkrr{font-weight:700;color:#C62F34}html[data-theme=dark] .slkrr{color:#FF8A80}.slkrrb b{color:#C62F34}html[data-theme=dark] .slkrrb b{color:#FF8A80}
+.sthr{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;min-width:200px}.sthrh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--sub)}.sthrl{color:#005BAC;font-weight:600;text-decoration:none;padding:4px 0}html[data-theme=dark] .sthrl{color:#8CC4F5}.sthrm{font-size:12px;color:var(--sub)}.sthrr{padding-left:10px;border-left:2px solid var(--line)}.sthrn{display:flex;gap:6px;align-items:baseline;font-size:13px}.sthrn span{font-size:11px;color:var(--sub)}.sthrt{font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin-top:2px}.sthri{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.bubble .sthri a.img img{width:auto!important;height:auto!important;max-width:150px;max-height:150px}@media (pointer:coarse){.sthrl{padding:12px 0;margin:-8px 0}}
 .slkatt{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-top:6px;padding:8px 12px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:#005BAC;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;max-width:100%}.slkatt:hover{border-color:#005BAC}.slkatt.off{color:var(--sub);cursor:default;font-weight:500}html[data-theme=dark] .slkatt{color:#8CC4F5}html[data-theme=dark] .slkatt.off{color:var(--sub)}@media (pointer:coarse){.slkatt{min-height:44px}}
 .slkout{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:3px 4px 0;font-size:12px;font-weight:600;color:#611F69}.row.mine .slkout{justify-content:flex-end}.slkout a{color:#005BAC;text-decoration:none;font-weight:600;min-height:28px;display:inline-flex;align-items:center}html[data-theme=dark] .slkout{color:#D6A8D8}html[data-theme=dark] .slkout a{color:#8CC4F5}
 .slkroomack{margin:2px 0 0 4px;font-size:12px;font-weight:600;color:#1E7A24}html[data-theme=dark] .slkroomack{color:#6FD27A}
@@ -2277,7 +2278,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-15.359";
+const APP_VERSION="2026-12-15.360";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -4636,6 +4637,22 @@ const SLK_ST={new:"새 요청",doing:"처리 중",done:"완료"},slkStL=r=>r.st=
 function slkAckOf(m){if(!m||!m.slk||!m.slk.ts)return null;const ts=String(m.slk.ts);let hit=null;for(const k in slkReq){const r=slkReq[k];if(r&&r.ack&&String(r.ts)===ts&&(!r.ch||!m.slk.ch||r.ch===m.slk.ch)){if(!hit||(r.ack.at||0)<(hit.at||0))hit=r.ack;}}return hit;}
 // 358: Slack 글의 「(첨부 n개 — Slack 에서 보기)」(서버 slkToChan_ 가 붙인 꼬리)를 떼어 「첨부 n개 · Slack에서 보기」 버튼으로 — 누르면 Slack 의 그 글(앱이 있으면 Slack 앱)
 function slkImgs(m){return m&&m.slk&&Array.isArray(m.slk.img)?m.slk.img.filter(x=>x&&x.id&&/^image\//.test(x.mime||"")):[];}   // 359
+function slkThreadEl(m){   // 360: Slack 스레드 답글을 원글 말풍선 아래에 모두 표시
+  const th=m.slk.th,tot=Math.max(+m.slk.thn||0,th.length);
+  const w=el("div","sthr");const hd=el("div","sthrh");hd.appendChild(el("span",null,"댓글 "+tot));
+  const u=slkUrl({ch:m.slk.ch,ts:m.slk.ts});
+  if(u){const a=el("a","sthrl","Slack 스레드 ›");a.href=u;a.target="_blank";a.rel="noopener";a.onclick=e=>{e.preventDefault();e.stopPropagation();openUrl(u);};hd.appendChild(a);}
+  w.appendChild(hd);
+  if(tot>th.length)w.appendChild(el("div","sthrm","앞의 댓글 "+(tot-th.length)+"개는 Slack에서 볼 수 있습니다"));
+  th.forEach(r=>{
+    const row=el("div","sthrr");const top=el("div","sthrn");top.appendChild(el("b",null,r.n||"Slack"));
+    const d=new Date(+r.at||0);top.appendChild(el("span",null,(ymd(d)===ymd(new Date())?"":(d.getMonth()+1)+"/"+d.getDate()+" ")+hm(d)));row.appendChild(top);
+    if(r.t){const tx=el("div","sthrt");tx.appendChild(richText(String(r.t)));row.appendChild(tx);}
+    if(Array.isArray(r.img)&&r.img.length){const g=el("div","sthri");r.img.forEach(im=>{if(im&&im.id)g.appendChild(fileView(Object.assign({mime:"image/jpeg"},im),Object.assign({},m,{name:r.n||m.name,ts:+r.at||m.ts,file:im})));});row.appendChild(g);}
+    w.appendChild(row);
+  });
+  return w;
+}
 function slkAttSplit(m){const t=String(m&&m.text||"");if(!m||!m.slk)return{text:t,n:0};const am=/\s*\(첨부 (\d+)개 — Slack 에서 보기\)\s*$/.exec(t);return am?{text:t.slice(0,am.index),n:+am[1]}:{text:t,n:0};}
 function slkAttEl(m,n){const u=slkUrl({ch:m.slk.ch,ts:m.slk.ts});const lb="첨부 "+n+"개";
   if(!u){const x=el("div","slkatt off");x.appendChild(icEl("doc","",16));x.appendChild(el("span",null,lb+" · Slack에서만 볼 수 있습니다"));return x;}
@@ -6156,7 +6173,8 @@ function renderMsgs(scroll,keep){
       qd.appendChild(el("b",null,"↪ "+(ro?ro.name:m.re.name)));qd.appendChild(el("span",null,String(ro?previewText(ro):(m.re.text||"")).replace(/\s+/g," ").slice(0,120)));qd.onclick=ev=>{ev.stopPropagation();jumpTo(m.re.id);};b.appendChild(qd);}
     if(m.file)b.appendChild(fileView(m.file,m));
     sim.forEach(im=>b.appendChild(fileView(im,Object.assign({},m,{file:im}))));   // 359: Slack 글 사진(드라이브로 옮겨 온 것)
-    {const sa=slkAttSplit(m);if(sa.text){const tx=el("div","tx");tx.appendChild(richText(sa.text,jumpId===m.id?jumpTerms:null));b.appendChild(tx);}if(sa.n)b.appendChild(slkAttEl(m,sa.n));}   // 358: Slack 첨부는 누르면 Slack 그 글로
+    {const sa=slkAttSplit(m);if(sa.text){const tx=el("div","tx");tx.appendChild(richText(sa.text,jumpId===m.id?jumpTerms:null));b.appendChild(tx);}if(sa.n)b.appendChild(slkAttEl(m,sa.n));}
+    if(m.slk&&Array.isArray(m.slk.th)&&m.slk.th.length)b.appendChild(slkThreadEl(m));   // 360: Slack 스레드 답글(댓글)   // 358: Slack 첨부는 누르면 Slack 그 글로
     bindMsgMenu(b,m);
     line.appendChild(b);
     if(!isTouch()){
