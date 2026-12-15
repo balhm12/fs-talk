@@ -2277,7 +2277,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-15.358";
+const APP_VERSION="2026-12-15.359";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -2786,7 +2786,7 @@ function watchGroup(id){
 }
 function parseMsg(v){
   if(!v||typeof v.text!=="string")return null;
-  return {text:v.text,ts:+v.ts||Date.now(),author:String(v.uid||""),name:String(v.name||""),
+  return {text:v.text==null?"":v.text,ts:+v.ts||Date.now(),author:String(v.uid||""),name:String(v.name||""),
     re:v.re&&typeof v.re==="object"&&v.re.id?v.re:null,edited:+v.edited||0,
     file:v.file&&typeof v.file==="object"&&v.file.id?v.file:null,tn:v.tn===true,slk:v.slk&&typeof v.slk==="object"?v.slk:null,pt:typeof v.pt==="string"&&/^pt_\d+_\d+$/.test(v.pt)?v.pt:null};   // 317: pt = 부품 출고 신청 id(FSOM 팀방)   // slk = Slack #group-sysmex-talk 에서 서버가 옮긴 글(200)
 }
@@ -2891,7 +2891,7 @@ const sktMuted=t=>myMute["sk_talk~"+t]===true;
 const sktOff=m=>!!m&&m.room==="sk_talk"&&!!m.slk&&Array.isArray(m.slk.tm)&&m.slk.tm.length>0&&m.slk.tm.every(sktMuted);
 function totalUnread(){return msgs.filter(m=>shown(m)&&showUnr(m.room)&&!isMuted(m.room)&&!sktOff(m)&&!isMine(m)&&m.ts>readFor(m)&&!slkReadElse(m)).length;}   // 알림을 꺼 둔 방은 아이콘 숫자에서 뺌
 const isImgF=f=>/^image\//.test(f&&f.mime||"");
-function previewText(m){if(m.text)return m.text;if(m.file)return isImgF(m.file)?"사진":"파일: "+m.file.name;return "";}
+function previewText(m){if(m.text)return m.text;if(slkImgs(m).length)return "사진";if(m.file)return isImgF(m.file)?"사진":"파일: "+m.file.name;return "";}
 const msgText=m=>m.text+(m.file?" "+m.file.name:"");
 function fmtTime(ts){const d=new Date(ts),t=new Date();if(ymd(d)===ymd(t))return hm(d);const y=new Date(t);y.setDate(t.getDate()-1);if(ymd(d)===ymd(y))return "어제";return (d.getMonth()+1)+"월 "+d.getDate()+"일";}
 let navStats=null,swNavForce=false;
@@ -4635,6 +4635,7 @@ const SLK_ST={new:"새 요청",doing:"처리 중",done:"완료"},slkStL=r=>r.st=
 // 242: 채널 방(CSO·CS쉐어링)·팀 방 복사본 글에 「✅ 확인」 — 요청의 ack(포털 확인 버튼·Slack ✅ 모두 req.ack)를 같은 Slack 글(ch·ts)로 찾아 표시(확인만, 방문·완료는 표시 안 함 — 전화 처리도 있음)
 function slkAckOf(m){if(!m||!m.slk||!m.slk.ts)return null;const ts=String(m.slk.ts);let hit=null;for(const k in slkReq){const r=slkReq[k];if(r&&r.ack&&String(r.ts)===ts&&(!r.ch||!m.slk.ch||r.ch===m.slk.ch)){if(!hit||(r.ack.at||0)<(hit.at||0))hit=r.ack;}}return hit;}
 // 358: Slack 글의 「(첨부 n개 — Slack 에서 보기)」(서버 slkToChan_ 가 붙인 꼬리)를 떼어 「첨부 n개 · Slack에서 보기」 버튼으로 — 누르면 Slack 의 그 글(앱이 있으면 Slack 앱)
+function slkImgs(m){return m&&m.slk&&Array.isArray(m.slk.img)?m.slk.img.filter(x=>x&&x.id&&/^image\//.test(x.mime||"")):[];}   // 359
 function slkAttSplit(m){const t=String(m&&m.text||"");if(!m||!m.slk)return{text:t,n:0};const am=/\s*\(첨부 (\d+)개 — Slack 에서 보기\)\s*$/.exec(t);return am?{text:t.slice(0,am.index),n:+am[1]}:{text:t,n:0};}
 function slkAttEl(m,n){const u=slkUrl({ch:m.slk.ch,ts:m.slk.ts});const lb="첨부 "+n+"개";
   if(!u){const x=el("div","slkatt off");x.appendChild(icEl("doc","",16));x.appendChild(el("span",null,lb+" · Slack에서만 볼 수 있습니다"));return x;}
@@ -6150,10 +6151,11 @@ function renderMsgs(scroll,keep){
       col.appendChild(who);
     }
     const line=el("div","line");
-    const b=el("div","bubble"+(m.file?" media"+(!m.text&&!m.re?" only":""):"")+(m.slk?" slkb":""));
+    const sim=slkImgs(m),b=el("div","bubble"+(m.file||sim.length?" media"+(!m.text&&!m.re?" only":""):"")+(m.slk?" slkb":""));
     if(m.re){const ro=byId.get(m.re.id),qd=el("div","quote");   // 원글을 불러왔으면 원글의 이름·내용으로 (답장에 적힌 인용은 고쳐 쓸 수 있으므로)
       qd.appendChild(el("b",null,"↪ "+(ro?ro.name:m.re.name)));qd.appendChild(el("span",null,String(ro?previewText(ro):(m.re.text||"")).replace(/\s+/g," ").slice(0,120)));qd.onclick=ev=>{ev.stopPropagation();jumpTo(m.re.id);};b.appendChild(qd);}
     if(m.file)b.appendChild(fileView(m.file,m));
+    sim.forEach(im=>b.appendChild(fileView(im,Object.assign({},m,{file:im}))));   // 359: Slack 글 사진(드라이브로 옮겨 온 것)
     {const sa=slkAttSplit(m);if(sa.text){const tx=el("div","tx");tx.appendChild(richText(sa.text,jumpId===m.id?jumpTerms:null));b.appendChild(tx);}if(sa.n)b.appendChild(slkAttEl(m,sa.n));}   // 358: Slack 첨부는 누르면 Slack 그 글로
     bindMsgMenu(b,m);
     line.appendChild(b);

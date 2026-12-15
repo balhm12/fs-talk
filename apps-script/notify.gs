@@ -134,7 +134,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v90';
+const NOTIFY_VER = 'v92';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -887,6 +887,7 @@ function slackPull(force, opt){
   let statDone = false;
   const lock = LockService.getScriptLock(); if(!lock.tryLock(opt.wait || 1000)) return;
   try{
+    SLK_IMG = null;   // 359: 사진 받기 한도는 한 번 돌 때마다 새로
     const names = {};
     const meta = {};   // 258: 지난 meta 를 읽지 않고 바뀐 칸만 덮어씀(읽기 1번 절약)
     if(!PR.SLK_TEAM){ try{ const a = slackApi_('auth.test',{}); meta.team = a.team_id; meta.teamName = a.team; meta.url = a.url; props.setProperty('SLK_TEAM', a.team_id||'1'); }catch(e){} }
@@ -896,6 +897,11 @@ function slackPull(force, opt){
       if(C.type === 'chan' && !PR['SLK_CHAN_ALL_'+ch]){   // 356: 채널 방만 있는 채널(NEW CRM 오류 개선)은 처음 한 번 채널의 지난 글 전부
         try{ if(slkChanBackfill_(ch, C, names, 0, {pages:60, budget:150000})){ props.setProperty('SLK_CHAN_ALL_'+ch, '1'); props.setProperty('SLK_CHAN_BF_'+ch, '1'); PR['SLK_CHAN_BF_'+ch] = '1'; } }
         catch(e){ meta.err = '채널 방 지난 글 채우기: '+String(e.message||e).slice(0,160); console.error(e); }
+      }
+      if(C.type === 'chan' && PR['SLK_CHAN_ALL_'+ch] && !PR['SLK_IMG_DONE_'+ch] && !opt.newOnly && !cch.get('slkImgBf_'+ch)){   // 359: 지난 글 사진(4분에 한 번, 조금씩)
+        cch.put('slkImgBf_'+ch, '1', 240);
+        try{ if(slkImgBackfill_(ch, C, names, props, PR)){ props.setProperty('SLK_IMG_DONE_'+ch, '1'); meta.imgDone = true; } }
+        catch(e){ meta.err = '#'+C.name+' 지난 사진: '+String(e.message||e).slice(0,160); console.error(e); }
       }
       if(C.pr && C.type !== 'chan' && !PR['SLK_CHAN_BF_'+ch]){   // 224: 처음 한 번 — 최근 7일 채널 글을 채널 방에(팀 방에는 새 글부터)
         try{ slkChanBackfill_(ch, C, names, now - 7*864e5); props.setProperty('SLK_CHAN_BF_'+ch, '1'); }catch(e){ meta.err = '채널 방 채우기: '+String(e.message||e).slice(0,160); console.error(e); }
@@ -1036,6 +1042,7 @@ function slackPull(force, opt){
     if(!opt.newOnly && (force || !evOn || min % 5 === 0 || cch.get('slkSyncPend'))){ cch.remove('slkSyncPend'); try{ slkSync_(names); }catch(e){ meta.err = '확인 맞추기: '+String(e.message||e).slice(0,160); console.error(e); } }
     // 319: 부품 출고 신청의 Slack 스레드 답글 읽기(포털·Slack 어느 쪽에서 처리해도 기록되게) — 10분마다(0·10·20…분), 답글이 바뀐 글만
     // 320: 처음에 3·13·23…분으로 잡았는데, Slack 이벤트를 받는 동안 시간 트리거는 5분 단위(0·5·10…분)에만 돌아 한 번도 실행되지 않았음(사용자 화면 「새 신청 15 · 출고 0」)
+    if(SLK_IMG){ if(SLK_IMG.err && !meta.err) meta.err = SLK_IMG.err; if(SLK_IMG.ok) meta.img = SLK_IMG.ok; }   // 359
     if(!opt.newOnly && (force || min % 10 === 0)){ try{ const pn = slkPartsSync_(names); if(pn) meta.ptSync = pn; }catch(e){ meta.err = '부품 출고 답글: '+String(e.message||e).slice(0,160); console.error(e); } }
     if(!opt.newOnly && min % 30 === 0){ try{ slkTrimFeed_(); }catch(e){ console.error(e); } }
     if(!opt.newOnly && (force || min % 5 === 0)){ try{ const er = slkEscalate_(); if(er) meta.esc = er; }catch(e){ console.error(e); } }
@@ -1559,9 +1566,17 @@ function slkMsgWrite_(upd, cks){
 function slkToChan_(m, raw, text, name, at, ch, C, opt){
   if(!C.pr) return;
   text = slkExpandLink_(m, text);
-  const files = (m.files||[]).length, t = (text + (files ? (text ? '\n' : '') + '(첨부 ' + files + '개 — Slack 에서 보기)' : '')).trim();
-  if(!t) return;
+  // 359: 사진은 드라이브 「FS Talk 첨부」로 받아 말풍선에 보이고(slk.img), 그 밖의 파일만 「첨부 n개 — Slack 에서 보기」
+  const imgs = []; let others = 0;
+  (m.files||[]).forEach(function(f){
+    if(!f || f.mode === 'tombstone') return;
+    if(slkIsImg_(f)){ let im = null; try{ im = slkImgOf_(f, C); }catch(e){ console.error(e); } if(im){ if(imgs.length < 10) imgs.push(im); return; } }
+    others++;
+  });
+  const t = (text + (others ? (text ? '\n' : '') + '(첨부 ' + others + '개 — Slack 에서 보기)' : '')).trim();
+  if(!t && !imgs.length) return;
   const key = 's'+slkKey_(m.ts), v = {uid:'slack', name:(name||'Slack').slice(0,40), text:t.slice(0,4000), ts:at, slk:{ch:ch, ts:m.ts, cn:C.name}};
+  if(imgs.length) v.slk.img = imgs;
   const trs = slkTeamRooms_(raw, text, name, C), tm = slkTeamsOf_(trs);
   if(tm.length) v.slk.tm = tm;   // 336: 글의 팀(그룹톡 팀별 알림)
   const upd = {}; upd[C.pr+'/'+key] = v;
@@ -1634,6 +1649,81 @@ function slkMarkCso_(m, name){
   const c = slkCso_(); if(c[m.user] && c[m.user].n === name) return;
   c[m.user] = {n:String(name).slice(0,40), at:Date.now()};
   dbPut_('talk/slack/cso/'+m.user, c[m.user]);
+}
+/* 359: Slack 글의 사진 → 드라이브 「FS Talk 첨부」(사용자 결정 2026-12-15 「사진만 · 줄인 사진」).
+ *  Slack 이 만든 미리보기(긴 변 1024px, 장당 0.2MB 안팎)를 받음 — 원본은 받지 않음. 앱에 files:read 권한이 있어야 함.
+ *  같은 Slack 파일은 한 번만 받음(talk/slack/imgs/{파일 id} = 드라이브 정보). 한 번 도는 동안 최대 20장·60초.
+ *  드라이브 공유 = 포털 첨부와 같이 「링크가 있으면 보기」(Slack 로그인 보호가 사라짐 — 사용자 확인) */
+let SLK_IMG = null;
+function slkImgState_(){ if(!SLK_IMG) SLK_IMG = {n:0, ok:0, cap:20, t0:Date.now(), map:null, off:false, err:'', chk:false}; return SLK_IMG; }
+function slkIsImg_(f){ return /^image\//.test(String(f && f.mimetype || '')) && !/svg/.test(String(f.mimetype||'')); }
+function slkFid_(f){ return String(f && f.id || '').replace(/[^A-Za-z0-9]/g,'').slice(0,40); }
+function slkImgMap_(){ const st = slkImgState_(); if(!st.map){ try{ st.map = db_('talk/slack/imgs') || {}; }catch(e){ st.map = {}; } } return st.map; }
+function slkImgOf_(f, C){
+  const st = slkImgState_(), key = slkFid_(f); if(!key) return null;
+  const map = slkImgMap_(), had = map[key];
+  if(had) return had.x ? null : had;
+  if(st.off || st.n >= st.cap || Date.now() - st.t0 > 60000) return null;
+  let url = '', w = +f.original_w || 0, h = +f.original_h || 0;
+  [['thumb_1024','thumb_1024_w','thumb_1024_h'],['thumb_960','thumb_960_w','thumb_960_h'],['thumb_800','thumb_800_w','thumb_800_h'],['thumb_720','thumb_720_w','thumb_720_h'],['thumb_480','thumb_480_w','thumb_480_h']].some(function(c){
+    if(!f[c[0]]) return false; url = f[c[0]]; w = +f[c[1]] || w; h = +f[c[2]] || h; return true; });
+  if(!url && f.url_private && (+f.size || 0) <= 3*1024*1024) url = f.url_private;   // 작은 사진(미리보기가 없는 것)은 원본
+  if(!url) return null;
+  st.n++;
+  const r = UF_.fetch(url, {headers:{Authorization:'Bearer '+P_('SLACK_BOT_TOKEN')}, muteHttpExceptions:true, followRedirects:true});
+  const hd = r.getHeaders() || {}, ct = String(hd['Content-Type'] || hd['content-type'] || '').split(';')[0].trim();
+  if(r.getResponseCode() !== 200 || !/^image\//.test(ct)){
+    // 권한이 없으면 Slack 이 로그인 화면(HTML)을 돌려줌 — files.info 로 한 번 확인해 권한 문제면 멈추고, 아니면 이 파일만 건너뜀
+    if(!st.chk){ st.chk = true; try{ slackApi_('files.info', {file:f.id}); }catch(e){ const em = String(e.message||e);
+      if(/missing_scope|not_allowed|no_permission|invalid_auth/.test(em)){ st.off = true; st.err = 'Slack 사진을 받지 못했습니다 — fs-portal 앱에 files:read 권한이 필요합니다(Slack 관리자 승인 후 앱 다시 설치)'; return null; } } }
+    map[key] = {x:Date.now()}; try{ dbPut_('talk/slack/imgs/'+key, map[key]); }catch(e){}
+    return null;
+  }
+  const blob = r.getBlob(), size = blob.getBytes().length;
+  if(size > 10*1024*1024) return null;
+  const name = String(f.name || f.title || 'slack_image').replace(/[\\\/:*?"<>|]/g,'_').slice(0,120);
+  const month = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM');
+  const file = subFolder_(rootFolder_(UPLOAD_FOLDER), month).createFile(blob.setName(name));
+  file.setDescription('FS Talk · Slack #' + (C && C.name || '') + ' 사진');
+  try{ file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }catch(e){ file.setTrashed(true); throw e; }
+  const v = {id:file.getId(), name:name, mime:ct, size:size};
+  if(w && h){ v.w = Math.round(w); v.h = Math.round(h); }
+  map[key] = v; st.ok++;
+  try{ dbPut_('talk/slack/imgs/'+key, v); }catch(e){ console.error(e); }
+  return v;
+}
+/* 359: 채널 방만 있는 채널(NEW CRM 오류 개선)의 지난 글 사진 — 최신 글부터 거슬러 올라가며 사진 있는 글만 다시 씀.
+ *  어디까지 했는지 = 스크립트 속성 SLK_IMG_CUR_{채널}(그 글보다 오래된 글부터 이어서), 다 하면 SLK_IMG_DONE_{채널}.
+ *  한 번에 사진 15장·Slack 기록 3쪽까지, slackPull 에서 4분에 한 번만(외부 호출 하루 한도) */
+function slkImgBackfill_(ch, C, names, props, PR){
+  const st = slkImgState_(), capWas = st.cap; st.cap = Math.min(st.cap, st.n + 15);
+  let latest = PR['SLK_IMG_CUR_'+ch] || '', done = false, failed = false;
+  const own = !SLK_BATCH; if(own){ SLK_BATCH = {upd:{}, ck:[], failed:false, err:''}; SLK_REQC = null; }
+  try{
+    let page = 0;
+    outer: while(page++ < 3){
+      const prm = {channel:ch, limit:100}; if(latest) prm.latest = latest;
+      const j = slackApi_('conversations.history', prm), ms = j.messages || [];
+      for(let i = 0; i < ms.length; i++){
+        const m = ms[i];
+        const okType = !m.subtype || ['bot_message','thread_broadcast','file_share'].indexOf(m.subtype) >= 0;
+        const im = okType && !(m.bot_id && m.username && /FS (?:포털|Portal)/.test(m.username)) ? (m.files||[]).filter(function(f){ return f && f.mode !== 'tombstone' && slkIsImg_(f); }) : [];
+        if(im.length){
+          const map = slkImgMap_(), need = im.filter(function(f){ return !map[slkFid_(f)]; }).length;
+          if(need && (st.off || st.n + need > st.cap || Date.now() - st.t0 > 90000)) break outer;
+          const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username || (m.bot_profile && m.bot_profile.name) || ''));
+          slkToChan_(m, String(m.text||''), slkClean_(String(m.text||'')), who, Math.round(+m.ts*1000), ch, C, {noTeam:true});
+          if(st.off) break outer;
+        }
+        latest = m.ts;
+      }
+      if(!j.has_more || !ms.length){ done = true; break; }
+    }
+    if(own){ slkBatchFlush_(); failed = SLK_BATCH.failed; }
+  }finally{ st.cap = capWas; if(own){ SLK_BATCH = null; SLK_REQC = null; } }
+  if(failed) return false;
+  if(latest) props.setProperty('SLK_IMG_CUR_'+ch, String(latest));
+  return done && !st.off;
 }
 function slkChanBackfill_(ch, C, names, since, o){
   o = o || {};
