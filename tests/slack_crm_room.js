@@ -12,8 +12,8 @@ assert(t.calls.some(u=>u.includes('conversations.history')&&u.includes(CH)&&!u.i
 assert(vs.length===1&&vs[0].uid==='slack'&&vs[0].slk.ch===CH&&vs[0].slk.cn==='new-crm-fs-오류-개선','채널 글이 sk_crm 방에');
 const copies=Object.keys(t.db.talk.msgs).filter(r=>r!=='sk_crm').some(r=>Object.values(t.db.talk.msgs[r]).some(v=>v.slk&&v.slk.ch===CH));
 assert(!copies,'팀·사무소방에 복사하지 않음');
-assert(!Object.values(t.db.talk.slack.req||{}).some(r=>r.ch===CH),'요청함에 넣지 않음');
-assert(!Object.values(t.db.talk.slack.feed||{}).some(r=>r.ch===CH),'현장 대화 기록(feed)에 넣지 않음');
+assert(!Object.values(t.db.talk.slack.req||{}).some(r=>r&&r.ch===CH),'요청함에 넣지 않음');
+assert(!Object.values(t.db.talk.slack.feed||{}).some(r=>r&&r.ch===CH),'현장 대화 기록(feed)에 넣지 않음');
 // 포털 → Slack
 t.db.talk.users={u9:{name:'테스트2',team:'FS WEST',status:'approved'}};
 const r=t.g.slackSend_({idToken:'tok-u9',room:'sk_crm',text:'시험 글'});
