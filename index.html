@@ -2034,6 +2034,10 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 .vtg{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;line-height:1.5}
 .vtg.low{background:var(--st-new-bg);color:var(--st-new-fg)}
 .vtg.neg{background:var(--st-doing-bg);color:var(--st-doing-fg)}
+.pdiag{border:1px solid var(--line);border-radius:10px;margin:12px 0 8px;overflow:hidden}
+.pdr{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;font-size:13px;border-top:1px solid var(--line)}
+.pdr:first-child{border-top:0}.pdr span{color:var(--sub);flex-shrink:0;white-space:nowrap}#pCard .pdiag+.hp{text-align:left;font-size:13px;line-height:1.6}.pdr b{font-weight:600;text-align:right;word-break:break-all}
+.pdbt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pdbt .btn{min-height:44px}
 </style>
 
 </head>
@@ -2272,7 +2276,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-14.349";
+const APP_VERSION="2026-12-15.350";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -5424,7 +5428,7 @@ async function openScan(){
 }
 /* ===== 사용 현황(관리자용) — 기기마다 기능별 「하루 한 번」만 숫자 +1. 이름·uid·시각 등 개인 기록은 남기지 않음 =====
    talk/usage/{날짜}/{기능} = 그날 그 기능을 쓴 기기 수. 규칙이 +1만 허용 */
-const TRK={igd:"설치 일정 안내서 열기",slk_raudit:"Slack 댓글 판정 점검(관리자)",skt_team:"그룹톡 팀별 알림",ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
+const TRK={push_on:"알림 켜기 성공",push_fail:"알림 켜기 실패",push_diag:"알림 점검",igd:"설치 일정 안내서 열기",slk_raudit:"Slack 댓글 판정 점검(관리자)",skt_team:"그룹톡 팀별 알림",ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
   open:"앱 열기(기기)",search:"검색 실행",scan:"바코드 스캔",sil:"실마리 상세",sch_add:"일정 등록",dm:"1:1 대화 시작",call:"조직도 전화",guide:"사용 안내"};
 function track(f){
   try{if(!me||me.status!=="approved"||!/^[a-z0-9_]{1,24}$/.test(f))return;const d=ymd(new Date()),k="fstalk-trk-"+d;
@@ -7680,13 +7684,37 @@ async function saveToken(){
   pushToken=t;
   await R("tokens/"+uid+"/"+tokenKey(t)).set({token:t,ts:firebase.database.ServerValue.TIMESTAMP,ua:navigator.userAgent.slice(0,180)});
 }
+let pushErr="";   // 350: 알림 연결 실패 이유 — 「알림 점검」 창에 그대로 보임(토스트는 놓치기 쉬움)
 async function enablePush(){
   try{
     const perm=await Notification.requestPermission();
-    if(perm!=="granted"){toast(perm==="denied"?"알림이 차단돼 있어요. 휴대폰 설정에서 FS Portal 알림을 허용해 주세요.":"알림 허용을 누르지 않았어요.");renderPushCard();return;}
-    await saveToken();toast("이 기기에서 알림을 받습니다.");
-  }catch(e){toast("알림 설정 실패: "+(e.code||e.message));}
-  renderPushCard();renderInfo();
+    if(perm!=="granted"){pushErr=perm==="denied"?"알림 권한 차단(denied)":"알림 허용을 누르지 않음";track("push_fail");renderPushCard();renderAllBell();openPushDiag();return;}
+    await saveToken();pushErr="";toast("이 기기에서 알림을 받습니다.");track("push_on");
+  }catch(e){pushErr=String((e&&(e.code||e.name))||"")+" "+String((e&&e.message)||e||"");track("push_fail");renderPushCard();renderAllBell();openPushDiag();return;}
+  renderPushCard();renderInfo();renderAllBell();try{syncAlarmMarks();}catch(e){}
+}
+/* 350: 알림 점검 — 안드로이드에서 「알림 켜기」를 눌러도 반응이 없던 문제(사용자 신고) 원인 확인용. 저장 없음 */
+function pushBrowser(){const u=navigator.userAgent;
+  return /KAKAOTALK/i.test(u)?"카카오톡 안 브라우저":/NAVER\(|NAVER\//.test(u)?"네이버 앱 안 브라우저":/SamsungBrowser/.test(u)?"삼성 인터넷":/; wv\)/.test(u)?"앱 안 브라우저(WebView)":/EdgA|Edg\//.test(u)?"Edge":/CriOS|Chrome\//.test(u)?"Chrome":/Safari\//.test(u)?"Safari":"기타";}
+async function openPushDiag(){
+  const c=$("pCard");c.textContent="";c.classList.remove("drawer");
+  const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=closeProfile;c.appendChild(x);
+  c.appendChild(el("h3",null,"알림 점검"));
+  const perm="Notification" in window?Notification.permission:"없음";
+  let swOk="확인 중";try{const r=await navigator.serviceWorker.getRegistration("./");swOk=r&&r.active?"켜짐":"없음";}catch(e){swOk="오류";}
+  const rows=[["브라우저",pushBrowser()+(isStandalone()?" · 홈 화면 앱":" · 브라우저 창")],["알림 지원",pushSupported()?"지원":"지원 안 함"],
+    ["알림 권한",{granted:"허용",denied:"차단",default:"아직 안 물어봄"}[perm]||perm],["서비스 워커",swOk],["알림 연결",pushOn()?"연결됨":"안 됨"],["마지막 오류",pushErr||"없음"]];
+  const tb=el("div","pdiag");rows.forEach(([k,v])=>{const r=el("div","pdr");r.appendChild(el("span",null,k));r.appendChild(el("b",null,v));tb.appendChild(r);});c.appendChild(tb);
+  let tip="";
+  if(!pushSupported())tip="이 브라우저는 휴대폰 알림을 받을 수 없어요. 안드로이드는 Chrome 으로 FS Portal 을 열고 메뉴(⋮) → 「홈 화면에 추가」로 설치한 앱에서 알림을 켜 주세요.";
+  else if(perm==="denied")tip="FS Portal 알림이 차단돼 있어요. Chrome 에서 FS Portal 을 열고 주소창 왼쪽 아이콘 → 권한 → 알림 → 허용, 또는 휴대폰 설정 → 애플리케이션 → Chrome(FS Portal) → 알림 → 허용 뒤 앱을 완전히 닫았다 다시 여세요.";
+  else if(!pushOn())tip="권한은 있지만 알림 연결이 안 됐어요. 아래 「다시 연결」을 눌러 보고, 그래도 안 되면 이 화면을 캡처해 관리자에게 보내 주세요.";
+  else tip="알림이 연결돼 있어요. 「시험 알림」이 안 뜨면 휴대폰의 방해 금지·절전 모드, Chrome 앱 알림 설정을 확인하세요.";
+  c.appendChild(el("p","hp",tip));
+  const bt=el("div","pdbt");
+  if(pushSupported()&&perm!=="denied"){const b=el("button","btn pri",pushOn()?"다시 연결":"알림 켜기 · 다시 연결");b.onclick=async()=>{b.disabled=true;await enablePush();if(!$("pOv").hidden&&$("pCard").querySelector(".pdiag"))openPushDiag();};bt.appendChild(b);}
+  if(perm==="granted"){const b=el("button","btn","이 기기에 시험 알림");b.onclick=async()=>{try{const r=await getSwReg();await r.showNotification("FS Portal 시험 알림",{body:"이 알림이 보이면 휴대폰 알림 표시는 정상입니다.",icon:"icons/icon-192-p2.png",tag:"fs-test"});toast("시험 알림을 보냈어요.");}catch(e){toast("시험 알림 실패: "+(e.message||e));}};bt.appendChild(b);}
+  c.appendChild(bt);$("pOv").hidden=false;track("push_diag");
 }
 async function refreshPush(){
   if(!pushSupported()||Notification.permission!=="granted"){renderPushCard();return;}
@@ -7992,7 +8020,7 @@ function renderSettings(){
   // 알림
   c=setSec(wrap,"알림");
   if(!pushSupported()||(isIOS&&!isStandalone()))setRow(c,"bellOff","이 기기에서는 알림을 받을 수 없어요",isIOS?"iPhone은 홈 화면에 설치한 FS Portal에서 알림을 켤 수 있어요":"알림을 지원하지 않는 브라우저예요");
-  else if(!pushOn())setRow(c,"bell","새 메시지 알림 받기",Notification.permission==="denied"?"알림이 차단돼 있어요 — 기기·브라우저 설정에서 FS Portal 알림을 허용하세요":"이 기기에서 알림을 켭니다",Notification.permission==="denied"?null:()=>enablePush().then(renderSettings));
+  else if(!pushOn())setRow(c,"bell","새 메시지 알림 받기",Notification.permission==="denied"?"알림이 차단돼 있어요 — 눌러서 허용 방법 보기":"이 기기에서 알림을 켭니다",Notification.permission==="denied"?()=>openPushDiag():()=>enablePush().then(renderSettings));
   else{
     const sw=el("button","switch"+(myMute._all?"":" on"));sw.setAttribute("role","switch");sw.setAttribute("aria-checked",myMute._all?"false":"true");sw.onclick=async e=>{e.stopPropagation();await setMute("_all",!myMute._all);renderSettings();};
     setRow(c,myMute._all?"bellOff":"bell","이 기기 알림",myMute._all?"모든 대화방 알림이 꺼져 있어요":"방별로 끄려면 대화방 ☰ 정보에서",null,sw);
@@ -8000,6 +8028,7 @@ function renderSettings(){
     dw.onclick=async e=>{e.stopPropagation();try{await R("prefs/"+myKey+"/digest").set(!myDigest);}catch(er){toast("저장 실패: "+(er.code||er.message));}};
     setRow(c,"calendar","아침 일정 브리핑",myDigest?"매일 아침 7시대에 오늘 내 일정·우리 팀 설치·휴가, 내일 일정을 한 줄로 알려 드려요 (휴가인 날·주말 빈 날 제외)":"꺼짐",null,dw);
   }
+  if(!(isIOS&&!isStandalone()))setRow(c,"bell","알림 점검","알림이 안 올 때 — 권한·연결 상태 확인, 시험 알림",()=>openPushDiag());
   // 화면
   c=setSec(wrap,"화면");
   const fseg=el("div","seg");[["m","보통"],["l","크게"],["xl","아주 크게"]].forEach(([k,l])=>{const b=el("button",fsz===k?"on":"",l);b.setAttribute("aria-pressed",fsz===k?"true":"false");b.onclick=()=>{fsz=k;try{localStorage.setItem("fstalk-fs",k);}catch(e){}applyFs();renderSettings();};fseg.appendChild(b);});
