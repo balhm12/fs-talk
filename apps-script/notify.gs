@@ -134,7 +134,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v92';
+const NOTIFY_VER = 'v93';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -893,7 +893,7 @@ function slackPull(force, opt){
   // 258: Slack 이벤트(새 글·반응을 Slack 이 바로 알려 줌)가 12시간 안에 한 번이라도 왔으면 시간 트리거는 5분마다만 확인(빠진 것 줍기).
   //      이벤트가 끊기면 12시간 뒤 자동으로 1분 확인으로 돌아감. 외부 호출(하루 2만)·트리거 실행 시간(하루 90분) 절약
   const evOn = now - (+PR.SLK_EV_AT || 0) < 12*3600e3;
-  if(!force && !opt.ev && !opt.newOnly && evOn && min % 5 !== 0 && !cch.get('slkSyncPend')) return;
+  if(!force && !opt.ev && !opt.newOnly && evOn && min % 5 !== 0 && !cch.get('slkSyncPend') && !cch.get('slkThrPend')) return;
   const trig = !force && !opt.ev && !opt.newOnly;   // 261: 시간 트리거로 돈 실행(자동 실행 시간 한도에 들어감)
   let statDone = false;
   const lock = LockService.getScriptLock(); if(!lock.tryLock(opt.wait || 1000)) return;
@@ -1053,6 +1053,15 @@ function slackPull(force, opt){
     if(!opt.newOnly && (force || !evOn || min % 5 === 0 || cch.get('slkSyncPend'))){ cch.remove('slkSyncPend'); try{ slkSync_(names); }catch(e){ meta.err = '확인 맞추기: '+String(e.message||e).slice(0,160); console.error(e); } }
     // 319: 부품 출고 신청의 Slack 스레드 답글 읽기(포털·Slack 어느 쪽에서 처리해도 기록되게) — 10분마다(0·10·20…분), 답글이 바뀐 글만
     // 320: 처음에 3·13·23…분으로 잡았는데, Slack 이벤트를 받는 동안 시간 트리거는 5분 단위(0·5·10…분)에만 돌아 한 번도 실행되지 않았음(사용자 화면 「새 신청 15 · 출고 0」)
+    // 360: Slack 스레드 답글(댓글) → 채널 방 글 아래 — 5분마다(답글 이벤트가 오면 다음 분), 바뀐 스레드만
+    if(!opt.newOnly && (force || min % 5 === 0 || cch.get('slkThrPend'))){ cch.remove('slkThrPend'); try{ const tn = slkThreadSync_(names, now - SLK_THR_DAYS*864e5, 30); if(tn) meta.thr = tn; }catch(e){ meta.err = '댓글 가져오기: '+slkErrText_(String(e.message||e)); console.error(e); } }
+    Object.keys(SLACK_CH).forEach(function(ch){   // 360: 채널 방만 있는 채널은 지난 답글도 한 번(4분에 한 번, 조금씩)
+      const C = SLACK_CH[ch];
+      if(C.type !== 'chan' || !PR['SLK_CHAN_ALL_'+ch] || PR['SLK_THR_DONE_'+ch] || opt.newOnly || cch.get('slkThrBf_'+ch)) return;
+      cch.put('slkThrBf_'+ch, '1', 240);
+      try{ if(slkThreadBackfill_(ch, C, names, props, PR)){ props.setProperty('SLK_THR_DONE_'+ch, '1'); meta.thrDone = true; } }
+      catch(e){ meta.err = '#'+C.name+' 지난 댓글: '+slkErrText_(String(e.message||e), C); console.error(e); }
+    });
     if(SLK_IMG){ if(SLK_IMG.err && !meta.err) meta.err = SLK_IMG.err; if(SLK_IMG.ok) meta.img = SLK_IMG.ok; }   // 359
     if(!opt.newOnly && (force || min % 10 === 0)){ try{ const pn = slkPartsSync_(names); if(pn) meta.ptSync = pn; }catch(e){ meta.err = '부품 출고 답글: '+String(e.message||e).slice(0,160); console.error(e); } }
     if(!opt.newOnly && min % 30 === 0){ try{ slkTrimFeed_(); }catch(e){ console.error(e); } }
@@ -1256,8 +1265,9 @@ function slackEvent_(req){
   if(!SLACK_CH[ch]) return {ok:true, skip:1};
   const isReact = /^reaction_/.test(ev.type || ''), isReply = ev.type === 'message' && ev.thread_ts && ev.thread_ts !== ev.ts;
   const kind = (isReact || isReply) ? 'sync' : 'new';
-  if(kind === 'sync' && SLACK_CH[ch].type !== 'req') return {ok:true, skip:1};   // 대화 채널의 반응·답글은 옮기지 않음
   const c = CacheService.getScriptCache();
+  if(isReply && SLACK_CH[ch].pr) c.put('slkThrPend', '1', 600);   // 360: 스레드 답글 → 다음 분에 댓글 가져오기
+  if(kind === 'sync' && SLACK_CH[ch].type !== 'req') return {ok:true, skip:1};   // 대화 채널의 반응은 옮기지 않음(답글은 위에서 다음 분에)
   if(kind === 'sync') c.put('slkSyncPend', '1', 600);   // 214: 이번에 못 하더라도 다음 1분 트리거가 반드시 맞춤
   if(!c.get('slkEvMark')){ c.put('slkEvMark', '1', 600); PropertiesService.getScriptProperties().setProperty('SLK_EV_AT', String(Date.now())); }   // 258: 이벤트가 오고 있음 → 시간 트리거는 5분마다만
   if(c.get('slkev:'+kind)) return {ok:true, dup:1};
@@ -1726,6 +1736,7 @@ function slkImgBackfill_(ch, C, names, props, PR){
           if(need && (st.off || st.n + need > st.cap || Date.now() - st.t0 > 90000)) break outer;
           const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username || (m.bot_profile && m.bot_profile.name) || ''));
           slkToChan_(m, String(m.text||''), slkClean_(String(m.text||'')), who, Math.round(+m.ts*1000), ch, C, {noTeam:true});
+          if(m.reply_count){ if(SLK_BATCH) slkBatchFlush_(); try{ slkThreadOne_(ch, C, m, names); }catch(e){ console.error(e); } }   // 360: 글을 다시 쓰면 댓글이 지워지므로 바로 다시 붙임
           if(st.off) break outer;
         }
         latest = m.ts;
@@ -1737,6 +1748,93 @@ function slkImgBackfill_(ch, C, names, props, PR){
   if(failed) return false;
   if(latest) props.setProperty('SLK_IMG_CUR_'+ch, String(latest));
   return done && !st.off;
+}
+/* 360: Slack 스레드 답글(댓글) → 포털 채널 방 글 아래에 표시(사용자 요청 「댓글도 모두 표시」·「해당 건에 대한 대답이 표기되어야 함」).
+ *  원글의 slk.th = [{n,t,at,ts,img?}](최근 100개), slk.thn = 답글 수. 채널 방 글과 팀·사무소방 복사본(있는 것만)에 같이 씀.
+ *  답글 수·마지막 답글 시각이 바뀐 글만 conversations.replies 로 읽음(기억 = talk/slack/thr/{채널}/{글키} = latest_reply).
+ *  최근 14일 원글은 5분마다(이벤트로 답글이 오면 다음 분), 채널 방만 있는 채널(NEW CRM)은 지난 글 전부를 처음 한 번 조금씩 채움. */
+const SLK_THR_DAYS = 14, SLK_THR_MAX = 100;
+function slkThreadOne_(ch, C, pm, names){
+  let j; try{ j = slackApi_('conversations.replies', {channel:ch, ts:pm.ts, limit:200}); }catch(e){ return false; }
+  const out = [];
+  (j.messages||[]).forEach(function(m){
+    if(m.ts === pm.ts) return;
+    if(m.subtype && ['bot_message','thread_broadcast','file_share'].indexOf(m.subtype) < 0) return;
+    const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username || (m.bot_profile && m.bot_profile.name) || ''));
+    const imgs = []; let others = 0;
+    (m.files||[]).forEach(function(f){
+      if(!f || f.mode === 'tombstone') return;
+      if(slkIsImg_(f)){ let im = null; try{ im = slkImgOf_(f, C); }catch(e){ console.error(e); } if(im){ if(imgs.length < 6) imgs.push(im); return; } }
+      others++;
+    });
+    const text = slkClean_(String(m.text||''));
+    const t = (text + (others ? (text ? '\n' : '') + '(첨부 ' + others + '개 — Slack 에서 보기)' : '')).trim();
+    if(!t && !imgs.length) return;
+    const r = {n:(who||'Slack').slice(0,40), t:t.slice(0,1500), at:Math.round(+m.ts*1000), ts:m.ts};
+    if(imgs.length) r.img = imgs;
+    out.push(r);
+  });
+  out.sort(function(a, b){ return +a.ts - +b.ts; });
+  const th = out.slice(-SLK_THR_MAX), key = 's'+slkKey_(pm.ts);
+  // 원글이 포털에 있는 방에만 씀(없는 자리에 쓰면 빈 글이 생김)
+  const rooms = [C.pr];
+  if(C.type !== 'chan'){
+    const who = slkPerson_(pm.user ? slkUser_(pm.user, names) : (pm.username || (pm.bot_profile && pm.bot_profile.name) || ''));
+    const raw = String(pm.text||''), text = C.type === 'req' ? slkReqText_(pm) : slkClean_(raw);
+    try{ slkTeamRooms_(raw, text, who, C).forEach(function(r){ rooms.push(r); }); }catch(e){}
+  }
+  const upd = {};
+  rooms.forEach(function(r, i){
+    const k = i ? key+'t' : key;
+    if(!db_('talk/msgs/'+r+'/'+k+'/ts')) return;
+    upd['msgs/'+r+'/'+k+'/slk/th'] = th.length ? th : null;
+    upd['msgs/'+r+'/'+k+'/slk/thn'] = out.length || null;
+  });
+  upd['slack/thr/'+ch+'/'+slkKey_(pm.ts)] = String(pm.latest_reply || pm.ts);
+  if(Object.keys(upd).length) dbTalk_(upd);
+  return true;
+}
+/* 최근 원글 중 답글이 바뀐 것만(한 번에 30개). 돌려줌 = 읽은 스레드 수 */
+function slkThreadSync_(names, since, cap){
+  let n = 0; const all = db_('talk/slack/thr') || {};   // 기억은 한 번에 읽음
+  Object.keys(SLACK_CH).forEach(function(ch){
+    const C = SLACK_CH[ch]; if(!C.pr) return;
+    const seen = all[ch] || {};
+    let cursor = '', page = 0; const parents = [];
+    do{
+      const prm = {channel:ch, oldest:String(since/1000), limit:200}; if(cursor) prm.cursor = cursor;
+      let j; try{ j = slackApi_('conversations.history', prm); }catch(e){ return; }
+      (j.messages||[]).forEach(function(m){ if(m.reply_count && String(seen[slkKey_(m.ts)]||'') !== String(m.latest_reply||m.ts)) parents.push(m); });
+      cursor = j.response_metadata && j.response_metadata.next_cursor || '';
+    }while(cursor && ++page < 3);
+    parents.sort(function(a, b){ return +b.latest_reply - +a.latest_reply; });
+    parents.forEach(function(pm){ if(n >= (cap||30)) return; if(slkThreadOne_(ch, C, pm, names)) n++; });
+  });
+  return n;
+}
+/* NEW CRM 처럼 지난 글 전부를 채운 채널 — 지난 답글도 한 번 채움(최신 글부터 거슬러, 한 번에 25 스레드).
+ *  어디까지 = SLK_THR_CUR_{채널}, 끝 = SLK_THR_DONE_{채널} */
+function slkThreadBackfill_(ch, C, names, props, PR){
+  let latest = PR['SLK_THR_CUR_'+ch] || '', n = 0, done = false;
+  const seen = db_('talk/slack/thr/'+ch) || {};
+  for(let page = 0; page < 5; page++){
+    const prm = {channel:ch, limit:100}; if(latest) prm.latest = latest;
+    const j = slackApi_('conversations.history', prm), ms = j.messages || [];
+    let stop = false;
+    for(let i = 0; i < ms.length; i++){
+      const m = ms[i];
+      if(m.reply_count && String(seen[slkKey_(m.ts)]||'') !== String(m.latest_reply||m.ts)){
+        if(n >= 25){ stop = true; break; }
+        if(!slkThreadOne_(ch, C, m, names)){ stop = true; break; }
+        n++;
+      }
+      latest = m.ts;
+    }
+    if(stop) break;
+    if(!j.has_more || !ms.length){ done = true; break; }
+  }
+  if(latest) props.setProperty('SLK_THR_CUR_'+ch, String(latest));
+  return done;
 }
 function slkChanBackfill_(ch, C, names, since, o){
   o = o || {};
