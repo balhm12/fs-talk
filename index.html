@@ -2276,7 +2276,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-15.353";
+const APP_VERSION="2026-12-15.355";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -7791,9 +7791,11 @@ function drawRoomAlarms(){
   const sw=(on,label,sub,fn,id)=>{const r=el("div","ralrow");const t=el("div","ralt");t.appendChild(el("b",null,label));if(sub)t.appendChild(el("small",null,sub));r.appendChild(t);
     const b=el("button","switch"+(on?" on":""));b.type="button";b.setAttribute("role","switch");b.setAttribute("aria-checked",on?"true":"false");b.setAttribute("aria-label",label+" 알림");if(id)b.dataset.room=id;b.onclick=fn;r.appendChild(b);return r;};
   const a=alarmSummary(),push=pushOn();
-  const top=sw(!a.all,"이 기기 전체 알림",a.all?"모든 대화방 알림이 꺼져 있습니다 (멘션·1:1 포함)":!push?"휴대폰 알림은 아직 안 켬 — 켜면 이 기기로 알림이 옵니다":"끄면 아래 방 설정과 상관없이 이 기기에 알림이 오지 않습니다",async()=>{
+  // 354: 휴대폰 알림이 연결되지 않은 기기는 스위치를 꺼짐으로 보이고 「누르면 연결」을 알린다(초록인데 알림이 안 오던 혼동)
+  const top=sw(!a.all&&push,!push&&!a.all?"휴대폰 알림 켜기":"이 기기 전체 알림",a.all?"모든 대화방 알림이 꺼져 있습니다 (멘션·1:1 포함)":!push?"아직 연결 안 됨 · 눌러서 연결":"끄면 아래 방 설정과 상관없이 이 기기에 알림이 오지 않습니다",async()=>{
     if(!push&&!a.all){const sb=top.querySelector(".switch"),sm=top.querySelector("small");sb.disabled=true;sb.setAttribute("aria-busy","true");if(sm)sm.textContent="휴대폰 알림 연결 중… (최대 1분)";
       let ok=false;try{ok=await enablePush();}finally{sb.disabled=false;sb.removeAttribute("aria-busy");}
+      if(!ok&&sm&&sm.isConnected)sm.textContent="연결 못 함 · 다시 눌러 보세요";
       renderAllBell();syncAlarmMarks();if(ok&&ralOpen&&!$("pOv").hidden&&$("pCard").querySelector(".ralrow"))drawRoomAlarms();return;}
     if(!a.all&&!confirm("이 기기에서 모든 대화방 알림을 끌까요?\n(멘션·1:1 알림도 오지 않습니다)"))return;await setMute("_all",!a.all);});
   top.classList.add("raltop");c.appendChild(top);
