@@ -21,3 +21,9 @@ assert(r.ok,'포털에서 쓴 글 전송: '+JSON.stringify(r));
 assert(t.sent.some(p=>p.channel===CH&&/시험 글/.test(p.text)),'Slack 채널로 보냄');
 assert(Object.values(t.db.talk.msgs.sk_crm).some(v=>v.slk&&v.slk.out),'채널 방에 보낸 글 저장');
 console.log('slack_crm_room ok');
+// 357: 앱이 채널에 없으면 원인을 알려 줌
+{const g=t.g;const e=g.slkErrText_('Slack chat.postMessage: not_in_channel',{name:'new-crm-fs-오류-개선'});
+ assert(/invite @fs-portal/.test(e)&&/new-crm/.test(e),'not_in_channel 안내: '+e);
+ assert(/찾지 못했/.test(g.slkErrText_('Slack conversations.history: channel_not_found',{name:'a'})),'channel_not_found 안내');
+ assert(g.slkErrText_('Slack chat.postMessage: foo_bar',{name:'a'})==='Slack 전송 실패 (foo_bar)','그 밖 오류');
+ console.log('slack_crm_room 357 ok');}
