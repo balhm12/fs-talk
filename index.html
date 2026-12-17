@@ -2618,7 +2618,7 @@ function applyMe(){
     }else if(me.status==="pending"){
       show("gReg",false);show("gWait",true);show("app",false);
       $("waitMsg").textContent=me.name+" ("+me.team+(me.office?" · "+me.office:"")+") 님의 등록 요청을 보냈습니다. 관리자가 승인하면 이 화면이 자동으로 바뀝니다.";
-      try{const w=$("waitInst");if(!isStandalone()){w.hidden=false;w.innerHTML="<b>기다리는 동안</b> 홈 화면에 FS Portal을 추가해 두세요. 앱처럼 열리고 알림도 받아요.<br>"+(isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」":(isAndroid?AND_INST:"브라우저 메뉴(⋮) → 「홈 화면에 추가」 또는 「앱 설치」"))+"<br><small>홈 화면 앱은 처음 열 때 「쓰던 기기가 있어요」로 연결하면 승인 없이 바로 열려요.</small>";}}catch(e){}
+      try{const w=$("waitInst");if(!isStandalone()){w.hidden=false;w.innerHTML=(isAndroid?"<b>기다리는 동안</b> "+AND_HD+".<br>":"<b>기다리는 동안</b> 홈 화면에 FS Portal을 추가해 두세요. 앱처럼 열리고 알림도 받아요.<br>")+(isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」":(isAndroid?AND_INST:"브라우저 메뉴(⋮) → 「홈 화면에 추가」 또는 「앱 설치」"))+"<br><small>홈 화면 앱은 처음 열 때 「쓰던 기기가 있어요」로 연결하면 승인 없이 바로 열려요.</small>";}}catch(e){}
     }else if(me.status==="approved"&&!isAdmin&&rosterList().length&&!rosterList().some(p=>p.name===me.name&&p.team===me.team)){
       show("gReg",false);show("gWait",true);show("app",false);
       $("waitMsg").textContent="직원 명단에 없는 사용자입니다. FSS팀(관리자)에게 문의하세요.";$("reRegBtn").hidden=true;
@@ -5557,7 +5557,7 @@ function openGuide(mode){track("guide");
   const tour=mode==="tour";
   c.appendChild(el("h3",null,tour?"FS Portal 1분 둘러보기":GUIDE_NEW.t));
   const L=el("div","gdl");(tour?GUIDE_TOUR:GUIDE_NEW.items).forEach(([ic2,t,d])=>{const r=el("div","gdi");r.appendChild(icEl(ic2,"gdic",22));const m=el("div");m.appendChild(el("b",null,t));m.appendChild(el("small",null,d));r.appendChild(m);L.appendChild(r);});c.appendChild(L);
-  if(tour&&!isStandalone()&&(isIOS||isAndroid)){const ins=el("div","gdins");ins.appendChild(el("b",null,"홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요"));
+  if(tour&&!isStandalone()&&(isIOS||isAndroid)){const ins=el("div","gdins");ins.appendChild(el("b",null,isAndroid?AND_HD:"홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요"));
     ins.appendChild(el("small",null,isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」 → 추가":AND_INST));c.appendChild(ins);}
   const row=el("div","gdrow");if(tour){const nb=el("button","btn","새 기능 보기");nb.onclick=()=>openGuide("new");row.appendChild(nb);}
   const ok=el("button","btn pri","시작하기");if(!tour)ok.textContent="확인";ok.onclick=done;row.appendChild(ok);c.appendChild(row);
@@ -5593,7 +5593,7 @@ function openCoach(){track("guide");
     tip.textContent="";
     const dots=el("div","cdots");S.forEach((_,k)=>dots.appendChild(el("i",k===i?"on":"")));tip.appendChild(dots);
     tip.appendChild(el("b",null,t));tip.appendChild(el("p",null,d));
-    if(i===S.length-1&&isM()&&!isStandalone()&&(isIOS||isAndroid)){const ins=el("div","cins");ins.appendChild(el("b",null,"홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요"));ins.appendChild(el("small",null,isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」 → 추가":AND_INST));tip.appendChild(ins);}
+    if(i===S.length-1&&isM()&&!isStandalone()&&(isIOS||isAndroid)){const ins=el("div","cins");ins.appendChild(el("b",null,isAndroid?AND_HD:"홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요"));ins.appendChild(el("small",null,isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」 → 추가":AND_INST));tip.appendChild(ins);}
     const row=el("div","crow");
     if(i<S.length-1){const sk=el("button","btn ghost","건너뛰기");sk.onclick=finish;row.appendChild(sk);}
     else{const nw=el("button","btn ghost","새 기능 보기");nw.onclick=()=>{finish();openGuide("new");};row.appendChild(nw);}
@@ -7661,6 +7661,7 @@ const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const isAndroid=/Android/.test(navigator.userAgent);
 /* 371: 안드로이드는 Chrome 「홈 화면에 추가」 → 「설치」로 만든 앱이 알림을 잘 받음(사용자 확인 12/17). 「바로가기 만들기」·삼성 인터넷·앱 안 브라우저는 안내만 */
+const AND_HD="알림을 받으려면 Chrome 으로 앱을 설치해 주세요";
 const AND_INST="Chrome 메뉴 ⋮(점 세 개 — 오른쪽 위나 아래) → 「홈 화면에 추가」 → 「설치」 (「바로가기 만들기」 말고)";
 function andChrome(){const u=navigator.userAgent;return /Chrome\//.test(u)&&!/SamsungBrowser|KAKAOTALK|NAVER|; wv\)|EdgA|OPR\/|Whale|FBAN|FBAV|Instagram|Line\//i.test(u);}
 const portalUrl=()=>location.origin+location.pathname.replace(/[^/]*$/,"");
@@ -7676,7 +7677,7 @@ function renderInstall(){
   if(!isIOS&&!isAndroid&&!deferredInstall)return;
   const c=el("div","inst"+(instOpen?"":" mini"));
   const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=e=>{e.stopPropagation();try{localStorage.setItem("fstalk-inst-hide",String(Date.now()+7*864e5));}catch(err){}renderInstall();};c.appendChild(x);
-  const hd=el("b");hd.appendChild(icEl("download","",16));hd.appendChild(document.createTextNode(" 홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요"));c.appendChild(hd);
+  const hd=el("b");hd.appendChild(icEl("download","",16));hd.appendChild(document.createTextNode(" "+(isAndroid?AND_HD:"홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요")));c.appendChild(hd);
   if(!instOpen){const mo=el("span","instmore","방법 보기 ›");c.appendChild(mo);c.onclick=()=>{instOpen=true;renderInstall();};box.appendChild(c);return;}
   if(isIOS){
     c.appendChild(document.createTextNode("앱처럼 전체 화면으로 열리고, 다음 단계에서 알림도 받을 수 있어요."));
@@ -7685,14 +7686,13 @@ function renderInstall(){
     if(ok)c.appendChild(iosPrepBox());
     if(!/Safari/.test(navigator.userAgent)||/CriOS|FxiOS|EdgiOS|NAVER|KAKAOTALK/.test(navigator.userAgent))c.appendChild(el("div",null,"※ 지금 브라우저에서 안 되면 Safari로 이 주소를 열어 주세요."));
   }else if(isAndroid&&!andChrome()){
-    c.appendChild(document.createTextNode("지금 브라우저("+pushBrowser()+")에서 설치하면 알림이 잘 오지 않아요. Chrome 으로 열어서 설치해 주세요."));
+    c.appendChild(document.createTextNode("지금은 "+pushBrowser()+" 화면이에요. 여기서 설치하면 알림이 오지 않을 수 있으니 Chrome 으로 열어서 설치해 주세요."));
     const bt=el("div","instbt");
     const a=el("a","btn pri","Chrome 으로 열기");a.href=andChromeIntent();a.onclick=()=>track("inst_chrome");bt.appendChild(a);
     const cp=el("button","btn","주소 복사");cp.type="button";cp.onclick=async()=>{try{await navigator.clipboard.writeText(portalUrl());toast("주소를 복사했습니다. Chrome 주소창에 붙여 넣으세요.");}catch(e){toast(portalUrl());}};bt.appendChild(cp);
     c.appendChild(bt);
   }else{
     if(isAndroid){
-      c.appendChild(document.createTextNode("앱처럼 바로 열리고 알림도 받을 수 있어요."));
       const ol=el("ol");["Chrome 메뉴 ⋮(점 세 개 — 오른쪽 위나 아래) → 「홈 화면에 추가」","「설치」를 고르세요 — 「바로가기 만들기」는 브라우저 창으로 열려 알림이 잘 오지 않아요","홈 화면의 FS Portal 아이콘으로 열고 알림을 「허용」하세요"].forEach(t=>ol.appendChild(el("li",null,t)));c.appendChild(ol);
     }else if(deferredInstall)c.appendChild(document.createTextNode("앱처럼 바로 열고, 다음 단계에서 알림도 받을 수 있어요."));
     if(deferredInstall){const b=el("button","btn pri",isAndroid?"여기서 바로 설치":"앱 설치");b.onclick=async()=>{track("inst_prompt");const d=deferredInstall;deferredInstall=null;d.prompt();try{await d.userChoice;}catch(e){}renderInstall();};c.appendChild(b);}
