@@ -19,7 +19,9 @@ assert(mm()&&!mm().slk.img&&/\(첨부 2개/.test(mm().text),'권한 없을 때: 
 assert(mm().slk.th&&/\(첨부 1개/.test(mm().slk.th[0].t),'댓글 사진도 첨부 표시');
 assert(!t.props['SLK_IMGFIX_DONE_'+CH],'권한 없을 때는 끝 표시 안 함');
 // 권한이 생김 → 4분 간격 기다림 없이 다음 실행
-deny=false;for(const k of Object.keys(t.cache))if(/^slkImgFix|^slkThr/.test(k))delete t.cache[k];
+assert(+t.props.SLK_IMG_NOPERM>0,'373: 권한 없음 기억(6시간 쉼)');
+// 373: 6시간이 지나 다시 확인할 때가 됨
+deny=false;delete t.props.SLK_IMG_NOPERM;for(const k of Object.keys(t.cache))if(/^slkImgFix|^slkThr/.test(k))delete t.cache[k];
 t.g.slackPull(true);
 assert(mm().slk.img&&mm().slk.img.length===1,'원글 사진 받음: '+JSON.stringify(mm().slk));
 assert(/^화면 오류\n\(첨부 1개 — Slack 에서 보기\)$/.test(mm().text),'PDF 만 첨부로 남음: '+mm().text);

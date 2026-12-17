@@ -29,6 +29,10 @@ deny=true;t.hist[CH].unshift({ts:(now-5).toFixed(6),user:'U2',subtype:'file_shar
 t.props['SLK_TS_'+CH]=(now-15).toFixed(6);t.g.slackPull(true);
 const m3=byTs(t.hist[CH][0].ts);
 assert(m3&&!m3.slk.img&&/\(첨부 1개/.test(m3.text),'권한 없으면 첨부 표시');
-assert(/files:read/.test(String(t.db.talk.slack.meta.err||'')),'권한 안내: '+t.db.talk.slack.meta.err);
+assert(!t.db.talk.slack.meta.err,'373: 권한 없음은 오류로 띄우지 않음: '+t.db.talk.slack.meta.err);
+assert(+t.db.talk.slack.meta.imgOff>0,'373: 권한 없음 안내(imgOff)');
+// 373: 6시간 동안은 사진 받기를 다시 시도하지 않음(파일 요청 0)
+{const before=dl;t.hist[CH].unshift({ts:(now-3).toFixed(6),user:'U2',subtype:'file_share',text:'또 새 글',files:[img('FB2')]});t.g.slackPull(true);
+ assert(dl===before,'373: 쉬는 동안 사진 요청 안 함');assert(!t.db.talk.slack.meta.err,'373: 다음 실행에도 오류 없음');}
 assert(!t.db.talk.slack.imgs.FB1,'권한 없을 때는 실패 기록을 남기지 않음(권한 받은 뒤 다시 받게)');
 console.log('slack_img 359: 통과');

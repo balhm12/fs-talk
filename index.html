@@ -2289,7 +2289,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-17.372";
+const APP_VERSION="2026-12-17.373";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -4909,6 +4909,7 @@ function slkReqDraw(b,kp,fk){
   cn.appendChild(el("span","slkdot"+(live?" on":"")));
   cn.appendChild(el("span",null,live?"Slack 자동 연결됨 · "+new Date(slkMeta.at).toTimeString().slice(0,5)+" 확인":isAdmin?"Slack 자동 연결 전 — Slack 글의 ⋮ → 「텍스트 복사」 후 「Slack 글 붙여넣기」":"Slack 자동 연결 전 — 관리자가 올린 요청을 확인할 수 있습니다"));
   if(isAdmin&&slkMeta&&slkMeta.err)cn.appendChild(el("span","slkerr","· 오류: "+String(slkMeta.err).slice(0,100)));   // 212
+  if(isAdmin&&slkMeta&&slkMeta.imgOff)cn.appendChild(el("span","","· 사진은 「Slack에서 보기」로 엽니다 — fs-portal 앱에 files:read 권한이 없음(권한이 생기면 지난 사진까지 자동으로 받음)"));   // 373
   if(isAdmin&&slkMeta&&live)cn.appendChild(el("span","slkevt",slkMeta.evOn?"· Slack 바로 받기 켜짐"+(slkMeta.ev?" (마지막 "+new Date(slkMeta.ev).toTimeString().slice(0,5)+")":"")+" · 빠진 글은 5분마다 확인":slkMeta.ev&&Date.now()-slkMeta.ev<36e5?"· Slack 바로 받기 "+new Date(slkMeta.ev).toTimeString().slice(0,5):"· Slack 바로 받기 없음(1분마다 확인)"));   // 214: 이벤트 수신 확인용
   if(isAdmin){const pv=el("button","hmore","연결 전 미리보기");pv.onclick=openSlkPreview;cn.appendChild(pv);const t=el("button","hmore","연결 시험");t.onclick=slkTest;cn.appendChild(t);const st=el("button","hmore","학술요청 집계");st.onclick=()=>slkAcadStats(28);cn.appendChild(st);}
   H.appendChild(cn);

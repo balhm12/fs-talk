@@ -136,7 +136,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v100';
+const NOTIFY_VER = 'v101';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1262,7 +1262,7 @@ function slackPull(force, opt){
     // 364: 권한(files:read)이 없던 동안 「첨부 n개」로만 들어온 지난 사진(원글·댓글, Slack 채널 방 4개 + 팀방 복사본) — 권한이 생기면 4분마다 조금씩 다시 받음
     if(!opt.newOnly && !(SLK_IMG && SLK_IMG.off) && !cch.get('slkImgFix')){ cch.put('slkImgFix', '1', 240);
       try{ const fx = slkImgRepair_(names, props, PR); if(fx) meta.imgFix = fx; }catch(e){ meta.err = '지난 사진 다시 받기: '+slkErrText_(String(e.message||e)); console.error(e); } }
-    if(SLK_IMG){ if(SLK_IMG.err && !meta.err) meta.err = SLK_IMG.err; if(SLK_IMG.ok) meta.img = SLK_IMG.ok; }   // 359
+    if(SLK_IMG){ if(SLK_IMG.err && !meta.err) meta.err = SLK_IMG.err; if(SLK_IMG.ok){ meta.img = SLK_IMG.ok; meta.imgOff = null; } else if(SLK_IMG.noperm) meta.imgOff = SLK_IMG.noperm; }   // 359 · 373: 권한 없음은 오류가 아니라 안내
     if(!opt.newOnly && (force || min % 10 === 0)){ try{ const pn = slkPartsSync_(names); if(pn) meta.ptSync = pn; }catch(e){ meta.err = '부품 출고 답글: '+String(e.message||e).slice(0,160); console.error(e); } }
     if(!opt.newOnly && min % 30 === 0){ try{ slkTrimFeed_(); }catch(e){ console.error(e); } }
     if(!opt.newOnly && (force || min % 5 === 0)){ try{ const er = slkEscalate_(); if(er) meta.esc = er; }catch(e){ console.error(e); } }
@@ -1881,7 +1881,10 @@ function slkMarkCso_(m, name){
  *  같은 Slack 파일은 한 번만 받음(talk/slack/imgs/{파일 id} = 드라이브 정보). 한 번 도는 동안 최대 20장·60초.
  *  드라이브 공유 = 포털 첨부와 같이 「링크가 있으면 보기」(Slack 로그인 보호가 사라짐 — 사용자 확인) */
 let SLK_IMG = null;
-function slkImgState_(){ if(!SLK_IMG) SLK_IMG = {n:0, ok:0, cap:20, t0:Date.now(), map:null, off:false, err:'', chk:false}; return SLK_IMG; }
+function slkImgState_(){ if(!SLK_IMG){ SLK_IMG = {n:0, ok:0, cap:20, t0:Date.now(), map:null, off:false, err:'', chk:false, noperm:0};
+    // 373: files:read 권한이 없다고 확인되면 6시간 동안은 사진 받기를 시도하지 않음(매번 실패·오류 줄이 뜨던 것) — 그 뒤 한 번 다시 확인
+    try{ const np = +PropertiesService.getScriptProperties().getProperty('SLK_IMG_NOPERM') || 0; if(np && Date.now() - np < 6*3600e3){ SLK_IMG.off = true; SLK_IMG.noperm = np; } }catch(e){} }
+  return SLK_IMG; }
 function slkIsImg_(f){ return /^image\//.test(String(f && f.mimetype || '')) && !/svg/.test(String(f.mimetype||'')); }
 function slkFid_(f){ return String(f && f.id || '').replace(/[^A-Za-z0-9]/g,'').slice(0,40); }
 function slkImgMap_(){ const st = slkImgState_(); if(!st.map){ try{ st.map = db_('talk/slack/imgs') || {}; }catch(e){ st.map = {}; } } return st.map; }
@@ -1901,7 +1904,7 @@ function slkImgOf_(f, C){
   if(r.getResponseCode() !== 200 || !/^image\//.test(ct)){
     // 권한이 없으면 Slack 이 로그인 화면(HTML)을 돌려줌 — files.info 로 한 번 확인해 권한 문제면 멈추고, 아니면 이 파일만 건너뜀
     if(!st.chk){ st.chk = true; try{ slackApi_('files.info', {file:f.id}); }catch(e){ const em = String(e.message||e);
-      if(/missing_scope|not_allowed|no_permission|invalid_auth/.test(em)){ st.off = true; st.err = 'Slack 사진을 받지 못했습니다 — fs-portal 앱에 files:read 권한이 필요합니다(Slack 관리자 승인 후 앱 다시 설치)'; return null; } } }
+      if(/missing_scope|not_allowed|no_permission|invalid_auth/.test(em)){ st.off = true; st.noperm = Date.now(); try{ PropertiesService.getScriptProperties().setProperty('SLK_IMG_NOPERM', String(st.noperm)); }catch(e2){} return null;   /* 373: 오류가 아니라 안내로(meta.imgOff) */ } } }
     map[key] = {x:Date.now()}; try{ dbPut_('talk/slack/imgs/'+key, map[key]); }catch(e){}
     return null;
   }
@@ -1914,7 +1917,7 @@ function slkImgOf_(f, C){
   try{ file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }catch(e){ file.setTrashed(true); throw e; }
   const v = {id:file.getId(), name:name, mime:ct, size:size};
   if(w && h){ v.w = Math.round(w); v.h = Math.round(h); }
-  map[key] = v; st.ok++;
+  map[key] = v; st.ok++; if(st.ok === 1){ try{ PropertiesService.getScriptProperties().deleteProperty('SLK_IMG_NOPERM'); }catch(e){} }
   try{ dbPut_('talk/slack/imgs/'+key, v); }catch(e){ console.error(e); }
   return v;
 }
