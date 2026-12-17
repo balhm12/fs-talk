@@ -391,7 +391,7 @@ function summary_(req){
   if(I.err) return {ok:false,err:I.err,ver:NOTIFY_VER};
   if(!I.total) return {ok:true,count:0,summary:'',ver:NOTIFY_VER};
   let last = '';
-  if(cKey){   // 366: Claude 먼저(기본 Haiku 5.5, 속성 CLAUDE_SUM_MODEL), 실패하면 Groq
+  if(cKey){   // 366: Claude 먼저(기본 Sonnet 5.5, 속성 CLAUDE_SUM_MODEL), 실패하면 Groq
     const P = sumPrompt_(I, SUM_CHARS_CLAUDE);
     const c = claudeCall_(P_('CLAUDE_SUM_MODEL') || CLAUDE_SUM_DEF, P.sys, P.ask, 1500, 0.2);
     if(c.ok) return {ok:true,summary:c.text,count:P.used,total:I.total,model:c.model,ver:NOTIFY_VER};
@@ -410,8 +410,8 @@ function summary_(req){
 }
 /* ---------- 366: Claude(Anthropic API) ----------
  * 스크립트 속성 ANTHROPIC_API_KEY(Claude Console → API Keys)가 있으면 요약·FAQ 를 Claude 로 먼저 하고, 실패하면 Groq.
- * 모델: 요약 = CLAUDE_SUM_MODEL(기본 Haiku 5.5), FAQ = CLAUDE_FAQ_MODEL(기본 Sonnet 5.5). 키는 속성에만 — 저장소·채팅 금지. */
-const CLAUDE_SUM_DEF = 'claude-haiku-5-5', CLAUDE_FAQ_DEF = 'claude-sonnet-5-5';
+ * 모델: 요약 = CLAUDE_SUM_MODEL, FAQ = CLAUDE_FAQ_MODEL(둘 다 기본 Sonnet 5.5, Opus 로 바꾸려면 claude-opus-5-5). 키는 속성에만 — 저장소·채팅 금지. */
+const CLAUDE_SUM_DEF = 'claude-sonnet-5-5', CLAUDE_FAQ_DEF = 'claude-sonnet-5-5';   // 하루 1~2번 쓰는 기능이라 품질 우선(사용자 결정)
 /* 100만 토큰당 달러(입력, 출력) — 2026-12 Claude 가격표. 비교 화면의 어림 비용용 */
 const AI_PRICE = {'claude-haiku-5-5':[0.10,0.50], 'claude-sonnet-5-5':[2,10], 'claude-opus-5-5':[4,20]};
 function aiCost_(model, inTok, outTok){ const p = AI_PRICE[model]; if(!p) return 0; return ((+inTok||0)*p[0] + (+outTok||0)*p[1]) / 1e6; }
@@ -457,7 +457,7 @@ function groqCall_(key, model, sys, ask, maxTok, temp, json){
   }
   return {ok:false, code:c, model:model, ms:ms, r:r, err:model+': '+c+' '+body.slice(0,140)};
 }
-/* 366: 관리자 비교 — 같은 대화(Groq 한도에 맞춘 같은 글)를 Groq·Claude Haiku·Claude Sonnet 으로 요약해 나란히 돌려준다. 저장 안 함. */
+/* 366: 관리자 비교 — 같은 대화(Groq 한도에 맞춘 같은 글)를 Groq·Claude Sonnet·Claude Opus 로 요약해 나란히 돌려준다. 저장 안 함. */
 function aiCompare_(req){
   const uid = verifyUser_(String(req.idToken||''));
   if(!uid || db_('talk/admins/'+uid) !== true) return {ok:false,err:'관리자만 쓸 수 있습니다',ver:NOTIFY_VER};
@@ -472,7 +472,7 @@ function aiCompare_(req){
     for(let i=0;i<models.length;i++){ g = groqCall_(gKey, models[i], P.sys, P.ask, 1200, 0.2, false); if(g.ok || g.code === 429) break; }
     results.push(Object.assign({name:'Groq (지금)'}, g, {r:undefined}));
   } else results.push({name:'Groq (지금)', ok:false, err:'GROQ_API_KEY 없음'});
-  [['Claude Haiku 5.5','claude-haiku-5-5'],['Claude Sonnet 5.5','claude-sonnet-5-5']].forEach(function(x){
+  [['Claude Sonnet 5.5','claude-sonnet-5-5'],['Claude Opus 5.5','claude-opus-5-5']].forEach(function(x){
     results.push(Object.assign({name:x[0]}, claudeCall_(x[1], P.sys, P.ask, 1500, 0.2)));
   });
   return {ok:true, count:P.used, total:I.total, results:results, ver:NOTIFY_VER};

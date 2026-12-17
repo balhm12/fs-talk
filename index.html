@@ -6408,9 +6408,9 @@ function openSummary(){
     const b=el("button","btn",lab);b.disabled=dis;b.onclick=()=>runSummary(r,k==="unread"?{since:eu.n?eu.since:(readFor({room:r})||myRead(r)),limit:300}:k==="today"?{since:today-1,limit:300}:{since:0,limit:k==="r50"?50:150});opts.appendChild(b);
   });
   c.appendChild(opts);
-  if(isAdmin){   // 366: 관리자 — 같은 대화를 Groq·Claude Haiku·Claude Sonnet 으로 요약해 나란히 비교(저장 안 함)
+  if(isAdmin){   // 366: 관리자 — 같은 대화를 Groq·Claude Sonnet·Claude Opus 로 요약해 나란히 비교(저장 안 함)
     const lb=el("label","aicmpck");const ck=document.createElement("input");ck.type="checkbox";ck.id="aiCmp";
-    lb.appendChild(ck);lb.appendChild(document.createTextNode("세 모델 나란히 비교 (관리자 · Groq / Claude Haiku / Claude Sonnet)"));c.appendChild(lb);
+    lb.appendChild(ck);lb.appendChild(document.createTextNode("세 모델 나란히 비교 (관리자 · Groq / Claude Sonnet / Claude Opus)"));c.appendChild(lb);
   }
   const out=el("div","aiout");out.id="aiOut";c.appendChild(out);
   c.appendChild(el("div","aifoot","AI 요약은 틀릴 수 있으니 중요한 내용은 원문을 확인하세요"));

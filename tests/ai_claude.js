@@ -24,14 +24,14 @@ let r=post({type:'summary',idToken:'tok-u1',room:'sk_crm'});assert(!r.ok&&/ANTHR
 // Groq 만 있으면 예전 그대로
 t.props.GROQ_API_KEY='gk';clr();r=post({type:'summary',idToken:'tok-u1',room:'sk_crm'});
 assert(r.ok&&r.summary==='groq 요약'&&calls.every(c=>/^G:/.test(c)),'Groq 만: '+calls);
-// Claude 키가 있으면 요약 = Haiku 5.5
+// Claude 키가 있으면 요약 = Sonnet 5.5
 t.props.ANTHROPIC_API_KEY='ck';clr();r=post({type:'summary',idToken:'tok-u1',room:'sk_crm'});
-assert(r.ok&&r.model==='claude-haiku-5-5'&&calls.join()==='C:claude-haiku-5-5','요약 Haiku: '+calls);
+assert(r.ok&&r.model==='claude-sonnet-5-5'&&calls.join()==='C:claude-sonnet-5-5','요약 Sonnet: '+calls);
 // 속성으로 모델 바꾸기
-t.props.CLAUDE_SUM_MODEL='claude-sonnet-5-5';clr();r=post({type:'summary',idToken:'tok-u1',room:'sk_crm'});assert(r.model==='claude-sonnet-5-5');delete t.props.CLAUDE_SUM_MODEL;
+t.props.CLAUDE_SUM_MODEL='claude-opus-5-5';clr();r=post({type:'summary',idToken:'tok-u1',room:'sk_crm'});assert(r.model==='claude-opus-5-5');delete t.props.CLAUDE_SUM_MODEL;
 // Claude 실패하면 Groq 로
 claudeCode=401;clr();r=post({type:'summary',idToken:'tok-u1',room:'sk_crm'});
-assert(r.ok&&r.summary==='groq 요약'&&calls[0]==='C:claude-haiku-5-5'&&/^G:/.test(calls[1]),'실패 → Groq: '+calls);
+assert(r.ok&&r.summary==='groq 요약'&&calls[0]==='C:claude-sonnet-5-5'&&/^G:/.test(calls[1]),'실패 → Groq: '+calls);
 // Claude 만 있고 실패하면 원인
 delete t.props.GROQ_API_KEY;clr();r=post({type:'summary',idToken:'tok-u1',room:'sk_crm'});assert(!r.ok&&/API 키가 맞지 않습니다/.test(r.err),r.err);
 t.props.GROQ_API_KEY='gk';claudeCode=200;
@@ -45,9 +45,9 @@ claudeCode=500;clr();r=post({type:'roomFaq',idToken:'tok-u1',room:'sk_crm',part:
 clr();r=post({type:'aiCompare',idToken:'tok-u1',room:'sk_crm'});assert(!r.ok&&/관리자/.test(r.err),'관리자만');
 clr();r=post({type:'aiCompare',idToken:'tok-u9',room:'sk_crm'});
 assert(r.ok&&r.results.length===3,'세 결과');
-assert.deepStrictEqual(r.results.map(x=>x.name),['Groq (지금)','Claude Haiku 5.5','Claude Sonnet 5.5']);
+assert.deepStrictEqual(r.results.map(x=>x.name),['Groq (지금)','Claude Sonnet 5.5','Claude Opus 5.5']);
 assert(r.results.every(x=>x.ok&&x.text),'모두 응답');
-assert(Math.abs(r.results[1].usd-(1000*0.10+200*0.50)/1e6)<1e-12&&Math.abs(r.results[2].usd-(1000*2+200*10)/1e6)<1e-12&&r.results[0].usd===0,'비용 어림');
+assert(Math.abs(r.results[1].usd-(1000*2+200*10)/1e6)<1e-12&&Math.abs(r.results[2].usd-(1000*4+200*20)/1e6)<1e-12&&r.results[0].usd===0,'비용 어림');
 assert(r.results.every(x=>!('r' in x)||x.r===undefined),'응답 객체를 돌려주지 않음');
 // 비교: 키 없으면 그 칸만 안내
 delete t.props.ANTHROPIC_API_KEY;clr();r=post({type:'aiCompare',idToken:'tok-u9',room:'sk_crm'});
