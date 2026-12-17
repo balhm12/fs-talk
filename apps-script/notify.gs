@@ -136,7 +136,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v95';
+const NOTIFY_VER = 'v96';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -225,7 +225,7 @@ function voice_(req){
     '보낼 내용에서는 「○○방에」「~라고 보내줘」「~라고 전해줘」 같은 명령 부분만 빼고, 나머지는 사용자가 한 말 그대로 둔다(내용을 바꾸거나 덧붙이지 말 것, 띄어쓰기·문장부호만 정리). '+
     '결과는 JSON 하나만: {"room":"방 이름","message":"보낼 내용"}';
   const ask = '방 목록:\n' + rooms.map(function(r,i){ return (i+1)+'. '+r; }).join('\n') + '\n\n사용자가 한 말: ' + text;
-  const models = [P_('GROQ_MODEL') || 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
+  const models = groqModels_();   // 365
   for(let i=0;i<models.length;i++){
     const r = UF_.fetch('https://api.groq.com/openai/v1/chat/completions',{method:'post',contentType:'application/json',muteHttpExceptions:true,
       headers:{Authorization:'Bearer '+key},
@@ -379,7 +379,7 @@ function summary_(req){
   const sys = '너는 Sysmex Korea 필드서비스 조직(FSG)의 사내 메신저 대화를 요약하는 도우미다. 반드시 한국어로, 대화에 실제로 나온 내용만 쓴다. 추측하거나 없는 사실을 만들지 않는다. 장비 모델명·에러 코드·부품명·병원명·숫자는 원문 그대로 쓴다.';
   const ask = '아래는 「'+label+'」 방의 대화 '+used+'건이다. 다음 형식으로 짧게 요약해라. 해당 내용이 없는 항목은 통째로 생략한다.\n'+
     '■ 한눈에 보기: 2~4줄\n■ 결정·합의된 것: 글머리표\n■ 할 일: 「담당자 – 할 일 (기한)」 글머리표\n■ 장비·에러·부품 이슈: 「장비/에러 – 조치·상태」 글머리표\n■ 확인이 필요한 질문: 답이 아직 없는 질문\n\n대화:\n'+text;
-  const models = [P_('GROQ_MODEL') || 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
+  const models = groqModels_();   // 365: llama-3.3-70b-versatile 은 Groq 가 2026-08-16 종료
   let last = '';
   for(let i=0;i<models.length;i++){
     const r = UF_.fetch('https://api.groq.com/openai/v1/chat/completions',{method:'post',contentType:'application/json',muteHttpExceptions:true,
@@ -398,7 +398,7 @@ function summary_(req){
 /* ---------- 363: 대화방 FAQ (Word) — 방 글·Slack 댓글을 AI(Groq)가 유형별 질문·답으로 정리 ----------
  * 화면이 묶음(part)마다 한 번씩 부른다(무료 등급 분당 한도 때문). 사람 이름은 AI 에 보내지 않는다(질문자/답변자).
  * 요청한 사람이 그 방을 볼 수 있는지 summary_ 와 같은 조건으로 다시 확인(1:1·그룹 제외). */
-const FAQ_PART_CHARS = 4200, FAQ_MAX_PARTS = 25, FAQ_TYPES = ['사용법','오류','개선','권한'], FAQ_STATUS = ['해결','임시 방법','확인 중','답 없음'];
+const FAQ_PART_CHARS = 2400, FAQ_MAX_PARTS = 25, FAQ_TYPES = ['사용법','오류','개선','권한'], FAQ_STATUS = ['해결','임시 방법','확인 중','답 없음'];
 function faqAuth_(req){
   const uid = verifyUser_(String(req.idToken||''));
   if(!uid) return {err:'auth'};
@@ -455,6 +455,8 @@ function faqParse_(txt){
       status:FAQ_STATUS.indexOf(x.status) >= 0 ? x.status : (String(x.a||'').trim() ? '해결' : '답 없음'), src:src.slice(0,5)};
   }).filter(Boolean);
 }
+/* 365: Groq 모델 — 속성 GROQ_MODEL(있으면) → gpt-oss-120b → gpt-oss-20b (llama-3.3-70b-versatile 은 2026-08-16 종료) */
+function groqModels_(){ const L = [P_('GROQ_MODEL') || 'openai/gpt-oss-120b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b']; return L.filter(function(m, i){ return m && L.indexOf(m) === i; }); }
 function roomFaq_(req){
   const A = faqAuth_(req); if(A.err) return {ok:false, err:A.err, ver:NOTIFY_VER};
   const key = P_('GROQ_API_KEY');
@@ -476,16 +478,18 @@ function roomFaq_(req){
     '- q: 질문이나 증상을 쉬운 말로 한 문장\n- a: 답변자 댓글에 실제로 있는 답·조치만 1~2문장. 메뉴·버튼 이름은 [ ] 그대로. 답이 없으면 ""\n'+
     '- status: "해결" | "임시 방법" | "확인 중" | "답 없음"\n- src: 근거 글 번호 배열\n'+
     '형식: {"items":[{"type":"","topic":"","q":"","a":"","status":"","src":[1]}]}\n\n글:\n' + parts[part].join('\n');
-  const models = [P_('GROQ_MODEL') || 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
-  let last = '';
+  const models = groqModels_();
+  const errs = [];
   for(let i = 0; i < models.length; i++){
     const r = UF_.fetch('https://api.groq.com/openai/v1/chat/completions', {method:'post', contentType:'application/json', muteHttpExceptions:true,
       headers:{Authorization:'Bearer '+key},
-      payload:JSON.stringify({model:models[i], temperature:0.1, max_tokens:3500, response_format:{type:'json_object'},
-        messages:[{role:'system', content:sys}, {role:'user', content:ask}]})});
+      payload:JSON.stringify(Object.assign({model:models[i], temperature:0.1, max_tokens:4000, response_format:{type:'json_object'}}, /gpt-oss/.test(models[i]) ? {reasoning_effort:'low'} : {}, {
+        messages:[{role:'system', content:sys}, {role:'user', content:ask}]}))});
     const c = r.getResponseCode(), body = r.getContentText();
+    let out = '';
+    if(c === 200){ try{ const j = JSON.parse(body); out = j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content||'') : ''; }catch(e){} }
+    if(c === 200 && !/\{/.test(out)){ errs.push(models[i]+': 빈 응답'); continue; }   // 생각(reasoning)에 토큰을 다 써 답이 비면 다음 모델로
     if(c === 200){
-      let out = ''; try{ const j = JSON.parse(body); out = j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content||'') : ''; }catch(e){}
       const items = faqParse_(out);
       const off = parts.slice(0, part).reduce(function(n, p){ return n + p.length; }, 0), hi = off + parts[part].length;
       items.forEach(function(it){
@@ -499,10 +503,10 @@ function roomFaq_(req){
       });
       return {ok:true, parts:parts.length, part:part, posts:msgs.length, items:items, model:models[i], ver:NOTIFY_VER};
     }
-    last = c + ' ' + body.slice(0,160);
-    if(c === 429){ let w = 20; try{ const h = r.getHeaders() || {}; w = Math.min(60, Math.max(5, Math.ceil(+(h['retry-after']||h['Retry-After']||20)))); }catch(e){} if(i === models.length-1) return {ok:false, busy:true, retry:w, err:'AI 사용량 대기', ver:NOTIFY_VER}; }
+    errs.push(models[i]+': '+c+' '+body.slice(0,140));
+    if(c === 429 || c === 413){ let w = 20; try{ const h = r.getHeaders() || {}; w = Math.min(60, Math.max(5, Math.ceil(+(h['retry-after']||h['Retry-After']||20)))); }catch(e){} if(i === models.length-1) return {ok:false, busy:true, retry:w, err:'AI 사용량 대기', ver:NOTIFY_VER}; }
   }
-  return {ok:false, err:'AI 응답 실패: '+last, ver:NOTIFY_VER};
+  return {ok:false, err:'AI 응답 실패 — '+errs.join(' / ').slice(0,400), ver:NOTIFY_VER};
 }
 /* FAQ 에 넣을 사진 — 그 방 글에 실제로 붙은 사진만, 장당 0.6MB 이하로 */
 function roomImgs_(req){
