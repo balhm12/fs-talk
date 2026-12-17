@@ -51,6 +51,7 @@ function doPost0_(e){
     if(req.type === 'pushStatus') return out_(pushStatus_(req));
     if(req.type === 'summary') return out_(summary_(req));
     if(req.type === 'roomFaq') return out_(roomFaq_(req));   // 363
+    if(req.type === 'aiCompare') return out_(aiCompare_(req));   // 366: 관리자 — 같은 대화를 세 모델로 요약해 비교
     if(req.type === 'roomImgs') return out_(roomImgs_(req));   // 363
     if(req.type === 'upload') return out_(upload_(req));
     if(req.type === 'deleteFile') return out_(deleteFile_(req));
@@ -136,7 +137,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v96';
+const NOTIFY_VER = 'v97';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -336,25 +337,24 @@ function canReadFixedRoom_(uid, me, room){
   const sc = ROOM_SCOPE[room];
   return !!(sc && me && me.team === sc[0]);   // 311: 사무소방은 같은 팀 모두(CENTRAL = 대전·광주, SOUTH = 부산·대구)
 }
-function summary_(req){
+/* 366: 요약할 대화 고르기 — summary_·aiCompare_ 가 같이 쓴다(권한 확인 포함). */
+function sumInput_(req, cacheKey, cacheSec){
   const uid = verifyUser_(String(req.idToken||''));
-  if(!uid) return {ok:false,err:'auth',ver:NOTIFY_VER};
-  const key = P_('GROQ_API_KEY');
-  if(!key) return {ok:false,err:'AI 요약이 아직 설정되지 않았습니다 (관리자: Apps Script 속성 GROQ_API_KEY)',ver:NOTIFY_VER};
+  if(!uid) return {err:'auth'};
   const me = db_('talk/users/'+uid) || {};
-  if(me.status !== 'approved') return {ok:false,err:'승인된 사용자가 아닙니다',ver:NOTIFY_VER};
+  if(me.status !== 'approved') return {err:'승인된 사용자가 아닙니다'};
   const myKey = me.team + '_' + me.name;
   const room = String(req.room||'');
   const isDm = /^dm_[^\/.#$\[\]]+__[^\/.#$\[\]]+$/.test(room), isGroup = /^g_[-\w]{10,40}$/.test(room);
-  if(!(roomKnown_(room) || isDm || isGroup)) return {ok:false,err:'bad request',ver:NOTIFY_VER};
-  if(isDm && room.slice(3).split('__').indexOf(myKey) < 0) return {ok:false,err:'이 방을 볼 수 없습니다',ver:NOTIFY_VER};
-  if(!isDm && !isGroup && !canReadFixedRoom_(uid, me, room)) return {ok:false,err:'이 방을 볼 수 없습니다',ver:NOTIFY_VER};
+  if(!(roomKnown_(room) || isDm || isGroup)) return {err:'bad request'};
+  if(isDm && room.slice(3).split('__').indexOf(myKey) < 0) return {err:'이 방을 볼 수 없습니다'};
+  if(!isDm && !isGroup && !canReadFixedRoom_(uid, me, room)) return {err:'이 방을 볼 수 없습니다'};
   let label = isDm ? '1:1 대화' : roomName_(room);
-  if(isGroup){ const gr = db_('talk/groups/'+room) || {}; if(!(gr.members||{})[myKey]) return {ok:false,err:'이 방을 볼 수 없습니다',ver:NOTIFY_VER}; label = gr.name || '그룹 대화'; }
-  // 너무 잦은 요청 막기 (한 사람당 15초)
+  if(isGroup){ const gr = db_('talk/groups/'+room) || {}; if(!(gr.members||{})[myKey]) return {err:'이 방을 볼 수 없습니다'}; label = gr.name || '그룹 대화'; }
+  // 너무 잦은 요청 막기 (요약 = 한 사람당 15초)
   const cache = CacheService.getScriptCache();
-  if(cache.get('sum:'+uid)) return {ok:false,err:'잠시 후 다시 눌러 주세요',ver:NOTIFY_VER};
-  cache.put('sum:'+uid,'1',15);
+  if(cache.get(cacheKey+uid)) return {err:'잠시 후 다시 눌러 주세요'};
+  cache.put(cacheKey+uid,'1',cacheSec);
   const since = Math.max(0, +req.since || 0), limit = Math.min(300, Math.max(10, +req.limit || 150));
   const rooms = room === 'all' ? ['all','ts','cs'] : [room];   // 전체방 = 전체방 글 + FS + CS
   let msgs = [];
@@ -365,35 +365,117 @@ function summary_(req){
   });
   msgs.sort(function(a,b){ return a.ts-b.ts; });
   msgs = msgs.slice(-limit);
-  if(!msgs.length) return {ok:true,count:0,summary:'',ver:NOTIFY_VER};
   const fmt = function(ts){ return Utilities.formatDate(new Date(ts),'Asia/Seoul','MM-dd HH:mm'); };
-  let lines = msgs.map(function(m){
+  const lines = msgs.map(function(m){
     let t = String(m.text||'').replace(/\s+/g,' ');
     if(m.file) t = (/^image\//.test(m.file.mime||'') ? '[사진]' : '[파일 '+(m.file.name||'')+']') + (t ? ' ' + t : '');
     if(m.re) t = '(↪'+(m.re.name||'')+'에게 답장) ' + t;
     return '['+fmt(m.ts)+(room==='all'&&m.r!=='all'?' '+(ROOM_NAME[m.r]||m.r):'')+'] '+m.name+': '+t.slice(0,600);
   });
-  // 무료 등급 한도에 맞게 최근 글 위주로 약 9,000자까지만
+  return {uid:uid, me:me, room:room, label:label, lines:lines, total:msgs.length};
+}
+/* 최근 글 위주로 max 자까지 — Groq 무료 등급은 9,000자, Claude 는 40,000자 */
+function sumPrompt_(I, max){
   let text = '', used = 0;
-  for(let i=lines.length-1;i>=0;i--){ if(text.length + lines[i].length > 9000) break; text = lines[i] + '\n' + text; used++; }
+  for(let i=I.lines.length-1;i>=0;i--){ if(text.length + I.lines[i].length > max) break; text = I.lines[i] + '\n' + text; used++; }
   const sys = '너는 Sysmex Korea 필드서비스 조직(FSG)의 사내 메신저 대화를 요약하는 도우미다. 반드시 한국어로, 대화에 실제로 나온 내용만 쓴다. 추측하거나 없는 사실을 만들지 않는다. 장비 모델명·에러 코드·부품명·병원명·숫자는 원문 그대로 쓴다.';
-  const ask = '아래는 「'+label+'」 방의 대화 '+used+'건이다. 다음 형식으로 짧게 요약해라. 해당 내용이 없는 항목은 통째로 생략한다.\n'+
+  const ask = '아래는 「'+I.label+'」 방의 대화 '+used+'건이다. 다음 형식으로 짧게 요약해라. 해당 내용이 없는 항목은 통째로 생략한다.\n'+
     '■ 한눈에 보기: 2~4줄\n■ 결정·합의된 것: 글머리표\n■ 할 일: 「담당자 – 할 일 (기한)」 글머리표\n■ 장비·에러·부품 이슈: 「장비/에러 – 조치·상태」 글머리표\n■ 확인이 필요한 질문: 답이 아직 없는 질문\n\n대화:\n'+text;
-  const models = groqModels_();   // 365: llama-3.3-70b-versatile 은 Groq 가 2026-08-16 종료
+  return {sys:sys, ask:ask, used:used};
+}
+const SUM_CHARS_GROQ = 9000, SUM_CHARS_CLAUDE = 40000;
+function summary_(req){
+  const gKey = P_('GROQ_API_KEY'), cKey = P_('ANTHROPIC_API_KEY');
+  if(!gKey && !cKey) return {ok:false,err:'AI 요약이 아직 설정되지 않았습니다 (관리자: Apps Script 속성 ANTHROPIC_API_KEY 또는 GROQ_API_KEY)',ver:NOTIFY_VER};
+  const I = sumInput_(req, 'sum:', 15);
+  if(I.err) return {ok:false,err:I.err,ver:NOTIFY_VER};
+  if(!I.total) return {ok:true,count:0,summary:'',ver:NOTIFY_VER};
   let last = '';
+  if(cKey){   // 366: Claude 먼저(기본 Sonnet 5.5, 속성 CLAUDE_SUM_MODEL), 실패하면 Groq
+    const P = sumPrompt_(I, SUM_CHARS_CLAUDE);
+    const c = claudeCall_(P_('CLAUDE_SUM_MODEL') || CLAUDE_SUM_DEF, P.sys, P.ask, 1500, 0.2);
+    if(c.ok) return {ok:true,summary:c.text,count:P.used,total:I.total,model:c.model,ver:NOTIFY_VER};
+    last = c.err;
+  }
+  if(!gKey) return {ok:false,err:'AI 응답 실패: '+last,ver:NOTIFY_VER};
+  const P = sumPrompt_(I, SUM_CHARS_GROQ);
+  const models = groqModels_();   // 365: llama-3.3-70b-versatile 은 Groq 가 2026-08-16 종료
   for(let i=0;i<models.length;i++){
-    const r = UF_.fetch('https://api.groq.com/openai/v1/chat/completions',{method:'post',contentType:'application/json',muteHttpExceptions:true,
-      headers:{Authorization:'Bearer '+key},
-      payload:JSON.stringify({model:models[i],temperature:0.2,max_tokens:1200,messages:[{role:'system',content:sys},{role:'user',content:ask}]})});
-    const c = r.getResponseCode(), body = r.getContentText();
-    if(c === 200){
-      const j = JSON.parse(body); const out = j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content||'').trim() : '';
-      if(out) return {ok:true,summary:out,count:used,total:msgs.length,model:models[i],ver:NOTIFY_VER};
-    }
-    last = c + ' ' + body.slice(0,160);
-    if(c === 429) return {ok:false,err:'오늘 무료 사용량을 다 썼거나 요청이 몰렸습니다. 잠시 후 다시 시도하세요.',ver:NOTIFY_VER};
+    const g = groqCall_(gKey, models[i], P.sys, P.ask, 1200, 0.2, false);
+    if(g.ok) return {ok:true,summary:g.text,count:P.used,total:I.total,model:g.model,ver:NOTIFY_VER};
+    last = g.err;
+    if(g.code === 429) return {ok:false,err:'오늘 무료 사용량을 다 썼거나 요청이 몰렸습니다. 잠시 후 다시 시도하세요.',ver:NOTIFY_VER};
   }
   return {ok:false,err:'AI 응답 실패: '+last,ver:NOTIFY_VER};
+}
+/* ---------- 366: Claude(Anthropic API) ----------
+ * 스크립트 속성 ANTHROPIC_API_KEY(Claude Console → API Keys)가 있으면 요약·FAQ 를 Claude 로 먼저 하고, 실패하면 Groq.
+ * 모델: 요약 = CLAUDE_SUM_MODEL, FAQ = CLAUDE_FAQ_MODEL(둘 다 기본 Sonnet 5.5, Opus 로 바꾸려면 claude-opus-5-5). 키는 속성에만 — 저장소·채팅 금지. */
+const CLAUDE_SUM_DEF = 'claude-sonnet-5-5', CLAUDE_FAQ_DEF = 'claude-sonnet-5-5';   // 하루 1~2번 쓰는 기능이라 품질 우선(사용자 결정)
+/* 100만 토큰당 달러(입력, 출력) — 2026-12 Claude 가격표. 비교 화면의 어림 비용용 */
+const AI_PRICE = {'claude-haiku-5-5':[0.10,0.50], 'claude-sonnet-5-5':[2,10], 'claude-opus-5-5':[4,20]};
+function aiCost_(model, inTok, outTok){ const p = AI_PRICE[model]; if(!p) return 0; return ((+inTok||0)*p[0] + (+outTok||0)*p[1]) / 1e6; }
+function claudeCall_(model, sys, ask, maxTok, temp){
+  const key = P_('ANTHROPIC_API_KEY');
+  if(!key) return {ok:false, skip:true, model:model, err:'ANTHROPIC_API_KEY 없음'};
+  const t0 = Date.now();
+  let r;
+  try{
+    r = UF_.fetch('https://api.anthropic.com/v1/messages', {method:'post', contentType:'application/json', muteHttpExceptions:true,
+      headers:{'x-api-key':key, 'anthropic-version':'2023-06-01'},
+      payload:JSON.stringify({model:model, max_tokens:maxTok, temperature:temp, system:sys, messages:[{role:'user', content:ask}]})});
+  }catch(e){ return {ok:false, model:model, ms:Date.now()-t0, err:model+': '+String(e.message||e).slice(0,120)}; }
+  const c = r.getResponseCode(), body = r.getContentText(), ms = Date.now()-t0;
+  if(c === 200){
+    try{
+      const j = JSON.parse(body);
+      const text = (j.content||[]).filter(function(x){ return x && x.type === 'text'; }).map(function(x){ return x.text; }).join('').trim();
+      const u = j.usage || {};
+      if(text) return {ok:true, text:text, model:model, ms:ms, inTok:+u.input_tokens||0, outTok:+u.output_tokens||0, usd:aiCost_(model, u.input_tokens, u.output_tokens)};
+      return {ok:false, model:model, ms:ms, err:model+': 빈 응답'};
+    }catch(e){ return {ok:false, model:model, ms:ms, err:model+': 응답 해석 실패'}; }
+  }
+  let why = body.slice(0,160);
+  try{ const j = JSON.parse(body); if(j.error && j.error.message) why = j.error.message.slice(0,160); }catch(e){}
+  if(c === 401) why = 'API 키가 맞지 않습니다';
+  return {ok:false, code:c, model:model, ms:ms, err:model+': '+c+' '+why};
+}
+function groqCall_(key, model, sys, ask, maxTok, temp, json){
+  const t0 = Date.now();
+  const r = UF_.fetch('https://api.groq.com/openai/v1/chat/completions', {method:'post', contentType:'application/json', muteHttpExceptions:true,
+    headers:{Authorization:'Bearer '+key},
+    payload:JSON.stringify(Object.assign({model:model, temperature:temp, max_tokens:maxTok}, json ? {response_format:{type:'json_object'}} : {}, /gpt-oss/.test(model) ? {reasoning_effort:'low'} : {}, {
+      messages:[{role:'system', content:sys}, {role:'user', content:ask}]}))});
+  const c = r.getResponseCode(), body = r.getContentText(), ms = Date.now()-t0;
+  if(c === 200){
+    try{
+      const j = JSON.parse(body); const u = j.usage || {};
+      const text = j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content||'').trim() : '';
+      if(text) return {ok:true, code:c, text:text, model:model, ms:ms, inTok:+u.prompt_tokens||0, outTok:+u.completion_tokens||0, usd:0};
+    }catch(e){}
+    return {ok:false, code:c, model:model, ms:ms, err:model+': 빈 응답'};
+  }
+  return {ok:false, code:c, model:model, ms:ms, r:r, err:model+': '+c+' '+body.slice(0,140)};
+}
+/* 366: 관리자 비교 — 같은 대화(Groq 한도에 맞춘 같은 글)를 Groq·Claude Sonnet·Claude Opus 로 요약해 나란히 돌려준다. 저장 안 함. */
+function aiCompare_(req){
+  const uid = verifyUser_(String(req.idToken||''));
+  if(!uid || db_('talk/admins/'+uid) !== true) return {ok:false,err:'관리자만 쓸 수 있습니다',ver:NOTIFY_VER};
+  const I = sumInput_(req, 'cmp:', 20);
+  if(I.err) return {ok:false,err:I.err,ver:NOTIFY_VER};
+  if(!I.total) return {ok:true,count:0,results:[],ver:NOTIFY_VER};
+  const P = sumPrompt_(I, SUM_CHARS_GROQ);
+  const results = [];
+  const gKey = P_('GROQ_API_KEY');
+  if(gKey){
+    const models = groqModels_(); let g = null;
+    for(let i=0;i<models.length;i++){ g = groqCall_(gKey, models[i], P.sys, P.ask, 1200, 0.2, false); if(g.ok || g.code === 429) break; }
+    results.push(Object.assign({name:'Groq (지금)'}, g, {r:undefined}));
+  } else results.push({name:'Groq (지금)', ok:false, err:'GROQ_API_KEY 없음'});
+  [['Claude Sonnet 5.5','claude-sonnet-5-5'],['Claude Opus 5.5','claude-opus-5-5']].forEach(function(x){
+    results.push(Object.assign({name:x[0]}, claudeCall_(x[1], P.sys, P.ask, 1500, 0.2)));
+  });
+  return {ok:true, count:P.used, total:I.total, results:results, ver:NOTIFY_VER};
 }
 /* ---------- 363: 대화방 FAQ (Word) — 방 글·Slack 댓글을 AI(Groq)가 유형별 질문·답으로 정리 ----------
  * 화면이 묶음(part)마다 한 번씩 부른다(무료 등급 분당 한도 때문). 사람 이름은 AI 에 보내지 않는다(질문자/답변자).
@@ -459,8 +541,8 @@ function faqParse_(txt){
 function groqModels_(){ const L = [P_('GROQ_MODEL') || 'openai/gpt-oss-120b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b']; return L.filter(function(m, i){ return m && L.indexOf(m) === i; }); }
 function roomFaq_(req){
   const A = faqAuth_(req); if(A.err) return {ok:false, err:A.err, ver:NOTIFY_VER};
-  const key = P_('GROQ_API_KEY');
-  if(!key) return {ok:false, err:'AI 정리가 아직 설정되지 않았습니다 (관리자: Apps Script 속성 GROQ_API_KEY)', ver:NOTIFY_VER};
+  const key = P_('GROQ_API_KEY'), cKey = P_('ANTHROPIC_API_KEY');
+  if(!key && !cKey) return {ok:false, err:'AI 정리가 아직 설정되지 않았습니다 (관리자: Apps Script 속성 ANTHROPIC_API_KEY 또는 GROQ_API_KEY)', ver:NOTIFY_VER};
   const cache = CacheService.getScriptCache();
   if(cache.get('faq:'+A.uid)) return {ok:false, busy:true, retry:3, err:'잠시 후', ver:NOTIFY_VER};
   cache.put('faq:'+A.uid, '1', 2);
@@ -478,33 +560,33 @@ function roomFaq_(req){
     '- q: 질문이나 증상을 쉬운 말로 한 문장\n- a: 답변자 댓글에 실제로 있는 답·조치만 1~2문장. 메뉴·버튼 이름은 [ ] 그대로. 답이 없으면 ""\n'+
     '- status: "해결" | "임시 방법" | "확인 중" | "답 없음"\n- src: 근거 글 번호 배열\n'+
     '형식: {"items":[{"type":"","topic":"","q":"","a":"","status":"","src":[1]}]}\n\n글:\n' + parts[part].join('\n');
-  const models = groqModels_();
-  const errs = [];
-  for(let i = 0; i < models.length; i++){
-    const r = UF_.fetch('https://api.groq.com/openai/v1/chat/completions', {method:'post', contentType:'application/json', muteHttpExceptions:true,
-      headers:{Authorization:'Bearer '+key},
-      payload:JSON.stringify(Object.assign({model:models[i], temperature:0.1, max_tokens:4000, response_format:{type:'json_object'}}, /gpt-oss/.test(models[i]) ? {reasoning_effort:'low'} : {}, {
-        messages:[{role:'system', content:sys}, {role:'user', content:ask}]}))});
-    const c = r.getResponseCode(), body = r.getContentText();
-    let out = '';
-    if(c === 200){ try{ const j = JSON.parse(body); out = j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content||'') : ''; }catch(e){} }
-    if(c === 200 && !/\{/.test(out)){ errs.push(models[i]+': 빈 응답'); continue; }   // 생각(reasoning)에 토큰을 다 써 답이 비면 다음 모델로
-    if(c === 200){
-      const items = faqParse_(out);
-      const off = parts.slice(0, part).reduce(function(n, p){ return n + p.length; }, 0), hi = off + parts[part].length;
-      items.forEach(function(it){
-        it.src = it.src.filter(function(n){ return n > off && n <= hi; });   // 이 묶음 밖 번호는 버림(AI 가 지어낸 번호 방지)
-        const im = [], links = [];
-        it.src.forEach(function(n){ const m = msgs[n-1]; if(!m) return;
-          faqImgsOf_(m).forEach(function(x){ if(im.length < 4 && !im.some(function(y){ return y.id === x.id; })) im.push(x); });
-          const s = m.slk || {}; if(s.ch && s.ts && links.length < 2) links.push({ch:s.ch, ts:s.ts});
-        });
-        it.img = im; it.links = links; it.at = it.src.length ? +msgs[it.src[0]-1].ts : 0;
+  const done = function(out, model){
+    const items = faqParse_(out);
+    const off = parts.slice(0, part).reduce(function(n, p){ return n + p.length; }, 0), hi = off + parts[part].length;
+    items.forEach(function(it){
+      it.src = it.src.filter(function(n){ return n > off && n <= hi; });   // 이 묶음 밖 번호는 버림(AI 가 지어낸 번호 방지)
+      const im = [], links = [];
+      it.src.forEach(function(n){ const m = msgs[n-1]; if(!m) return;
+        faqImgsOf_(m).forEach(function(x){ if(im.length < 4 && !im.some(function(y){ return y.id === x.id; })) im.push(x); });
+        const s = m.slk || {}; if(s.ch && s.ts && links.length < 2) links.push({ch:s.ch, ts:s.ts});
       });
-      return {ok:true, parts:parts.length, part:part, posts:msgs.length, items:items, model:models[i], ver:NOTIFY_VER};
-    }
-    errs.push(models[i]+': '+c+' '+body.slice(0,140));
-    if(c === 429 || c === 413){ let w = 20; try{ const h = r.getHeaders() || {}; w = Math.min(60, Math.max(5, Math.ceil(+(h['retry-after']||h['Retry-After']||20)))); }catch(e){} if(i === models.length-1) return {ok:false, busy:true, retry:w, err:'AI 사용량 대기', ver:NOTIFY_VER}; }
+      it.img = im; it.links = links; it.at = it.src.length ? +msgs[it.src[0]-1].ts : 0;
+    });
+    return {ok:true, parts:parts.length, part:part, posts:msgs.length, items:items, model:model, ver:NOTIFY_VER};
+  };
+  const errs = [];
+  if(cKey){   // 366: Claude 먼저(기본 Sonnet 5.5, 속성 CLAUDE_FAQ_MODEL) — JSON 모드가 없어 글 속 { … } 를 꺼내 읽는다(faqParse_)
+    const c = claudeCall_(P_('CLAUDE_FAQ_MODEL') || CLAUDE_FAQ_DEF, sys, ask, 4000, 0.1);
+    if(c.ok && /\{/.test(c.text)) return done(c.text, c.model);
+    errs.push(c.ok ? c.model+': JSON 없음' : c.err);
+  }
+  const models = key ? groqModels_() : [];
+  for(let i = 0; i < models.length; i++){
+    const g = groqCall_(key, models[i], sys, ask, 4000, 0.1, true);
+    if(g.ok && /\{/.test(g.text)) return done(g.text, g.model);
+    if(g.code === 200){ errs.push(models[i]+': 빈 응답'); continue; }   // 생각(reasoning)에 토큰을 다 써 답이 비면 다음 모델로
+    errs.push(g.err);
+    if(g.code === 429 || g.code === 413){ let w = 20; try{ const h = g.r.getHeaders() || {}; w = Math.min(60, Math.max(5, Math.ceil(+(h['retry-after']||h['Retry-After']||20)))); }catch(e){} if(i === models.length-1) return {ok:false, busy:true, retry:w, err:'AI 사용량 대기', ver:NOTIFY_VER}; }
   }
   return {ok:false, err:'AI 응답 실패 — '+errs.join(' / ').slice(0,400), ver:NOTIFY_VER};
 }
