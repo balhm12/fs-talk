@@ -137,7 +137,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v97';
+const NOTIFY_VER = 'v98';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -355,13 +355,14 @@ function sumInput_(req, cacheKey, cacheSec){
   const cache = CacheService.getScriptCache();
   if(cache.get(cacheKey+uid)) return {err:'잠시 후 다시 눌러 주세요'};
   cache.put(cacheKey+uid,'1',cacheSec);
-  const since = Math.max(0, +req.since || 0), limit = Math.min(300, Math.max(10, +req.limit || 150));
+  const since = Math.max(0, +req.since || 0), until = Math.max(0, +req.until || 0);
+  const limit = Math.min(until ? 600 : 300, Math.max(10, +req.limit || 150));   // 367: 기간 지정(until)은 600개까지 — 글자 수 한도(sumPrompt_)는 그대로
   const rooms = room === 'all' ? ['all','ts','cs'] : [room];   // 전체방 = 전체방 글 + FS + CS
   let msgs = [];
   rooms.forEach(function(r){
-    const q = 'orderBy=%22ts%22' + (since ? '&startAt=' + (since+1) : '') + '&limitToLast=' + limit;
+    const q = 'orderBy=%22ts%22' + (since ? '&startAt=' + (since+1) : '') + (until ? '&endAt=' + until : '') + '&limitToLast=' + limit;
     const v = dbQuery_('talk/msgs/'+encodeURIComponent(r), q) || {};
-    Object.keys(v).forEach(function(k){ const m = v[k]; if(m && typeof m.text === 'string') msgs.push({r:r,ts:+m.ts||0,name:m.name||'',text:m.text,file:m.file,re:m.re}); });
+    Object.keys(v).forEach(function(k){ const m = v[k]; if(m && typeof m.text === 'string' && (!until || (+m.ts||0) <= until)) msgs.push({r:r,ts:+m.ts||0,name:m.name||'',text:m.text,file:m.file,re:m.re}); });
   });
   msgs.sort(function(a,b){ return a.ts-b.ts; });
   msgs = msgs.slice(-limit);

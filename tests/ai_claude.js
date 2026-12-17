@@ -55,3 +55,12 @@ assert(r.results[0].ok&&!r.results[1].ok&&/ANTHROPIC_API_KEY 없음/.test(r.resu
 // 저장소에 키 문자열이 없음
 const src=require('fs').readFileSync(__dirname+'/../apps-script/notify.gs','utf8');assert(!/sk-ant-/.test(src),'키 없음');
 console.log('ai_claude 366: 통과');
+// 367: 기간 지정(until) — 끝 날짜를 넘는 글은 빼고, 쿼리에 endAt
+{const t2=t;let q='';const o2=t2.ctx.UrlFetchApp.fetch;t2.props.GROQ_API_KEY='gk';
+ t2.db.talk.msgs.sk_crm={a:{uid:'x',name:'테스트1',text:'첫날 글',ts:1000},b:{uid:'y',name:'테스트4',text:'둘째 날 글',ts:2000},c:{uid:'y',name:'테스트4',text:'셋째 날 글',ts:3000}};
+ Object.keys(t2.cache).forEach(k=>{if(/^sum:/.test(k))delete t2.cache[k];});
+ let asked='';t2.ctx.UrlFetchApp.fetch=function(u,o){if(/groq/.test(u)){asked=JSON.parse(o.payload).messages[1].content;return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({choices:[{message:{content:'요약'}}]}),getHeaders:()=>({})};}if(/endAt=/.test(u))q=u;return o2.call(this,u,o);};
+ const r=JSON.parse(g.doPost({postData:{contents:JSON.stringify({type:'summary',idToken:'tok-u1',room:'sk_crm',since:999,until:2500,limit:600})}}).t);
+ assert(r.ok&&r.count===2,'기간 안 글 2건: '+JSON.stringify(r));assert(/첫날/.test(asked)&&/둘째/.test(asked)&&!/셋째/.test(asked),'끝 날짜 넘는 글 빠짐');
+ t2.ctx.UrlFetchApp.fetch=o2;}
+console.log('ai_claude 367: 통과');

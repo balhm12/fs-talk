@@ -49,8 +49,10 @@ ok(!can('u8', null, 'west'), '사용자 정보가 없으면 불가');
 ok(!can('u9', { team: 'FS WEST', name: '가명없음' }, 'daejeon'), '다른 팀은 사무소 방 불가');
 
 /* ---- 2) summary_ 가 고정 방에도 검사를 부른다 ---- */
-const sum = /function summary_\(req\)\{[\s\S]*?\n\}\n/.exec(gs);
+// 366: 권한 확인은 summary_·aiCompare_ 가 같이 쓰는 sumInput_ 안으로 옮김
+const sum = /function sumInput_\(req, cacheKey, cacheSec\)\{[\s\S]*?\n\}\n/.exec(gs);
 ok(sum && /!isDm && !isGroup && !canReadFixedRoom_\(uid, me, room\)/.test(sum[0]), 'summary_ 가 고정 방 읽기 권한을 확인하지 않음');
+ok(/function summary_\(req\)\{[\s\S]*?sumInput_\(req/.test(gs) && /function aiCompare_\(req\)\{[\s\S]*?sumInput_\(req/.test(gs), 'summary_·aiCompare_ 가 sumInput_ 을 거치지 않음');
 
 /* ---- 3) rules: 모든 관리자 조건이 승인됨과 함께 ---- */
 const rules = JSON.parse(rulesTxt);
