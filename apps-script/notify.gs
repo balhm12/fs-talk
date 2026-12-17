@@ -136,7 +136,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v94';
+const NOTIFY_VER = 'v95';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1193,6 +1193,9 @@ function slackPull(force, opt){
       try{ if(slkThreadBackfill_(ch, C, names, props, PR)){ props.setProperty('SLK_THR_DONE_'+ch, '1'); meta.thrDone = true; } }
       catch(e){ meta.err = '#'+C.name+' 지난 댓글: '+slkErrText_(String(e.message||e), C); console.error(e); }
     });
+    // 364: 권한(files:read)이 없던 동안 「첨부 n개」로만 들어온 지난 사진(원글·댓글, Slack 채널 방 4개 + 팀방 복사본) — 권한이 생기면 4분마다 조금씩 다시 받음
+    if(!opt.newOnly && !(SLK_IMG && SLK_IMG.off) && !cch.get('slkImgFix')){ cch.put('slkImgFix', '1', 240);
+      try{ const fx = slkImgRepair_(names, props, PR); if(fx) meta.imgFix = fx; }catch(e){ meta.err = '지난 사진 다시 받기: '+slkErrText_(String(e.message||e)); console.error(e); } }
     if(SLK_IMG){ if(SLK_IMG.err && !meta.err) meta.err = SLK_IMG.err; if(SLK_IMG.ok) meta.img = SLK_IMG.ok; }   // 359
     if(!opt.newOnly && (force || min % 10 === 0)){ try{ const pn = slkPartsSync_(names); if(pn) meta.ptSync = pn; }catch(e){ meta.err = '부품 출고 답글: '+String(e.message||e).slice(0,160); console.error(e); } }
     if(!opt.newOnly && min % 30 === 0){ try{ slkTrimFeed_(); }catch(e){ console.error(e); } }
@@ -1879,6 +1882,65 @@ function slkImgBackfill_(ch, C, names, props, PR){
   if(failed) return false;
   if(latest) props.setProperty('SLK_IMG_CUR_'+ch, String(latest));
   return done && !st.off;
+}
+/* 364: 지난 사진 다시 받기(사용자 요청 「기존의 사진도 다운받아야 함」) — files:read 권한이 없던 동안 사진이 「(첨부 n개 — Slack 에서 보기)」로만
+ *  들어온 포털 글(원글)과 댓글(slk.th)을 Slack 에서 다시 읽어 사진을 드라이브로 받고 그 자리에 붙임. 채널마다 오래된 글부터,
+ *  어디까지 = 스크립트 속성 SLK_IMGFIX_{채널}(포털 글 시각 ms), 끝 = SLK_IMGFIX_DONE_{채널}. 한 번에 글 20개·사진은 slkImgOf_ 한도(20장·60초).
+ *  권한이 아직 없으면(첫 사진에서 off) 어디까지를 넘기지 않고 멈춤 → 권한을 받은 뒤 처음부터 다시. 팀·사무소방 복사본(s{ts}t)에도 같이 씀. */
+const SLK_ATT_RE = /\n?\(첨부 (\d+)개 — Slack 에서 보기\)$/;
+function slkImgRepair_(names, props, PR){
+  const st = slkImgState_(); let fixed = 0, seen = 0;
+  const chs = Object.keys(SLACK_CH).filter(function(ch){ return SLACK_CH[ch].pr && !PR['SLK_IMGFIX_DONE_'+ch]; });
+  for(let c = 0; c < chs.length; c++){
+    const ch = chs[c], C = SLACK_CH[ch];
+    let cur = +PR['SLK_IMGFIX_'+ch] || 0;
+    const v = dbQuery_('talk/msgs/'+encodeURIComponent(C.pr), 'orderBy=%22ts%22&startAt='+(cur+1)+'&limitToFirst=100') || {};
+    const L = Object.keys(v).map(function(k){ return {k:k, m:v[k]}; }).filter(function(x){ return x.m && +x.m.ts; }).sort(function(a, b){ return +a.m.ts - +b.m.ts; });
+    let stop = false;
+    for(let i = 0; i < L.length; i++){
+      const k = L[i].k, m = L[i].m, s = m.slk || {};
+      const postAtt = s.ch && s.ts && SLK_ATT_RE.test(String(m.text||''));
+      const thAtt = s.ch && s.ts && Array.isArray(s.th) && s.th.some(function(t){ return SLK_ATT_RE.test(String(t.t||'')); });
+      if(postAtt || thAtt){
+        if(seen >= 20 || st.off || st.n + 6 > st.cap || Date.now() - st.t0 > 60000){ stop = true; break; }
+        seen++;
+        let pm = null;
+        try{ const j = slackApi_('conversations.history', {channel:s.ch, latest:s.ts, oldest:s.ts, inclusive:true, limit:1}); pm = (j.messages||[]).filter(function(x){ return x.ts === s.ts; })[0] || null; }
+        catch(e){ console.error('지난 사진 '+ch+' '+s.ts+': '+e); }
+        if(pm && postAtt){
+          const map = slkImgMap_(), imgs = []; let others = 0, pend = false;
+          (pm.files||[]).forEach(function(f){
+            if(!f || f.mode === 'tombstone') return;
+            if(slkIsImg_(f)){ let im = null; try{ im = slkImgOf_(f, C); }catch(e){ console.error(e); } if(im){ if(imgs.length < 10) imgs.push(im); return; } if(!map[slkFid_(f)]) pend = true; }
+            others++;
+          });
+          if(pend){ stop = true; break; }   // 권한 없음·한도 → 이 글부터 다음에
+          if(imgs.length){
+            const t = String(m.text||'').replace(SLK_ATT_RE, '') + (others ? '\n(첨부 ' + others + '개 — Slack 에서 보기)' : '');
+            const rooms = [[C.pr, k]];
+            if(C.type !== 'chan'){
+              const who = slkPerson_(pm.user ? slkUser_(pm.user, names) : (pm.username || (pm.bot_profile && pm.bot_profile.name) || ''));
+              const raw = String(pm.text||''), text = C.type === 'req' ? slkReqText_(pm) : slkClean_(raw);
+              try{ slkTeamRooms_(raw, text, who, C).forEach(function(r){ rooms.push([r, 's'+slkKey_(pm.ts)+'t']); }); }catch(e){}
+            }
+            const upd = {};
+            rooms.forEach(function(rk, i){
+              if(i && !db_('talk/msgs/'+rk[0]+'/'+rk[1]+'/ts')) return;
+              upd['msgs/'+rk[0]+'/'+rk[1]+'/slk/img'] = imgs;
+              upd['msgs/'+rk[0]+'/'+rk[1]+'/text'] = t.trim().slice(0,4000);
+            });
+            dbTalk_(upd); fixed++;
+          }
+        }
+        if(pm && thAtt && pm.reply_count){ try{ slkThreadOne_(ch, C, pm, names); }catch(e){ console.error(e); } if(st.off){ stop = true; break; } }
+      }
+      cur = +m.ts;
+    }
+    if(cur) props.setProperty('SLK_IMGFIX_'+ch, String(cur));
+    if(stop) break;
+    if(L.length < 100) props.setProperty('SLK_IMGFIX_DONE_'+ch, '1');
+  }
+  return fixed;
 }
 /* 360: Slack 스레드 답글(댓글) → 포털 채널 방 글 아래에 표시(사용자 요청 「댓글도 모두 표시」·「해당 건에 대한 대답이 표기되어야 함」).
  *  원글의 slk.th = [{n,t,at,ts,img?}](최근 100개), slk.thn = 답글 수. 채널 방 글과 팀·사무소방 복사본(있는 것만)에 같이 씀.
