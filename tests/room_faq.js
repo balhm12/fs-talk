@@ -46,4 +46,15 @@ assert(im.ok&&im.imgs.length===1&&im.imgs[0].id==='IMGaaaaaaaaaa1'&&im.imgs[0].b
 delete t.cache['faq:u1'];t.ctx.UrlFetchApp.fetch=function(u,o){if(/groq/.test(u))return {getResponseCode:()=>429,getContentText:()=>'rate',getHeaders:()=>({'retry-after':'12'})};return orig.call(this,u,o);};
 const b=post({type:'roomFaq',idToken:'tok-u1',room:'sk_crm',part:0});
 assert(b.busy&&b.retry===12,'사용량 대기 시간 '+JSON.stringify(b));
-console.log('room_faq 363: 통과');
+// 365: 첫 모델이 실패(404)하면 gpt-oss-20b 로, 오류 문구에 모델별 원인, llama 모델은 쓰지 않음
+delete t.cache['faq:u1'];const used=[];t.ctx.UrlFetchApp.fetch=function(u,o){if(/groq/.test(u)){const pl=JSON.parse(o.payload);used.push(pl.model+(pl.reasoning_effort?'/'+pl.reasoning_effort:''));
+  if(pl.model==='openai/gpt-oss-120b')return {getResponseCode:()=>404,getContentText:()=>'{"error":"x"}',getHeaders:()=>({})};
+  return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({choices:[{message:{content:'{"items":[{"type":"오류","q":"q1","a":"","src":[1]}]}'}}]}),getHeaders:()=>({})};}return orig.call(this,u,o);};
+const c=post({type:'roomFaq',idToken:'tok-u1',room:'sk_crm',part:0});
+assert(c.ok&&c.items.length===1&&c.model==='openai/gpt-oss-20b','두 번째 모델: '+JSON.stringify(c).slice(0,200));
+assert(used.every(m=>/gpt-oss/.test(m)&&/\/low$/.test(m)),'gpt-oss·reasoning low: '+used);
+delete t.cache['faq:u1'];t.ctx.UrlFetchApp.fetch=function(u,o){if(/groq/.test(u))return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({choices:[{message:{content:''}}]}),getHeaders:()=>({})};return orig.call(this,u,o);};
+const d=post({type:'roomFaq',idToken:'tok-u1',room:'sk_crm',part:0});
+assert(!d.ok&&/빈 응답/.test(d.err),'빈 응답이면 실패 안내: '+d.err);
+assert(!/llama-3\.3/.test(require('fs').readFileSync(__dirname+'/../apps-script/notify.gs','utf8').replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'')),'종료된 llama 모델을 부르지 않음');
+console.log('room_faq 363·365: 통과');
