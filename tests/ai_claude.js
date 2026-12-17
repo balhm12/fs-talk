@@ -41,22 +41,13 @@ assert(r.ok&&r.model==='claude-sonnet-5-5'&&r.items.length===1&&r.items[0].q==='
 assert(calls.join()==='C:claude-sonnet-5-5','FAQ 는 Claude 한 번');
 // FAQ Claude 실패 → Groq
 claudeCode=500;clr();r=post({type:'roomFaq',idToken:'tok-u1',room:'sk_crm',part:0});assert(r.ok&&/gpt-oss/.test(r.model),'FAQ 실패 → Groq');claudeCode=200;
-// 비교: 관리자만
-clr();r=post({type:'aiCompare',idToken:'tok-u1',room:'sk_crm'});assert(!r.ok&&/관리자/.test(r.err),'관리자만');
-clr();r=post({type:'aiCompare',idToken:'tok-u9',room:'sk_crm'});
-assert(r.ok&&r.results.length===3,'세 결과');
-assert.deepStrictEqual(r.results.map(x=>x.name),['Groq (지금)','Claude Sonnet 5.5','Claude Opus 5.5']);
-assert(r.results.every(x=>x.ok&&x.text),'모두 응답');
-assert(Math.abs(r.results[1].usd-(1000*2+200*10)/1e6)<1e-12&&Math.abs(r.results[2].usd-(1000*4+200*20)/1e6)<1e-12&&r.results[0].usd===0,'비용 어림');
-assert(r.results.every(x=>!('r' in x)||x.r===undefined),'응답 객체를 돌려주지 않음');
-// 비교: 키 없으면 그 칸만 안내
-delete t.props.ANTHROPIC_API_KEY;clr();r=post({type:'aiCompare',idToken:'tok-u9',room:'sk_crm'});
-assert(r.results[0].ok&&!r.results[1].ok&&/ANTHROPIC_API_KEY 없음/.test(r.results[1].err),'키 없음 안내');
+// 368: 세 모델 비교는 없앰
+assert(!/aiCompare/.test(require('fs').readFileSync(__dirname+'/../apps-script/notify.gs','utf8')),'비교 기능 없음');
 // 저장소에 키 문자열이 없음
 const src=require('fs').readFileSync(__dirname+'/../apps-script/notify.gs','utf8');assert(!/sk-ant-/.test(src),'키 없음');
 console.log('ai_claude 366: 통과');
 // 367: 기간 지정(until) — 끝 날짜를 넘는 글은 빼고, 쿼리에 endAt
-{const t2=t;let q='';const o2=t2.ctx.UrlFetchApp.fetch;t2.props.GROQ_API_KEY='gk';
+{const t2=t;let q='';const o2=t2.ctx.UrlFetchApp.fetch;t2.props.GROQ_API_KEY='gk';delete t2.props.ANTHROPIC_API_KEY;
  t2.db.talk.msgs.sk_crm={a:{uid:'x',name:'테스트1',text:'첫날 글',ts:1000},b:{uid:'y',name:'테스트4',text:'둘째 날 글',ts:2000},c:{uid:'y',name:'테스트4',text:'셋째 날 글',ts:3000}};
  Object.keys(t2.cache).forEach(k=>{if(/^sum:/.test(k))delete t2.cache[k];});
  let asked='';t2.ctx.UrlFetchApp.fetch=function(u,o){if(/groq/.test(u)){asked=JSON.parse(o.payload).messages[1].content;return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({choices:[{message:{content:'요약'}}]}),getHeaders:()=>({})};}if(/endAt=/.test(u))q=u;return o2.call(this,u,o);};
