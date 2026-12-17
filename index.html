@@ -1900,7 +1900,7 @@ html[data-theme=dark] .slkstk.warn b{color:#FF8A85}
 .slkunkr{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.slkunkm{font-size:12px;color:var(--sub)}.slkunkt{font-size:14px;margin:2px 0 6px;word-break:keep-all}
 .slkunkc{display:flex;gap:6px;flex-wrap:wrap}.slkunkc .chip.on,.slkstp .chip.on{background:#005BAC!important;border-color:#005BAC!important;color:#fff!important}.slkunkc .chip{min-height:36px;min-width:56px}@media (pointer:coarse){.slkunkc .chip{min-height:44px}}
 /* 312 대화방 관리 */
-.rxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 24px}.rxbar select{min-height:40px;font:inherit;font-size:15px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text)}.rxbar label{font-size:13px;color:var(--sub)}.rxst{font-size:13px;color:var(--sub)}@media (pointer:coarse){.rxbar select{min-height:44px}}
+.rxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 24px}.rxbar select{min-height:40px;font:inherit;font-size:15px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text)}.rxbar label{font-size:13px;color:var(--sub)}.rxst{display:block;min-height:18px;margin:-14px 0 10px;font-size:13px;color:var(--sub)}.rxnote{margin-top:4px}@media (pointer:coarse){.rxbar select{min-height:44px}}
 .rmtab{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:6px 0 10px}
 .rmrow{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;background:var(--panel);border:0;border-top:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}
 .rmrow:first-child{border-top:0}.rmrow:hover{background:var(--hover,rgba(0,91,172,.05))}
@@ -2171,7 +2171,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
       <button class="tb" id="popBtn" title="이 대화방을 작은 새 창으로 열기" aria-label="새 창으로 열기" hidden data-ic="popout"></button>
       <button class="tb" id="muteBtn" title="이 방 알림 켜기·끄기" aria-label="이 방 알림" aria-pressed="false" hidden data-ic="bell"></button>
       <button class="tb" id="infoBtn" title="대화방 정보·참여자" aria-label="대화방 정보·참여자" data-ic="info"></button>
-      <button class="tb" id="chMoreBtn" title="더 보기 — 즐겨찾기·이 방 알림·AI 요약·엑셀로 받기" aria-label="더 보기" aria-haspopup="dialog" hidden data-ic="more"></button></span>
+      <button class="tb" id="chMoreBtn" title="더 보기 — 즐겨찾기·이 방 알림·AI 요약·엑셀·FAQ 받기" aria-label="더 보기" aria-haspopup="dialog" hidden data-ic="more"></button></span>
     </div>
     <div class="banner" id="banner" hidden></div>
 
@@ -2279,7 +2279,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-17.362";
+const APP_VERSION="2026-12-17.363";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -5456,7 +5456,7 @@ async function openScan(){
 }
 /* ===== 사용 현황(관리자용) — 기기마다 기능별 「하루 한 번」만 숫자 +1. 이름·uid·시각 등 개인 기록은 남기지 않음 =====
    talk/usage/{날짜}/{기능} = 그날 그 기능을 쓴 기기 수. 규칙이 +1만 허용 */
-const TRK={room_xls:"대화방 엑셀로 받기",slk_att:"Slack 첨부 보기",push_on:"알림 켜기 성공",push_fail:"알림 켜기 실패",push_diag:"알림 점검",igd:"설치 일정 안내서 열기",slk_raudit:"Slack 댓글 판정 점검(관리자)",skt_team:"그룹톡 팀별 알림",ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
+const TRK={room_xls:"대화방 엑셀로 받기",room_faq:"대화방 FAQ 받기",slk_att:"Slack 첨부 보기",push_on:"알림 켜기 성공",push_fail:"알림 켜기 실패",push_diag:"알림 점검",igd:"설치 일정 안내서 열기",slk_raudit:"Slack 댓글 판정 점검(관리자)",skt_team:"그룹톡 팀별 알림",ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
   open:"앱 열기(기기)",search:"검색 실행",scan:"바코드 스캔",sil:"실마리 상세",sch_add:"일정 등록",dm:"1:1 대화 시작",call:"조직도 전화",guide:"사용 안내"};
 function track(f){
   try{if(!me||me.status!=="approved"||!/^[a-z0-9_]{1,24}$/.test(f))return;const d=ymd(new Date()),k="fstalk-trk-"+d;
@@ -5945,7 +5945,7 @@ function renderInfo(){
     if(myMute._all){const mb=el("button","btn","🔕 전체 알림 꺼짐 — 켜기");mb.style.marginTop="10px";mb.onclick=()=>setMute("_all",false);h.appendChild(el("br"));h.appendChild(mb);}
     else{const muted=isMuted(room);const mb=el("button","btn",muted?"🔕 이 방 알림 꺼짐":"🔔 이 방 알림 켜짐");mb.style.marginTop="10px";mb.onclick=()=>setMute(room,!muted);h.appendChild(el("br"));h.appendChild(mb);}
   }
-  if(!isPriv(room)){const xb=el("button","btn","엑셀로 받기");xb.style.marginTop="10px";xb.onclick=()=>openRoomExport(room);h.appendChild(el("br"));h.appendChild(xb);}
+  if(!isPriv(room)){const xb=el("button","btn","엑셀·FAQ 받기");xb.style.marginTop="10px";xb.onclick=()=>openRoomExport(room);h.appendChild(el("br"));h.appendChild(xb);}
   box.appendChild(h);
   const l=el("div","il");l.appendChild(el("div","lgrp","참여자 "+mem.length+"명"));
   mem.sort(byTeamLead).forEach(p=>{
@@ -6376,7 +6376,7 @@ function drawChMore(){const c=$("pCard"),act=document.activeElement,keep=act&&c.
   if(!$("favBtn").hidden)row("fav",fav?"starFill":"star","즐겨찾기",fav?"즐겨찾기에 있음 — 누르면 빼기":"누르면 즐겨찾기에 추가",toggleFav,fav?"켬":"끔",fav);
   if(!$("muteBtn").hidden)row("mute",on?"bell":"bellOff","이 방 알림",on?"켜짐 — 누르면 끄기":"꺼짐 — 누르면 켜기",()=>setMute(room,!isMuted(room)),on?"켬":"끔",on).classList.toggle("off",!on);
   if(!$("aiBtn").hidden)row("ai","sparkles","AI 요약","이 방 대화를 요약합니다",()=>{chMoreOn=false;openSummary();});
-  if(!isPriv(room))row("xls","download","엑셀로 받기","이 방 글과 Slack 댓글을 엑셀 파일로",()=>openRoomExport(room));
+  if(!isPriv(room))row("xls","download","엑셀·FAQ 받기","글 원문은 엑셀, 문의 정리는 Word(FAQ)로",()=>openRoomExport(room));
   c.appendChild(box);
   if(keep){const b=box.querySelector('[data-k="'+keep+'"]');if(b)try{b.focus({preventScroll:true});}catch(e){}}}
 function openChMore(){if(!room)return;chMoreOn=true;drawChMore();$("pOv").hidden=false;}
@@ -7349,17 +7349,24 @@ function roomExportName(id){const c=ROOM_CFG[id]||{},b=ROOMS.find(r=>r.id===id);
 function openRoomExport(id){if(!id||isPriv(id))return;chMoreOn=false;
   const c=$("pCard");c.textContent="";c.classList.remove("wide","drawer");
   const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=closeProfile;c.appendChild(x);
-  c.appendChild(el("h3",null,"대화 엑셀로 받기"));c.appendChild(el("div","tm2",roomExportName(id)));
-  c.appendChild(el("p","hp","이 방의 글과 Slack 댓글을 엑셀로 받습니다(시트 「글」·「댓글」). 이 기기에 파일로만 저장됩니다. 이름이 들어 있으니 회사 밖으로 보내지 마세요."));
+  c.appendChild(el("h3",null,"대화 내려받기"));c.appendChild(el("div","tm2",roomExportName(id)));
+  c.appendChild(el("p","hp","엑셀: 글·Slack 댓글 원문(이름 포함, 사내용)"));
+  c.appendChild(el("p","hp","FAQ(Word): AI가 사용법·오류·개선 요청·권한으로 나눠 정리(이름 없음, 사진 포함)"));
   const box=el("div","rxbar");
   const pl=el("label",null,"기간");pl.htmlFor="rxDays";const ps=el("select");ps.id="rxDays";
   [["30","최근 30일"],["90","최근 90일"],["365","최근 1년"],["0","전체"]].forEach(([v,l])=>{const o=el("option",null,l);o.value=v;ps.appendChild(o);});ps.value="0";
-  const go=el("button","btn pri","엑셀 받기");const st=el("span","rxst");st.setAttribute("role","status");
-  go.onclick=async()=>{go.disabled=true;st.textContent="불러오는 중…";
-    try{const n=await roomExport(id,+ps.value);st.textContent=n?("글 "+n.m+"개 · 댓글 "+n.r+"개 받음"):"이 기간에는 글이 없습니다";}
+  const go=el("button","btn","엑셀 받기");const fq=el("button","btn pri","FAQ 받기 (Word)");const st=el("span","rxst");st.setAttribute("role","status");
+  go.onclick=async()=>{go.disabled=fq.disabled=true;st.textContent="불러오는 중…";
+    try{const n=await roomExport(id,+ps.value);st.textContent=n?("엑셀: 글 "+n.m+"개 · 댓글 "+n.r+"개 받음"):"이 기간에는 글이 없습니다";}
     catch(e){st.textContent="받지 못했습니다 — "+(e&&e.message||e);}
-    go.disabled=false;};
-  [pl,ps,go,st].forEach(y=>box.appendChild(y));c.appendChild(box);$("pOv").hidden=false;}
+    go.disabled=fq.disabled=false;};
+  fq.onclick=async()=>{go.disabled=fq.disabled=true;st.textContent="AI 정리 준비 중…";
+    try{const n=await roomFaq(id,+ps.value,t=>{st.textContent=t;});st.textContent=n?("FAQ: 항목 "+n.n+"개 · 사진 "+n.img+"장 받음"):"이 기간에는 글이 없습니다";}
+    catch(e){st.textContent="FAQ를 만들지 못했습니다 — "+(e&&e.message||e);}
+    go.disabled=fq.disabled=false;};
+  [pl,ps,go,fq].forEach(y=>box.appendChild(y));c.appendChild(box);c.appendChild(st);
+  c.appendChild(el("p","hp rxnote","FAQ는 글이 많으면 몇 분 걸립니다. 창을 닫지 말고 기다려 주세요."));
+  $("pOv").hidden=false;}
 function rxDt(t){const d=new Date(+t||0),z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes());}
 async function roomExport(room,days){track("room_xls");
   const since=days?Date.now()-days*864e5:0;
@@ -7384,6 +7391,88 @@ async function roomExport(room,days){track("room_xls");
   const fname=("FS Portal_"+roomExportName(room)+"_"+d(all[0].ts)+"-"+d(all[all.length-1].ts)+".xlsx").replace(/[\\/:*?"<>|]/g,"_");
   XL.writeFile(wb,fname);
   return{m:all.length,r:reps.length-1};}
+/* 363: 대화방 「FAQ 받기 (Word)」 — 서버(roomFaq, Groq)가 묶음마다 유형별 질문·답을 만들고, 화면이 Word 로 묶음(사진은 roomImgs 로 받아 넣음) */
+let docxP=null;
+function loadDocx(){if(window.docx)return Promise.resolve(window.docx);if(docxP)return docxP;
+  docxP=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js";sc.onload=()=>res(window.docx);sc.onerror=()=>{docxP=null;rej(new Error("Word 만들기 도구를 불러오지 못했습니다"));};document.head.appendChild(sc);});return docxP;}
+async function notifyPost(body){const idToken=await auth.currentUser.getIdToken();
+  const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({idToken},body))});
+  const j=await res.json().catch(()=>null);if(!j)throw new Error("서버 응답 없음");return j;}
+const FAQ_TYPES=[["사용법","1. 사용법 질문","방법을 물은 질문과 답"],["오류","2. 오류","시스템이 잘못 동작한 것"],["개선","3. 개선 요청","동작은 하지만 바꿔 달라는 요청"],["권한","4. 권한·규칙","FS가 정해서 요청해야 하는 것"]];
+const FAQ_ST_COLOR={"해결":"2E7D32","임시 방법":"B26A00","확인 중":"005BAC","답 없음":"C62F34"};
+async function faqImgBytes(b64,mime){   // 사진을 Word 에 넣기 좋게 줄여 JPEG 로(가로 최대 560px)
+  const bin=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0));
+  const bm=await createImageBitmap(new Blob([bin],{type:mime||"image/jpeg"}));
+  const k=Math.min(1,560/bm.width,560/bm.height),w=Math.max(1,Math.round(bm.width*k)),h=Math.max(1,Math.round(bm.height*k));
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,w,h);cx.drawImage(bm,0,0,w,h);
+  const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.85));
+  return {data:new Uint8Array(await blob.arrayBuffer()),w,h};}
+async function roomFaq(room,days,prog){track("room_faq");
+  if(!NOTIFY_URL)throw new Error("서버 주소가 없습니다");
+  const since=days?Date.now()-days*864e5:0,items=[];
+  let parts=1,posts=0;
+  for(let p=0;p<parts;p++){
+    let j=null;
+    for(let tr=0;tr<8;tr++){
+      prog("AI 정리 중 "+(p+1)+"/"+parts+" 묶음…");
+      j=await notifyPost({type:"roomFaq",room,since,part:p});
+      if(j.ok||!j.busy)break;
+      const w=Math.max(3,+j.retry||20);
+      for(let s=w;s>0;s--){prog("AI 사용량 대기 "+s+"초… ("+(p+1)+"/"+parts+" 묶음)");await new Promise(r=>setTimeout(r,1000));}
+    }
+    if(!j||!j.ok)throw new Error(j&&j.err||"AI 정리 실패");
+    parts=j.parts;posts=j.posts;if(!parts)return null;
+    (j.items||[]).forEach(x=>items.push(x));
+  }
+  if(!items.length)throw new Error("정리할 문의를 찾지 못했습니다");
+  // 사진 받기(한 항목 3장, 모두 40장까지)
+  const want=[];items.forEach(it=>(it.img||[]).slice(0,3).forEach(x=>{if(want.length<40&&!want.includes(x.id))want.push(x.id);}));
+  const pics=new Map();
+  for(let i=0;i<want.length;i+=8){prog("사진 받는 중 "+Math.min(want.length,i+8)+"/"+want.length+"…");
+    try{const j=await notifyPost({type:"roomImgs",room,since,ids:want.slice(i,i+8)});
+      for(const x of (j&&j.imgs)||[]){try{pics.set(x.id,await faqImgBytes(x.b64,x.mime));}catch(e){}}}catch(e){}}
+  prog("Word 만드는 중…");
+  const D=await loadDocx();
+  const F="Malgun Gothic",T=(t,o)=>new D.TextRun(Object.assign({text:String(t??""),font:F},o||{}));
+  const P=(runs,o)=>new D.Paragraph(Object.assign({children:Array.isArray(runs)?runs:[runs]},o||{}));
+  const name=roomExportName(room),d0=items.reduce((a,x)=>x.at&&(!a||x.at<a)?x.at:a,0),d1=items.reduce((a,x)=>x.at>a?x.at:a,0);
+  const ymd=t=>rxDt(t).slice(0,10);
+  const kids=[];
+  kids.push(P(T(name+" 자주 묻는 질문 (FAQ)",{bold:true,size:36,color:"005BAC"}),{spacing:{after:120}}));
+  kids.push(P(T((d0?ymd(d0)+" ~ "+ymd(d1)+" · ":"")+"글 "+posts+"개에서 정리 · 만든 날 "+ymd(Date.now()),{size:18,color:"666666"}),{spacing:{after:120}}));
+  kids.push(P(T("AI가 Slack 글과 댓글을 정리한 초안입니다. 답은 댓글에 있던 내용만 옮겼고, 정확한 내용은 원문(엑셀·Slack)을 확인하세요.",{size:18,color:"666666"}),{spacing:{after:240}}));
+  const cnt=t=>items.filter(x=>x.type===t).length;
+  const bd={style:D.BorderStyle.SINGLE,size:4,color:"DDDDDD"},borders={top:bd,bottom:bd,left:bd,right:bd};
+  const cell=(t,o)=>new D.TableCell({borders,width:{size:o&&o.w||3000,type:D.WidthType.DXA},shading:o&&o.h?{type:D.ShadingType.CLEAR,color:"auto",fill:"EAF2FB"}:undefined,margins:{top:60,bottom:60,left:100,right:100},children:[P(T(t,{bold:!!(o&&o.h),size:19}))]});
+  kids.push(new D.Table({width:{size:9000,type:D.WidthType.DXA},columnWidths:[2400,5100,1500],rows:[new D.TableRow({children:[cell("유형",{h:1,w:2400}),cell("뜻",{h:1,w:5100}),cell("건수",{h:1,w:1500})]})]
+    .concat(FAQ_TYPES.filter(([t])=>cnt(t)).map(([t,h,dsc])=>new D.TableRow({children:[cell(h.replace(/^\d+\. /,""),{w:2400}),cell(dsc,{w:5100}),cell(String(cnt(t)),{w:1500})]})))}));
+  let nImg=0;
+  for(const [t,h] of FAQ_TYPES){const L=items.filter(x=>x.type===t);if(!L.length)continue;
+    kids.push(P(T(h,{bold:true,size:28,color:"005BAC"}),{spacing:{before:360,after:120},keepNext:true}));
+    const topics=[...new Set(L.map(x=>x.topic||"기타"))];
+    for(const tp of topics){
+      if(topics.length>1)kids.push(P(T(tp,{bold:true,size:23}),{spacing:{before:200,after:80},keepNext:true}));
+      for(const it of L.filter(x=>(x.topic||"기타")===tp)){
+        kids.push(P([T("Q. ",{bold:true,color:"005BAC"}),T(it.q,{bold:true}),T("   ["+it.status+"]",{size:18,bold:true,color:FAQ_ST_COLOR[it.status]||"666666"})],{spacing:{before:160,after:40},keepNext:true}));
+        kids.push(P([T("A. ",{bold:true,color:"666666"}),T(it.a||"아직 답이 없습니다.",{color:it.a?undefined:"999999"})],{spacing:{after:60}}));
+        const ims=(it.img||[]).slice(0,3).map(x=>pics.get(x.id)).filter(Boolean);
+        if(ims.length){nImg+=ims.length;kids.push(P(ims.flatMap((im,i)=>{const k=Math.min(1,250/im.w,250/im.h);const r=[new D.ImageRun({data:im.data,transformation:{width:Math.round(im.w*k),height:Math.round(im.h*k)}})];if(i<ims.length-1)r.push(T("  "));return r;}),{spacing:{after:60}}));}
+        const more=(it.img||[]).length-ims.length;
+        const meta=[T((it.at?"원글 "+ymd(it.at):"")+(more>0?" · 사진 "+more+"장은 Slack에서":""),{size:16,color:"888888"})];
+        const lk=(it.links||[])[0],u=lk?slkUrl(lk):"";
+        if(u)meta.push(T("  ",{size:16}),new D.ExternalHyperlink({link:u,children:[T("Slack에서 보기",{size:16,color:"005BAC",underline:{}})]}));
+        kids.push(P(meta,{spacing:{after:120}}));
+      }
+    }
+  }
+  const doc=new D.Document({creator:"FS Portal",title:name+" FAQ",styles:{default:{document:{run:{font:F,size:21}}}},
+    sections:[{properties:{page:{margin:{top:1000,bottom:1000,left:1100,right:1100}}},children:kids}]});
+  const blob=await D.Packer.toBlob(doc);
+  const d=t=>ymd(t||Date.now()).replace(/-/g,"");
+  const fname=("FS Portal_"+name+"_FAQ_"+d(d0)+"-"+d(d1)+".docx").replace(/[\\/:*?"<>|]/g,"_");
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+  return{n:items.length,img:nImg};}
 /* 312: 관리 화면 「대화방 관리」 — 목록(이름·볼 수 있는 팀·숨김) + 설정 창 */
 function roomTeamsOf(id){const c=ROOM_CFG[id];if(c&&c.t)return Object.keys(c.t).filter(t=>c.t[t]===true);const sc=ROOM_SCOPE[id];return sc?[sc[0]]:[];}
 const roomTeamLabel=ts=>ts.map(t=>(ROOM_TEAMS.find(x=>x[0]===t)||[t,t])[1]).join(" · ")||"없음";
@@ -8094,7 +8183,7 @@ function setRow(parent,icon,title,sub,onClick,right,cls){
 }
 function setSec(body,title){const sec=el("section","ssec");sec.appendChild(el("h4",null,title));const card=el("div","scard");sec.appendChild(card);body.appendChild(sec);return card;}
 /* 169: 버전 정보 — 지금 버전 + 최근 바뀐 것(사용자에게 보이는 것만) + 새 버전 확인 */
-const VLOG=[["12/17","대화방 「엑셀로 받기」 — 방 정보(ⓘ)나 휴대폰 「더 보기」에서 그 방의 글과 Slack 댓글을 엑셀로 받습니다."],["12/8","설치 일정 안내서 — 메뉴 「업무 도구」·바로가기 「업무 도구」에서 엽니다. 신규 설치·이전 설치 작업 시간표와 고객 준비사항을 입력하면 고객에게 드릴 A4 PDF 로 저장합니다(작성 내용은 이 기기에만 저장)."],["12/4","Slack 요청 — CSO가 이미 완료한 글(「<완료 : 이름>」 양식)은 요청함에 넣지 않습니다(FS 팀으로 넘긴 글은 그대로)."],["12/3","이달의 게시물에 「서비스 KPI(FS 그룹 서비스 현황)」 추가 — 고객만족도와 따로 올리고, 홈 「더 보기」에 종류마다 최신 한 장씩 보입니다."],["12/2","TS-10 Position 구성 툴 — 메뉴 「기술지원」·바로가기 「기술 자료」·기술 화면 「외부 자료」에서 엽니다. Tray 8개와 Buffer area 에 항목을 배치하고 고객용 PDF 로 저장합니다(구성은 이 기기에만 저장)."],["12/1","대화방 관리(관리자) — 관리 화면에서 방 이름·설명, 볼 수 있는 팀을 바꾸고, 새 방을 만들거나 숨길 수 있습니다(숨겨도 글은 남음)."],["12/1","사무소 대화방: CENTRAL 은 대전·광주, SOUTH 는 부산·대구 방을 팀원 모두 볼 수 있습니다(다른 사무소 방 알림은 처음엔 꺼져 있어 방에서 켤 수 있음)."],["11/23","실마리 바로가기를 「업무 도구」에서 「기술 자료」로 옮겼습니다(홈 바로가기·전체 메뉴)."],["11/19","Slack 요청함: 사진·파일이 붙은 요청 글과 예전 요청을 공유한 「재인입」 글도 자동으로 들어옵니다. 병원 이름이 조금 다르게 적힌 같은 병원 요청(예: ○○병원 / 인천○○병원)은 장비·담당 팀이 같으면 확인(✅)을 함께 반영합니다"],["11/19","붙여 넣은 Slack 요청도 원래 글과 자동으로 연결됩니다. Slack 원래 글에 확인(✅·✔)을 달면 요청함에 반영됩니다(같은 병원·장비, 붙여 넣기 전 24시간 안의 글)"],["11/18","KPI 대시보드를 모든 직원이 볼 수 있습니다(업무 도구 → KPI 대시보드). 직원 화면에는 팀·사무소 단위 현황만 나오고 개인별 자료는 들어 있지 않습니다. FSS Team·FSOM Team·팀장·그룹장·부문장은 코드 입력 없이 전체 화면이 열립니다"],["11/16","CS쉐어링 아침 묶음 인계(N차 인계사항)는 요청함에 넣지 않습니다. 같은 병원·장비의 기존 요청에는 「인계 요약에도 포함」으로 표시하고, 원문은 Slack CS쉐어링 채널 방에서 봅니다"],["11/16","CS쉐어링 야간 묶음 인계 — Slack 스레드 답글에 병원 이름을 적으면 그 건이 「확인」됩니다(예: 「시화병원 확인」)"],["11/12","3점 이하 응답 — 조치 상태와 함께 사유·조치 내용을 남깁니다(팀장·관리자). 남긴 내용은 만족도 시트 「저점수조치」로 자동으로 옮겨집니다"],["11/12","고객 만족도 — 이번 달(진행 중) 응답과 3점 이하도 바로 보이게(방문 건수가 아직 없는 달이 빠지던 것), 설문 반영 시각 표시"],["11/12","PC 설치 앱 아이콘·이름 바뀜 알림 — 아이콘 파일 주소를 새로 해 크롬·엣지가 새 아이콘을 알아보게(안 바뀌면 앱 지우고 다시 설치)"],["11/12","Slack 글 — CSO·CS쉐어링 채널 방에서 읽었거나 요청함에서 확인한 글은 팀·사무소방에서도 읽음(반대도)"],["11/12","실마리 칩 — 글에 적은 장비의 에러만, 축(X·Y·Z) 구분, 「WC 1 Err」 같은 띄어 쓴 이름·줄임말도 연결, 실마리에 없는 장비면 붙이지 않음"],["11/12","Slack 요청 — 30분 넘게 아무도 ✅ 확인하지 않은 새 요청은 빨간 「n분째 미확인」, 요청함에 최근 7일 확인까지 걸린 시간(팀장·관리자)"],["11/12","휴대폰 홈 — 접기 버튼을 제목 옆으로, 좁은 화면 글자 잘림 정리"],["11/12","홈 카드 접기 — 카드 제목 오른쪽 화살표로 접고 펴기(이 기기에 기억)"],["11/12","디자인 — PC 왼쪽 메뉴를 떠 있는 짙은 남색 판으로, 홈 맨 위 Slack 요청을 진한 파랑 카드로"],["11/11","부품 재고는 테스트 버전 표시, Slack 요청 상세의 「확인으로 완료 처리」 안내 문구 삭제"],["11/11","Slack 요청 — ✅ 확인한 사람은 「담당」이 아니라 「접수자」로 표시"],["11/11","화면 테마 「시스템 설정 따름」 — 아이폰 앱을 다시 열 때 낮·밤 모드를 다시 확인(아침에 다크가 남던 것)"],["11/11","대화 목록 위 「검색」 칸 삭제(방 이름만 찾던 칸 — 글 내용은 메뉴 「검색」·방 안 돋보기로)"],["11/11","Slack 요청 — ✅ 확인하면 「확인 완료」(처리 중에는 현장 이동 글이 있는 방문 중 건만), 확인 뒤 이동 글을 쓰면 다시 방문 중"],["11/11","관리 화면에 「시스템 상태」 — 지금 연결 수·서버 오늘 사용량·Slack 가져오기 상태를 한도와 함께"],["11/11","프로필 창에서 사진을 누르면 크게 보기"],["11/11","안정성 — 앱을 열 때 받는 양 줄이기: 프로필 사진은 기기에 저장해 바뀐 것만, Slack 채널 방은 최근 150개·다른 방 300개(위로 올리면 더), 반응·읽음은 내 방 것만"],["11/11","안정성 — Slack 바로 받기(이벤트)가 켜져 있으면 서버의 매분 확인을 5분마다로 줄여 하루 사용 한도 절약"],["11/11","대화방 — Slack 글이 같은 분에 올라오면 다른 사람 글도 앞사람 이름 아래로 묶여 보이던 것 수정(보낸 사람 이름이 다르면 따로 표시)"],["11/11","대화 속 일정 칩 — 글쓴이가 그 일정의 담당자가 아니면 「참고」로 표시, Slack 「이동합니다」 글은 담당·확인한 사람일 때만 요청을 방문 중으로 바꿈(이전설치·서비스 대기 같은 다른 용건은 제외, 경로변경 시 앞선 방문 중 해제)"],["11/11","안정성 — 화면에 안 보이는 창은 5분 뒤 연결을 쉬었다가 다시 열면 바로 이어짐(동시 접속 수 절약), Sysmex Talk 검색은 자료를 다 받으면 연결을 닫음"],["11/11","Slack 채널 방에서 보낸 글 아래 「✓ Slack … 채널로 보냄 · Slack에서 보기」 표시, 보낸 뒤 어느 방에 같이 표시됐는지 알림"],["11/11","홈 첫 화면 다듬기 — 작은 휴대폰에서 프로필 잘림 수정, Slack 요청 줄에 요청 내용, 검색 안내 글자 잘림 수정, 더 보기 2열"],["11/10","아이폰 홈 화면 앱 — 대화방·Sysmex Talk 검색·설정 등 맨 위 줄도 아래로(상단 흐림 피하기)"],["11/10","설치일정·근무일정 바로 열기 — 홈 「오늘의 업무」 위 버튼 두 개, PC 왼쪽 「설치」「근무」"],["11/10","로딩 화면 물결 막대, 화면 문구의 「포털」도 「FS Portal」로"],["11/10","이름 「FS Portal」·새 아이콘 — 홈 화면에 추가해 둔 앱은 지우고 다시 추가하면 새 아이콘으로"],["11/10","Slack 요청 — 여러 요청이 한 글에 묶인 야간 인계(CS쉐어링)도 담당·확인·완료 가능(「연결이 끊겨」 오류 수정)"],["11/10","처음 접속 화면 — 가운데 정렬, 막대 대신 스켈레톤"],["11/10","CSO·CS쉐어링 채널 방 — 요청이 확인(✅)되면 그 글 아래에 「✅ 확인 · 이름」 표시"],["11/10","Slack 요청 상세에서 왼쪽으로 밀면 다음 요청, 오른쪽으로 밀면 이전 요청"],["11/10","CS쉐어링(주말·야간) 요청 — 서울·경기·강원·제주·인천은 EAST·WEST·FSS, 대전·광주는 CENTRAL, 부산·대구는 SOUTH에 표시(담당자 멘션이 우선)"],["11/9","Slack 글도 알림 — 알림을 켠 팀 방·Slack 채널 방에 Slack 글이 오면 울림(같은 글은 한 번)"],["11/9","알림 처음 설정 — 우리 팀·전체공지·FS·Slack 채널 켬, 다른 팀·사무소 방 끔"],["11/9","CS 방 없앰 — CSO·CS쉐어링 글은 Slack 채널 방에서"],["11/9","전체방 없앰 — FS·CS·전체공지·팀방·Slack 채널 방으로"],["11/9","Slack 요청 — 「FS WEST 로 전달」처럼 다시 넘긴 요청도 받기, 같은 날 재요청은 「재요청」 표시(완료였으면 다시 새 요청)"],["11/9","「대화 알림」 — 홈 위쪽·대화 목록에서 전체·방별 알림 한 번에 켜고 끄기, 꺼져 있으면 「대화」 아이콘에 표시"],["11/9","대화방 위 아이콘 아래 이름 표시·「알림」 바로 켜고 끄기, Slack 채널 방은 기본 알림 꺼짐(내 팀 글은 팀 방에서 알림)"],["11/9","Slack 채널 방 3개(CSO 요청·CS쉐어링 요청·group-sysmex-talk) — 여기서 쓴 글은 Slack 으로, 채널 글은 해당 팀 방에도"],["11/9","PC 왼쪽 「Talk」 = Sysmex Talk 검색, 통합 검색에 「Sysmex Talk에서 찾기」"],["11/9","「수리이력 검색」 이름을 「Sysmex Talk 검색」으로"],["11/9","홈 정리 — 검색 한 줄·오늘 근무 숫자 먼저·나머지는 「더 보기」, PC 왼쪽 메뉴 정리(업무 앱·메뉴), 처음 쓰는 분 둘러보기 새로"],["11/9","Slack 요청 홈 맨 위·✅ 확인 양쪽 표시·현장 「이동/마칩니다」로 상태 자동 반영"],["11/6","Slack 요청함 — CSO 기술요청·야간 접수 글을 붙여 넣으면 기관·장비·요청으로 나눠 담당·회신·완료 관리 (메뉴 「Slack 요청」)"],["11/5","수리이력 검색 2차 개선 — 주제별 탐색·적용 조건 해제·연관 대화 묶어 보기·대화 복사"],["11/5","홈에 수리이력 검색 카드 — 실마리 바로 아래에서 바로 검색"],["11/5","수리이력 검색 — 시스멕스톡 2016~2026 현장 이력(약 38만 건)을 장비·유형·기간·작성자로 검색"],["11/3","팀방·사무소방은 그 팀·사무소 사람과 관리자만"],["11/3","기술정보 첨부 보기·실마리 즐겨찾기 FS Portal 안에서 열기 (KnowledgeCenter·HR·교육 영상·SharePoint는 새 창)"],["11/3","/휴가 11/5 오전 같은 대화 명령 인식 오류 수정"],["11/3","기술정보에 파일 올리기·받기 (10MB 이하)"],["11/3","부품 발주 관리 시스템 FS Portal 안에서 열기"],["11/3","부품 검색(홈) — CRM 부품재고·입출 기준, 사무소별 재고·최근 1년 출고·교체 부품, 같은 부품의 신규·중고를 한 줄에"],["11/3","부품 발주 관리 시스템 바로가기(FSS·FSOM)"],["11/3","기술정보: 누르면 정보를 먼저 보고 「열기」, ECR·FCA 번호, 직원 누구나 등록(고치기는 본인·관리자)"],
+const VLOG=[["12/17","대화방 「FAQ 받기 (Word)」 — 같은 창에서 AI가 문의를 사용법·오류·개선 요청·권한으로 나누고 질문·답을 정리한 Word 파일을 받습니다(Slack 사진 포함, 이름 없음)."],["12/17","대화방 「엑셀로 받기」 — 방 정보(ⓘ)나 휴대폰 「더 보기」에서 그 방의 글과 Slack 댓글을 엑셀로 받습니다."],["12/8","설치 일정 안내서 — 메뉴 「업무 도구」·바로가기 「업무 도구」에서 엽니다. 신규 설치·이전 설치 작업 시간표와 고객 준비사항을 입력하면 고객에게 드릴 A4 PDF 로 저장합니다(작성 내용은 이 기기에만 저장)."],["12/4","Slack 요청 — CSO가 이미 완료한 글(「<완료 : 이름>」 양식)은 요청함에 넣지 않습니다(FS 팀으로 넘긴 글은 그대로)."],["12/3","이달의 게시물에 「서비스 KPI(FS 그룹 서비스 현황)」 추가 — 고객만족도와 따로 올리고, 홈 「더 보기」에 종류마다 최신 한 장씩 보입니다."],["12/2","TS-10 Position 구성 툴 — 메뉴 「기술지원」·바로가기 「기술 자료」·기술 화면 「외부 자료」에서 엽니다. Tray 8개와 Buffer area 에 항목을 배치하고 고객용 PDF 로 저장합니다(구성은 이 기기에만 저장)."],["12/1","대화방 관리(관리자) — 관리 화면에서 방 이름·설명, 볼 수 있는 팀을 바꾸고, 새 방을 만들거나 숨길 수 있습니다(숨겨도 글은 남음)."],["12/1","사무소 대화방: CENTRAL 은 대전·광주, SOUTH 는 부산·대구 방을 팀원 모두 볼 수 있습니다(다른 사무소 방 알림은 처음엔 꺼져 있어 방에서 켤 수 있음)."],["11/23","실마리 바로가기를 「업무 도구」에서 「기술 자료」로 옮겼습니다(홈 바로가기·전체 메뉴)."],["11/19","Slack 요청함: 사진·파일이 붙은 요청 글과 예전 요청을 공유한 「재인입」 글도 자동으로 들어옵니다. 병원 이름이 조금 다르게 적힌 같은 병원 요청(예: ○○병원 / 인천○○병원)은 장비·담당 팀이 같으면 확인(✅)을 함께 반영합니다"],["11/19","붙여 넣은 Slack 요청도 원래 글과 자동으로 연결됩니다. Slack 원래 글에 확인(✅·✔)을 달면 요청함에 반영됩니다(같은 병원·장비, 붙여 넣기 전 24시간 안의 글)"],["11/18","KPI 대시보드를 모든 직원이 볼 수 있습니다(업무 도구 → KPI 대시보드). 직원 화면에는 팀·사무소 단위 현황만 나오고 개인별 자료는 들어 있지 않습니다. FSS Team·FSOM Team·팀장·그룹장·부문장은 코드 입력 없이 전체 화면이 열립니다"],["11/16","CS쉐어링 아침 묶음 인계(N차 인계사항)는 요청함에 넣지 않습니다. 같은 병원·장비의 기존 요청에는 「인계 요약에도 포함」으로 표시하고, 원문은 Slack CS쉐어링 채널 방에서 봅니다"],["11/16","CS쉐어링 야간 묶음 인계 — Slack 스레드 답글에 병원 이름을 적으면 그 건이 「확인」됩니다(예: 「시화병원 확인」)"],["11/12","3점 이하 응답 — 조치 상태와 함께 사유·조치 내용을 남깁니다(팀장·관리자). 남긴 내용은 만족도 시트 「저점수조치」로 자동으로 옮겨집니다"],["11/12","고객 만족도 — 이번 달(진행 중) 응답과 3점 이하도 바로 보이게(방문 건수가 아직 없는 달이 빠지던 것), 설문 반영 시각 표시"],["11/12","PC 설치 앱 아이콘·이름 바뀜 알림 — 아이콘 파일 주소를 새로 해 크롬·엣지가 새 아이콘을 알아보게(안 바뀌면 앱 지우고 다시 설치)"],["11/12","Slack 글 — CSO·CS쉐어링 채널 방에서 읽었거나 요청함에서 확인한 글은 팀·사무소방에서도 읽음(반대도)"],["11/12","실마리 칩 — 글에 적은 장비의 에러만, 축(X·Y·Z) 구분, 「WC 1 Err」 같은 띄어 쓴 이름·줄임말도 연결, 실마리에 없는 장비면 붙이지 않음"],["11/12","Slack 요청 — 30분 넘게 아무도 ✅ 확인하지 않은 새 요청은 빨간 「n분째 미확인」, 요청함에 최근 7일 확인까지 걸린 시간(팀장·관리자)"],["11/12","휴대폰 홈 — 접기 버튼을 제목 옆으로, 좁은 화면 글자 잘림 정리"],["11/12","홈 카드 접기 — 카드 제목 오른쪽 화살표로 접고 펴기(이 기기에 기억)"],["11/12","디자인 — PC 왼쪽 메뉴를 떠 있는 짙은 남색 판으로, 홈 맨 위 Slack 요청을 진한 파랑 카드로"],["11/11","부품 재고는 테스트 버전 표시, Slack 요청 상세의 「확인으로 완료 처리」 안내 문구 삭제"],["11/11","Slack 요청 — ✅ 확인한 사람은 「담당」이 아니라 「접수자」로 표시"],["11/11","화면 테마 「시스템 설정 따름」 — 아이폰 앱을 다시 열 때 낮·밤 모드를 다시 확인(아침에 다크가 남던 것)"],["11/11","대화 목록 위 「검색」 칸 삭제(방 이름만 찾던 칸 — 글 내용은 메뉴 「검색」·방 안 돋보기로)"],["11/11","Slack 요청 — ✅ 확인하면 「확인 완료」(처리 중에는 현장 이동 글이 있는 방문 중 건만), 확인 뒤 이동 글을 쓰면 다시 방문 중"],["11/11","관리 화면에 「시스템 상태」 — 지금 연결 수·서버 오늘 사용량·Slack 가져오기 상태를 한도와 함께"],["11/11","프로필 창에서 사진을 누르면 크게 보기"],["11/11","안정성 — 앱을 열 때 받는 양 줄이기: 프로필 사진은 기기에 저장해 바뀐 것만, Slack 채널 방은 최근 150개·다른 방 300개(위로 올리면 더), 반응·읽음은 내 방 것만"],["11/11","안정성 — Slack 바로 받기(이벤트)가 켜져 있으면 서버의 매분 확인을 5분마다로 줄여 하루 사용 한도 절약"],["11/11","대화방 — Slack 글이 같은 분에 올라오면 다른 사람 글도 앞사람 이름 아래로 묶여 보이던 것 수정(보낸 사람 이름이 다르면 따로 표시)"],["11/11","대화 속 일정 칩 — 글쓴이가 그 일정의 담당자가 아니면 「참고」로 표시, Slack 「이동합니다」 글은 담당·확인한 사람일 때만 요청을 방문 중으로 바꿈(이전설치·서비스 대기 같은 다른 용건은 제외, 경로변경 시 앞선 방문 중 해제)"],["11/11","안정성 — 화면에 안 보이는 창은 5분 뒤 연결을 쉬었다가 다시 열면 바로 이어짐(동시 접속 수 절약), Sysmex Talk 검색은 자료를 다 받으면 연결을 닫음"],["11/11","Slack 채널 방에서 보낸 글 아래 「✓ Slack … 채널로 보냄 · Slack에서 보기」 표시, 보낸 뒤 어느 방에 같이 표시됐는지 알림"],["11/11","홈 첫 화면 다듬기 — 작은 휴대폰에서 프로필 잘림 수정, Slack 요청 줄에 요청 내용, 검색 안내 글자 잘림 수정, 더 보기 2열"],["11/10","아이폰 홈 화면 앱 — 대화방·Sysmex Talk 검색·설정 등 맨 위 줄도 아래로(상단 흐림 피하기)"],["11/10","설치일정·근무일정 바로 열기 — 홈 「오늘의 업무」 위 버튼 두 개, PC 왼쪽 「설치」「근무」"],["11/10","로딩 화면 물결 막대, 화면 문구의 「포털」도 「FS Portal」로"],["11/10","이름 「FS Portal」·새 아이콘 — 홈 화면에 추가해 둔 앱은 지우고 다시 추가하면 새 아이콘으로"],["11/10","Slack 요청 — 여러 요청이 한 글에 묶인 야간 인계(CS쉐어링)도 담당·확인·완료 가능(「연결이 끊겨」 오류 수정)"],["11/10","처음 접속 화면 — 가운데 정렬, 막대 대신 스켈레톤"],["11/10","CSO·CS쉐어링 채널 방 — 요청이 확인(✅)되면 그 글 아래에 「✅ 확인 · 이름」 표시"],["11/10","Slack 요청 상세에서 왼쪽으로 밀면 다음 요청, 오른쪽으로 밀면 이전 요청"],["11/10","CS쉐어링(주말·야간) 요청 — 서울·경기·강원·제주·인천은 EAST·WEST·FSS, 대전·광주는 CENTRAL, 부산·대구는 SOUTH에 표시(담당자 멘션이 우선)"],["11/9","Slack 글도 알림 — 알림을 켠 팀 방·Slack 채널 방에 Slack 글이 오면 울림(같은 글은 한 번)"],["11/9","알림 처음 설정 — 우리 팀·전체공지·FS·Slack 채널 켬, 다른 팀·사무소 방 끔"],["11/9","CS 방 없앰 — CSO·CS쉐어링 글은 Slack 채널 방에서"],["11/9","전체방 없앰 — FS·CS·전체공지·팀방·Slack 채널 방으로"],["11/9","Slack 요청 — 「FS WEST 로 전달」처럼 다시 넘긴 요청도 받기, 같은 날 재요청은 「재요청」 표시(완료였으면 다시 새 요청)"],["11/9","「대화 알림」 — 홈 위쪽·대화 목록에서 전체·방별 알림 한 번에 켜고 끄기, 꺼져 있으면 「대화」 아이콘에 표시"],["11/9","대화방 위 아이콘 아래 이름 표시·「알림」 바로 켜고 끄기, Slack 채널 방은 기본 알림 꺼짐(내 팀 글은 팀 방에서 알림)"],["11/9","Slack 채널 방 3개(CSO 요청·CS쉐어링 요청·group-sysmex-talk) — 여기서 쓴 글은 Slack 으로, 채널 글은 해당 팀 방에도"],["11/9","PC 왼쪽 「Talk」 = Sysmex Talk 검색, 통합 검색에 「Sysmex Talk에서 찾기」"],["11/9","「수리이력 검색」 이름을 「Sysmex Talk 검색」으로"],["11/9","홈 정리 — 검색 한 줄·오늘 근무 숫자 먼저·나머지는 「더 보기」, PC 왼쪽 메뉴 정리(업무 앱·메뉴), 처음 쓰는 분 둘러보기 새로"],["11/9","Slack 요청 홈 맨 위·✅ 확인 양쪽 표시·현장 「이동/마칩니다」로 상태 자동 반영"],["11/6","Slack 요청함 — CSO 기술요청·야간 접수 글을 붙여 넣으면 기관·장비·요청으로 나눠 담당·회신·완료 관리 (메뉴 「Slack 요청」)"],["11/5","수리이력 검색 2차 개선 — 주제별 탐색·적용 조건 해제·연관 대화 묶어 보기·대화 복사"],["11/5","홈에 수리이력 검색 카드 — 실마리 바로 아래에서 바로 검색"],["11/5","수리이력 검색 — 시스멕스톡 2016~2026 현장 이력(약 38만 건)을 장비·유형·기간·작성자로 검색"],["11/3","팀방·사무소방은 그 팀·사무소 사람과 관리자만"],["11/3","기술정보 첨부 보기·실마리 즐겨찾기 FS Portal 안에서 열기 (KnowledgeCenter·HR·교육 영상·SharePoint는 새 창)"],["11/3","/휴가 11/5 오전 같은 대화 명령 인식 오류 수정"],["11/3","기술정보에 파일 올리기·받기 (10MB 이하)"],["11/3","부품 발주 관리 시스템 FS Portal 안에서 열기"],["11/3","부품 검색(홈) — CRM 부품재고·입출 기준, 사무소별 재고·최근 1년 출고·교체 부품, 같은 부품의 신규·중고를 한 줄에"],["11/3","부품 발주 관리 시스템 바로가기(FSS·FSOM)"],["11/3","기술정보: 누르면 정보를 먼저 보고 「열기」, ECR·FCA 번호, 직원 누구나 등록(고치기는 본인·관리자)"],
   ["11/3","대화 입력창 「/」로 일정 바로 등록 안내"],["11/3","팀방·사무소방은 해당 인원만 보기"],["11/3","홈 오늘의 업무: 우리 팀 먼저, 길면 더보기"],["11/3","조직도 체계도(고객접점부문 → FSG → 팀)"],["11/3","바로가기 묶음 정리·회사 사이트·KnowledgeCenter·Product Manual DB"],
   ["11/3","고객만족도 월간 게시물·접속 시 팝업"],["10/31","휴대폰 홈 오늘 중심·탭 밀기 개선·길찾기 수정"]];
 function openVersion(){

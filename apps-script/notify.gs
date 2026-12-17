@@ -50,6 +50,8 @@ function doPost0_(e){
     if(req.type === 'testAdmin') return out_(testAdmin_(req));
     if(req.type === 'pushStatus') return out_(pushStatus_(req));
     if(req.type === 'summary') return out_(summary_(req));
+    if(req.type === 'roomFaq') return out_(roomFaq_(req));   // 363
+    if(req.type === 'roomImgs') return out_(roomImgs_(req));   // 363
     if(req.type === 'upload') return out_(upload_(req));
     if(req.type === 'deleteFile') return out_(deleteFile_(req));
     if(req.type === 'remind') return out_(remind_(req));
@@ -134,7 +136,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v93';
+const NOTIFY_VER = 'v94';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -392,6 +394,135 @@ function summary_(req){
     if(c === 429) return {ok:false,err:'오늘 무료 사용량을 다 썼거나 요청이 몰렸습니다. 잠시 후 다시 시도하세요.',ver:NOTIFY_VER};
   }
   return {ok:false,err:'AI 응답 실패: '+last,ver:NOTIFY_VER};
+}
+/* ---------- 363: 대화방 FAQ (Word) — 방 글·Slack 댓글을 AI(Groq)가 유형별 질문·답으로 정리 ----------
+ * 화면이 묶음(part)마다 한 번씩 부른다(무료 등급 분당 한도 때문). 사람 이름은 AI 에 보내지 않는다(질문자/답변자).
+ * 요청한 사람이 그 방을 볼 수 있는지 summary_ 와 같은 조건으로 다시 확인(1:1·그룹 제외). */
+const FAQ_PART_CHARS = 4200, FAQ_MAX_PARTS = 25, FAQ_TYPES = ['사용법','오류','개선','권한'], FAQ_STATUS = ['해결','임시 방법','확인 중','답 없음'];
+function faqAuth_(req){
+  const uid = verifyUser_(String(req.idToken||''));
+  if(!uid) return {err:'auth'};
+  const me = db_('talk/users/'+uid) || {};
+  if(me.status !== 'approved') return {err:'승인된 사용자가 아닙니다'};
+  const room = String(req.room||'');
+  if(!roomKnown_(room)) return {err:'bad request'};
+  if(!canReadFixedRoom_(uid, me, room)) return {err:'이 방을 볼 수 없습니다'};
+  return {uid:uid, me:me, room:room};
+}
+function faqMsgs_(room, since){
+  const q = 'orderBy=%22ts%22' + (since ? '&startAt=' + since : '');
+  const v = dbQuery_('talk/msgs/'+encodeURIComponent(room), q) || {};
+  const out = [];
+  Object.keys(v).forEach(function(k){ const m = v[k]; if(m && typeof m === 'object' && +m.ts) out.push(m); });
+  out.sort(function(a,b){ return (+a.ts)-(+b.ts); });
+  return out;
+}
+function faqImgsOf_(m){   // 그 글의 사진(원글 사진 + 댓글 사진 + 포털 첨부 사진)
+  const r = [], add = function(x){ if(x && x.id && /^image\//.test(x.mime||'image/') && !r.some(function(y){ return y.id === String(x.id); })) r.push({id:String(x.id), w:+x.w||0, h:+x.h||0}); };
+  const s = m.slk || {};
+  (Array.isArray(s.img) ? s.img : []).forEach(add);
+  (Array.isArray(s.th) ? s.th : []).forEach(function(t){ (Array.isArray(t.img) ? t.img : []).forEach(add); });
+  if(m.file && /^image\//.test(m.file.mime||'')) add(m.file);
+  return r;
+}
+function faqBlocks_(msgs){
+  const cut = function(t, n){ t = String(t||'').replace(/\(첨부 \d+개 — Slack 에서 보기\)/g,'[첨부]').replace(/<@[A-Z0-9]+>/g,'@').replace(/https?:\/\/\S+/g,'[링크]').replace(/\s+/g,' ').trim(); return t.length > n ? t.slice(0,n)+'…' : t; };
+  return msgs.map(function(m, i){
+    const s = m.slk || {}, asker = m.name || '', ni = faqImgsOf_(m).length;
+    let b = '['+(i+1)+'] 질문자: '+cut(m.text, 1200) + (ni ? ' [사진 '+ni+'장]' : '');
+    (Array.isArray(s.th) ? s.th : []).forEach(function(t){ b += '\n  └ '+(t.n && t.n === asker ? '질문자' : '답변자')+': '+cut(t.t, 500); });
+    return b;
+  });
+}
+function faqParts_(blocks){
+  const parts = []; let cur = [], len = 0;
+  blocks.forEach(function(b){
+    if(cur.length && len + b.length > FAQ_PART_CHARS){ parts.push(cur); cur = []; len = 0; }
+    cur.push(b); len += b.length + 1;
+  });
+  if(cur.length) parts.push(cur);
+  return parts;
+}
+function faqParse_(txt){
+  let j = null;
+  try{ j = JSON.parse(txt); }catch(e){ const a = String(txt||'').indexOf('{'), z = String(txt||'').lastIndexOf('}'); if(a >= 0 && z > a){ try{ j = JSON.parse(txt.slice(a, z+1)); }catch(e2){} } }
+  const L = j && Array.isArray(j.items) ? j.items : [];
+  return L.map(function(x){
+    if(!x || typeof x !== 'object') return null;
+    const q = String(x.q||'').trim(); if(!q) return null;
+    const src = (Array.isArray(x.src) ? x.src : [x.src]).map(function(n){ return +n; }).filter(function(n){ return n > 0 && Math.floor(n) === n; });
+    return {type:FAQ_TYPES.indexOf(x.type) >= 0 ? x.type : '사용법', topic:String(x.topic||'기타').slice(0,20), q:q.slice(0,300), a:String(x.a||'').trim().slice(0,600),
+      status:FAQ_STATUS.indexOf(x.status) >= 0 ? x.status : (String(x.a||'').trim() ? '해결' : '답 없음'), src:src.slice(0,5)};
+  }).filter(Boolean);
+}
+function roomFaq_(req){
+  const A = faqAuth_(req); if(A.err) return {ok:false, err:A.err, ver:NOTIFY_VER};
+  const key = P_('GROQ_API_KEY');
+  if(!key) return {ok:false, err:'AI 정리가 아직 설정되지 않았습니다 (관리자: Apps Script 속성 GROQ_API_KEY)', ver:NOTIFY_VER};
+  const cache = CacheService.getScriptCache();
+  if(cache.get('faq:'+A.uid)) return {ok:false, busy:true, retry:3, err:'잠시 후', ver:NOTIFY_VER};
+  cache.put('faq:'+A.uid, '1', 2);
+  const since = Math.max(0, +req.since || 0), part = Math.max(0, Math.floor(+req.part || 0));
+  const msgs = faqMsgs_(A.room, since);
+  if(!msgs.length) return {ok:true, parts:0, posts:0, items:[], ver:NOTIFY_VER};
+  const parts = faqParts_(faqBlocks_(msgs));
+  if(parts.length > FAQ_MAX_PARTS) return {ok:false, err:'글이 너무 많습니다(묶음 '+parts.length+'개). 기간을 줄여 주세요.', parts:parts.length, ver:NOTIFY_VER};
+  if(part >= parts.length) return {ok:true, parts:parts.length, posts:msgs.length, items:[], ver:NOTIFY_VER};
+  const sys = '너는 Sysmex Korea 필드서비스 조직(FSG)의 사내 메신저 문의를 FAQ 로 정리하는 도우미다. 반드시 한국어로, 대화에 실제로 나온 내용만 쓴다. 답을 지어내지 않는다. 사람 이름은 쓰지 않는다. 장비 모델명·메뉴 이름·에러 문구는 원문 그대로 쓴다. 출력은 JSON 하나만.';
+  const ask = '아래는 「'+roomName_(A.room)+'」 방의 글이다. [번호]로 시작하는 줄이 글이고, └ 줄은 그 글의 댓글이다(질문자 = 글쓴이, 답변자 = 다른 사람).\n'+
+    '글마다 문의를 뽑아 FAQ 항목을 만들어라. 한 글에 문의가 여럿이면 항목을 나눈다. 안내·공지 글, 인사·감사만 있는 글, 내용 없는 글은 뺀다.\n'+
+    '항목 필드:\n- type: "사용법"(방법을 묻는 질문) | "오류"(시스템이 잘못 동작) | "개선"(기능 변경·추가 요청) | "권한"(권한·운영 규칙을 정해야 하는 것)\n'+
+    '- topic: 짧은 주제(예: 부품, 서비스 리포트, 거래처·연락처, 작업주문·케이스, Calibration, 앱, 기타)\n'+
+    '- q: 질문이나 증상을 쉬운 말로 한 문장\n- a: 답변자 댓글에 실제로 있는 답·조치만 1~2문장. 메뉴·버튼 이름은 [ ] 그대로. 답이 없으면 ""\n'+
+    '- status: "해결" | "임시 방법" | "확인 중" | "답 없음"\n- src: 근거 글 번호 배열\n'+
+    '형식: {"items":[{"type":"","topic":"","q":"","a":"","status":"","src":[1]}]}\n\n글:\n' + parts[part].join('\n');
+  const models = [P_('GROQ_MODEL') || 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
+  let last = '';
+  for(let i = 0; i < models.length; i++){
+    const r = UF_.fetch('https://api.groq.com/openai/v1/chat/completions', {method:'post', contentType:'application/json', muteHttpExceptions:true,
+      headers:{Authorization:'Bearer '+key},
+      payload:JSON.stringify({model:models[i], temperature:0.1, max_tokens:3500, response_format:{type:'json_object'},
+        messages:[{role:'system', content:sys}, {role:'user', content:ask}]})});
+    const c = r.getResponseCode(), body = r.getContentText();
+    if(c === 200){
+      let out = ''; try{ const j = JSON.parse(body); out = j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content||'') : ''; }catch(e){}
+      const items = faqParse_(out);
+      const off = parts.slice(0, part).reduce(function(n, p){ return n + p.length; }, 0), hi = off + parts[part].length;
+      items.forEach(function(it){
+        it.src = it.src.filter(function(n){ return n > off && n <= hi; });   // 이 묶음 밖 번호는 버림(AI 가 지어낸 번호 방지)
+        const im = [], links = [];
+        it.src.forEach(function(n){ const m = msgs[n-1]; if(!m) return;
+          faqImgsOf_(m).forEach(function(x){ if(im.length < 4 && !im.some(function(y){ return y.id === x.id; })) im.push(x); });
+          const s = m.slk || {}; if(s.ch && s.ts && links.length < 2) links.push({ch:s.ch, ts:s.ts});
+        });
+        it.img = im; it.links = links; it.at = it.src.length ? +msgs[it.src[0]-1].ts : 0;
+      });
+      return {ok:true, parts:parts.length, part:part, posts:msgs.length, items:items, model:models[i], ver:NOTIFY_VER};
+    }
+    last = c + ' ' + body.slice(0,160);
+    if(c === 429){ let w = 20; try{ const h = r.getHeaders() || {}; w = Math.min(60, Math.max(5, Math.ceil(+(h['retry-after']||h['Retry-After']||20)))); }catch(e){} if(i === models.length-1) return {ok:false, busy:true, retry:w, err:'AI 사용량 대기', ver:NOTIFY_VER}; }
+  }
+  return {ok:false, err:'AI 응답 실패: '+last, ver:NOTIFY_VER};
+}
+/* FAQ 에 넣을 사진 — 그 방 글에 실제로 붙은 사진만, 장당 0.6MB 이하로 */
+function roomImgs_(req){
+  const A = faqAuth_(req); if(A.err) return {ok:false, err:A.err, ver:NOTIFY_VER};
+  const ids = (Array.isArray(req.ids) ? req.ids : []).map(String).filter(function(x){ return /^[-\w]{10,80}$/.test(x); }).slice(0, 8);
+  if(!ids.length) return {ok:true, imgs:[], ver:NOTIFY_VER};
+  const ok = {};
+  faqMsgs_(A.room, Math.max(0, +req.since || 0)).forEach(function(m){ faqImgsOf_(m).forEach(function(x){ ok[x.id] = true; }); });
+  const imgs = [];
+  ids.forEach(function(id){
+    if(!ok[id]) return;
+    try{
+      const f = DriveApp.getFileById(id);
+      let b = f.getBlob();
+      if(b.getBytes().length > 600*1024){ const t = f.getThumbnail(); if(t) b = t; }
+      const bytes = b.getBytes(); if(bytes.length > 900*1024) return;
+      imgs.push({id:id, mime:b.getContentType() || 'image/jpeg', b64:Utilities.base64Encode(bytes)});
+    }catch(e){ console.error('roomImgs '+id+': '+e); }
+  });
+  return {ok:true, imgs:imgs, ver:NOTIFY_VER};
 }
 function dbQuery_(path, query){
   query = String(query||'').replace(/"/g,'%22');   // 213: 따옴표를 그대로 넣으면 UrlFetchApp 이 「잘못된 인수」로 멈춤
