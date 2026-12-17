@@ -2046,6 +2046,9 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 .pdr{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;font-size:13px;border-top:1px solid var(--line)}
 .pdr:first-child{border-top:0}.pdr span{color:var(--sub);flex-shrink:0;white-space:nowrap}#pCard .pdiag+.hp{text-align:left;font-size:13px;line-height:1.6}.pdr b{font-weight:600;text-align:right;word-break:break-all}
 .pdbt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pdbt .btn{min-height:44px}
+.slkbc{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-height:44px;font-size:14px;cursor:pointer}.slkbc input{width:18px;height:18px;margin:0}.slkbc small{flex-basis:100%;color:var(--sub);font-size:12px;padding-left:24px}
+.slkreerr{margin:6px 0 0;padding:8px 10px;border-radius:8px;border:1px solid var(--btn-danger-line,#E7413E);color:var(--btn-danger-fg,#B42318);font-size:13px;line-height:1.45}
+.slkm .slkthu{display:block;margin:2px 0 0;padding:6px 0;text-align:left;font-size:13px}
 </style>
 
 </head>
@@ -2284,7 +2287,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-17.369";
+const APP_VERSION="2026-12-17.370";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -5041,14 +5044,16 @@ function openSlkReq(id){const r0=slkReq[id];if(!r0)return;const r=Object.assign(
   const url=slkUrl(r);if(url){const a=el("button","hmore","Slack에서 열기 ›");a.onclick=()=>openUrl(url);go2.appendChild(a);}
   c.appendChild(go2);
   const th=Object.keys(r.th||{}).map(k=>r.th[k]).filter(t=>t&&t.t).sort((a,b)=>a.at-b.at);
-  if(th.length){c.appendChild(el("div","slkh2","스레드 "+th.length));const tl=el("div","slkth");th.forEach(t=>{const m=el("div","slkm"+(t.p?" me":""));m.appendChild(el("b",null,(t.n||"")+" · "+slkAgo(t.at)+(t.p&&!slkLive(r)?" · FS Portal 기록":"")));m.appendChild(el("span",null,t.t));tl.appendChild(m);});c.appendChild(tl);}
+  if(th.length){c.appendChild(el("div","slkh2","스레드 "+th.length));const tl=el("div","slkth");th.forEach(t=>{const m=el("div","slkm"+(t.p?" me":""));m.appendChild(el("b",null,(t.n||"")+" · "+slkAgo(t.at)+(t.p&&!slkLive(r)?" · FS Portal 기록":"")));m.appendChild(el("span",null,t.t));if(t.u){const a=el("button","hmore slkthu","Slack에서 보기 ›");a.onclick=()=>openUrl(t.u);m.appendChild(a);}tl.appendChild(m);});c.appendChild(tl);}
   const og=el("details","slkog");og.appendChild(el("summary",null,"원문 보기"));og.appendChild(el("pre",null,r.t||""));c.appendChild(og);
   const live=slkLive(r),canRe=!r.multi&&isAdmin;
-  if(canRe){const fd=el("div","f");const lb=el("label",null,live?"Slack 스레드에 회신":"회신 문구 (복사해서 Slack 스레드에 붙여 넣기)");const ta=el("textarea","slkre");ta.id="slkRe";ta.rows=3;ta.maxLength=1500;ta.placeholder="예) 내일 오전 방문 예정입니다. 고객께 연락드렸습니다.";lb.htmlFor="slkRe";fd.appendChild(lb);fd.appendChild(ta);c.appendChild(fd);}
+  if(canRe){const fd=el("div","f");const lb=el("label",null,live?"Slack 스레드에 회신":"회신 문구 (복사해서 Slack 스레드에 붙여 넣기)");const ta=el("textarea","slkre");ta.id="slkRe";ta.rows=3;ta.maxLength=1500;ta.placeholder="예) 내일 오전 방문 예정입니다. 고객께 연락드렸습니다.";lb.htmlFor="slkRe";fd.appendChild(lb);fd.appendChild(ta);
+    if(live){const cl=el("label","slkbc");const cb=el("input");cb.type="checkbox";cb.id="slkBc";cl.appendChild(cb);cl.appendChild(document.createTextNode(" 채널에도 보내기"));cl.appendChild(el("small",null,"스레드를 따로 열어 보지 않는 사람(CSO·CS쉐어링 워크플로 글을 올린 사람 등)도 채널에서 보게"));fd.appendChild(cl);}
+    const er=el("p","slkreerr");er.id="slkReErr";er.setAttribute("role","alert");er.hidden=true;fd.appendChild(er);c.appendChild(fd);}
   const bt=el("div","lebtns wrap slkbt");const B=(t,cls,fn)=>{const x=el("button","btn"+(cls?" "+cls:""),t);x.onclick=fn;bt.appendChild(x);return x;};
   const txt=()=>{const t=$("slkRe");return t?t.value.trim():"";};
   if(canRe)B(live?"회신 보내기":"회신 복사",null,async()=>{const t=txt();if(!t){toast("회신 내용을 적어 주세요.");$("slkRe").focus();return;}
-    if(live){if(await slkDo(id,"reply",t))openSlkReq(id);return;}
+    if(live){const bcx=$("slkBc"),er=$("slkReErr");if(await slkDo(id,"reply",t,{bc:!!(bcx&&bcx.checked),quiet:true}))openSlkReq(id);else if(er){er.textContent=slkDo.err||"Slack에 보내지 못했습니다.";er.hidden=false;}return;}
     await copyText(t);await slkDo(id,"reply",t);if(url)openUrl(url);else toast("복사했습니다 — Slack 원래 글의 스레드에 붙여 넣으세요.");openSlkReq(id);});
   const ackB=()=>{if(r.st!=="done"&&!r.ack&&slkCanAck(r)){const x=B("✅ 확인 (V)","pri",async()=>{if(await slkDo(id,"ack",txt()))openSlkReq(id);});x.title="Slack 원래 글에 ✅ 를 달고 스레드에 「확인」을 남깁니다";}};
   if(!isAdmin){ackB();c.appendChild(el("p","hp slknote",r.multi?"✅ 확인은 누구나 할 수 있습니다(여러 요청이 묶인 글이라 FS Portal에만 표시). 담당·완료 표시는 관리자가 합니다.":"✅ 확인은 누구나 할 수 있습니다(Slack 원래 글에 ✅ 가 달립니다). 담당·회신·완료 표시는 관리자가 합니다."));if(bt.children.length)c.appendChild(bt);$("pOv").hidden=false;return;}
@@ -5089,13 +5094,13 @@ function openSlkClean(L){if(!isAdmin)return;const c=$("pCard");c.textContent="";
   const n=el("button","btn","취소");n.onclick=closeProfile;bt.appendChild(n);c.appendChild(bt);
   c.appendChild(el("p","hp","완료로 정리하면 「완료」 탭에 7일 동안 남고 기록이 유지됩니다. 삭제한 요청은 Slack 에서 다시 가져오지 않습니다."));
   $("pOv").hidden=false;}
-async function slkDo(id,op,text){const r=slkReq[id];if(!r||!me)return false;if(!isAdmin&&!(op==="ack"&&slkCanAck(r))){toast("관리자만 바꿀 수 있습니다.");return false;}track(op==="ack"?"slk_ack":"slk_act");
+async function slkDo(id,op,text,opt){slkDo.err="";const r=slkReq[id];if(!r||!me)return false;if(!isAdmin&&!(op==="ack"&&slkCanAck(r))){toast("관리자만 바꿀 수 있습니다.");return false;}track(op==="ack"?"slk_ack":"slk_act");
   if(slkAct(r)){try{const idToken=await auth.currentUser.getIdToken();
-      const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"slack",idToken,op,id,text})});
-      const j=await res.json().catch(()=>null);if(!j||!j.ok){toast((j&&j.err)||"Slack에 보내지 못했습니다.");return false;}
+      const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"slack",idToken,op,id,text,bc:!!(opt&&opt.bc)})});
+      const j=await res.json().catch(()=>null);if(!j||!j.ok){slkDo.err=(j&&j.err)||"Slack에 보내지 못했습니다.";if(!(opt&&opt.quiet))toast(slkDo.err);return false;}
       if(r.multi){toast({claim:"담당으로 표시했습니다.",ack:"확인으로 표시했습니다.",done:"완료로 표시했습니다.",reopen:"다시 열었습니다."}[op]||"바꿨습니다.");return true;}
       toast({claim:"담당으로 표시하고 Slack 스레드에 알렸습니다.",ack:"✅ 확인을 Slack 원래 글에 달았습니다.",reply:"Slack 스레드에 보냈습니다.",done:"완료로 표시했습니다(Slack에는 남기지 않음).",reopen:"다시 열었습니다."}[op]);return true;}
-    catch(e){toast("연결하지 못했습니다.");return false;}}
+    catch(e){slkDo.err="연결하지 못했습니다 — 인터넷 연결을 확인하고 다시 보내 주세요.";if(!(opt&&opt.quiet))toast(slkDo.err);return false;}}
   if(r.kind!=="paste"){toast("Slack 연결이 끊겨 지금은 바꿀 수 없습니다.");return false;}
   if(op==="ack"&&!isAdmin){toast("붙여 넣은 요청은 관리자만 바꿀 수 있습니다.");return false;}
   const now=Date.now(),p={};

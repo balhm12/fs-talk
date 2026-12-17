@@ -14,6 +14,7 @@ assert(n===1&&R.cso_dAAAAAAAAAA1.st==='done'&&R.cso_dAAAAAAAAAA1.ackDone===true&
 assert(R.cso_dAAAAAAAAAA2.st==='doing'&&!R.cso_dAAAAAAAAAA2.ackDone,'방문 중은 그대로');
 assert(R.cso_dAAAAAAAAAA3.st==='doing','확인 뒤 재요청은 그대로');
 // 포털 「✅ 확인」 → 바로 확인 완료
+t.hist.C0AT8RP3QDN.push({ts:'1.4',user:'U1',text:'x'});   // 370: 보내기 전에 원래 글을 확인하므로 Slack 에 있어야 함
 const r=JSON.parse(t.g.doPost({postData:{contents:JSON.stringify({type:'slack',idToken:'tok-u1',id:'cso_dAAAAAAAAAA4',op:'ack'})}}).t);
 assert(r.ok,'확인 요청 성공 '+JSON.stringify(r));
 assert(R.cso_dAAAAAAAAAA4.st==='done'&&R.cso_dAAAAAAAAAA4.ackDone===true&&R.cso_dAAAAAAAAAA4.ack.n==='테스트2','포털 확인 → 확인 완료');
