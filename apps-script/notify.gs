@@ -51,7 +51,6 @@ function doPost0_(e){
     if(req.type === 'pushStatus') return out_(pushStatus_(req));
     if(req.type === 'summary') return out_(summary_(req));
     if(req.type === 'roomFaq') return out_(roomFaq_(req));   // 363
-    if(req.type === 'aiCompare') return out_(aiCompare_(req));   // 366: 관리자 — 같은 대화를 세 모델로 요약해 비교
     if(req.type === 'roomImgs') return out_(roomImgs_(req));   // 363
     if(req.type === 'upload') return out_(upload_(req));
     if(req.type === 'deleteFile') return out_(deleteFile_(req));
@@ -137,7 +136,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v97';
+const NOTIFY_VER = 'v98';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -337,7 +336,7 @@ function canReadFixedRoom_(uid, me, room){
   const sc = ROOM_SCOPE[room];
   return !!(sc && me && me.team === sc[0]);   // 311: 사무소방은 같은 팀 모두(CENTRAL = 대전·광주, SOUTH = 부산·대구)
 }
-/* 366: 요약할 대화 고르기 — summary_·aiCompare_ 가 같이 쓴다(권한 확인 포함). */
+/* 366: 요약할 대화 고르기 — summary_ 가 쓴다(권한 확인 포함). */
 function sumInput_(req, cacheKey, cacheSec){
   const uid = verifyUser_(String(req.idToken||''));
   if(!uid) return {err:'auth'};
@@ -355,13 +354,14 @@ function sumInput_(req, cacheKey, cacheSec){
   const cache = CacheService.getScriptCache();
   if(cache.get(cacheKey+uid)) return {err:'잠시 후 다시 눌러 주세요'};
   cache.put(cacheKey+uid,'1',cacheSec);
-  const since = Math.max(0, +req.since || 0), limit = Math.min(300, Math.max(10, +req.limit || 150));
+  const since = Math.max(0, +req.since || 0), until = Math.max(0, +req.until || 0);
+  const limit = Math.min(until ? 600 : 300, Math.max(10, +req.limit || 150));   // 367: 기간 지정(until)은 600개까지 — 글자 수 한도(sumPrompt_)는 그대로
   const rooms = room === 'all' ? ['all','ts','cs'] : [room];   // 전체방 = 전체방 글 + FS + CS
   let msgs = [];
   rooms.forEach(function(r){
-    const q = 'orderBy=%22ts%22' + (since ? '&startAt=' + (since+1) : '') + '&limitToLast=' + limit;
+    const q = 'orderBy=%22ts%22' + (since ? '&startAt=' + (since+1) : '') + (until ? '&endAt=' + until : '') + '&limitToLast=' + limit;
     const v = dbQuery_('talk/msgs/'+encodeURIComponent(r), q) || {};
-    Object.keys(v).forEach(function(k){ const m = v[k]; if(m && typeof m.text === 'string') msgs.push({r:r,ts:+m.ts||0,name:m.name||'',text:m.text,file:m.file,re:m.re}); });
+    Object.keys(v).forEach(function(k){ const m = v[k]; if(m && typeof m.text === 'string' && (!until || (+m.ts||0) <= until)) msgs.push({r:r,ts:+m.ts||0,name:m.name||'',text:m.text,file:m.file,re:m.re}); });
   });
   msgs.sort(function(a,b){ return a.ts-b.ts; });
   msgs = msgs.slice(-limit);
@@ -456,26 +456,6 @@ function groqCall_(key, model, sys, ask, maxTok, temp, json){
     return {ok:false, code:c, model:model, ms:ms, err:model+': 빈 응답'};
   }
   return {ok:false, code:c, model:model, ms:ms, r:r, err:model+': '+c+' '+body.slice(0,140)};
-}
-/* 366: 관리자 비교 — 같은 대화(Groq 한도에 맞춘 같은 글)를 Groq·Claude Sonnet·Claude Opus 로 요약해 나란히 돌려준다. 저장 안 함. */
-function aiCompare_(req){
-  const uid = verifyUser_(String(req.idToken||''));
-  if(!uid || db_('talk/admins/'+uid) !== true) return {ok:false,err:'관리자만 쓸 수 있습니다',ver:NOTIFY_VER};
-  const I = sumInput_(req, 'cmp:', 20);
-  if(I.err) return {ok:false,err:I.err,ver:NOTIFY_VER};
-  if(!I.total) return {ok:true,count:0,results:[],ver:NOTIFY_VER};
-  const P = sumPrompt_(I, SUM_CHARS_GROQ);
-  const results = [];
-  const gKey = P_('GROQ_API_KEY');
-  if(gKey){
-    const models = groqModels_(); let g = null;
-    for(let i=0;i<models.length;i++){ g = groqCall_(gKey, models[i], P.sys, P.ask, 1200, 0.2, false); if(g.ok || g.code === 429) break; }
-    results.push(Object.assign({name:'Groq (지금)'}, g, {r:undefined}));
-  } else results.push({name:'Groq (지금)', ok:false, err:'GROQ_API_KEY 없음'});
-  [['Claude Sonnet 5.5','claude-sonnet-5-5'],['Claude Opus 5.5','claude-opus-5-5']].forEach(function(x){
-    results.push(Object.assign({name:x[0]}, claudeCall_(x[1], P.sys, P.ask, 1500, 0.2)));
-  });
-  return {ok:true, count:P.used, total:I.total, results:results, ver:NOTIFY_VER};
 }
 /* ---------- 363: 대화방 FAQ (Word) — 방 글·Slack 댓글을 AI(Groq)가 유형별 질문·답으로 정리 ----------
  * 화면이 묶음(part)마다 한 번씩 부른다(무료 등급 분당 한도 때문). 사람 이름은 AI 에 보내지 않는다(질문자/답변자).
