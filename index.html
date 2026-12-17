@@ -6409,7 +6409,7 @@ function openSummary(){
   c.appendChild(el("div","tm2",roomName(r)+" · 어디까지 요약할까요?"));
   const opts=el("div","aiopts");
   const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-  [[unr?"들어오기 전 안 읽은 글 ("+unr+"개)":"안 읽은 글 (없음)","unread",!unr],["오늘 대화","today",false],["최근 50개","r50",false],["최근 150개","r150",false]].forEach(([lab,k,dis])=>{
+  [[unr?"들어오기 전 안 읽은 글 ("+unr+"개)":"안 읽은 글 (없음)","unread",!unr],["오늘 대화","today",false]].forEach(([lab,k,dis])=>{
     const b=el("button","btn",lab);b.disabled=dis;b.onclick=()=>runSummary(r,k==="unread"?{since:eu.n?eu.since:(readFor({room:r})||myRead(r)),limit:300}:k==="today"?{since:today-1,limit:300}:{since:0,limit:k==="r50"?50:150});opts.appendChild(b);
   });
   c.appendChild(opts);
