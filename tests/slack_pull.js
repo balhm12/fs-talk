@@ -9,7 +9,7 @@ const ctx={
  UrlFetchApp:{fetchAll(rs){return rs.map(r=>{fcm.push(JSON.parse(r.payload).message);return {getResponseCode:()=>200,getContentText:()=>'{}'};});},fetch(u,o={}){calls.push(u);if(/[" ]/.test(u))throw new Error('잘못된 인수: '+u);
   if(u.startsWith('https://slack.com/api/')){const m=u.split('/api/')[1].split('?')[0];const q=new URLSearchParams(u.split('?')[1]||'');
     let r={ok:true};if(m==='conversations.history')r={ok:true,messages:hist[q.get('channel')]||[]};
-    if(m==='conversations.replies'){const p=hist[q.get('channel')].find(x=>x.ts===q.get('ts'));const rk=q.get('channel')+'|'+q.get('ts');r={ok:true,messages:replies[rk]?[p].concat(replies[rk]):[p,{ts:p.latest_reply,user:'U2',text:'제가 봅니다'}]};}
+    if(m==='conversations.replies'){const p=(hist[q.get('channel')]||[]).find(x=>x.ts===q.get('ts'));if(!p)return {getContentText:()=>JSON.stringify({ok:false,error:'thread_not_found'}),getResponseCode:()=>200};const rk=q.get('channel')+'|'+q.get('ts');r={ok:true,messages:replies[rk]?[p].concat(replies[rk]):[p,{ts:p.latest_reply,user:'U2',text:'제가 봅니다'}]};}
     if(m==='users.info')r={ok:true,user:{real_name:q.get('user')==='U1'?'테스트1':q.get('user')==='U3'?'[CSIS] 상담사 테스트칠':'테스트2'}};
     if(m==='auth.test')r={ok:true,user_id:'B1',team_id:'T'};
     if(m==='chat.postMessage'){const pl=JSON.parse(o.payload||'{}');sent.push(pl);r={ok:true,ts:(Date.now()/1000+sent.length/1e4).toFixed(6)};}

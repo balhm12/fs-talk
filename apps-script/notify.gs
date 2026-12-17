@@ -136,7 +136,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v98';
+const NOTIFY_VER = 'v99';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1391,7 +1391,8 @@ function slkSync_(names){
     if(lr !== null && lr !== String(r.lr || '')) patch.lr = lr || null;
     msgs.slice(1).forEach(function(m){
       const n = m.user ? slkPerson_(slkUser_(m.user, names)) : slkPerson_(String(m.username||'').replace(/\s*\(FS (?:포털|Portal)\)\s*$/,''));
-      th[slkKey_(m.ts)] = {n:n, t:slkClean_(m.text).slice(0,1500), at:Math.round(+m.ts*1000), p:/FS (?:포털|Portal)/.test(m.username||'')||null};
+      const k0 = slkKey_(m.ts), o0 = (r.th||{})[k0] || {};   // 370: 포털에서 보낸 답글의 Slack 주소(u)는 다시 읽어도 남김
+      th[k0] = {n:n, t:slkClean_(m.text).slice(0,1500), at:Math.round(+m.ts*1000), p:/FS (?:포털|Portal)/.test(m.username||'')||null, u:o0.u||null};
     });
     if(Object.keys(th).length) patch.th = th;
     const rx = (parent.reactions||[]).map(function(x){ return x.name; });
@@ -2317,15 +2318,26 @@ function slackAct_(req){
   const r = db_('talk/slack/req/'+id); if(!r || !SLACK_CH[r.ch]) return {ok:false,err:'요청이 없습니다',ver:NOTIFY_VER};
   const op = String(req.op||''), name = String(me.name||'').slice(0,20), text = String(req.text||'').trim().slice(0,1500);
   // 211: ✅ 확인은 승인된 직원 누구나 (근무표대로 안 하는 경우가 많음 — 사용자 결정)
-  const post = function(t){ return slackApi_('chat.postMessage',{channel:r.ch, thread_ts:r.ts, text:t, username:name+' (FS Portal)', unfurl_links:false}, true); };
+  const post = function(t){ const prm = {channel:r.ch, thread_ts:r.ts, text:t, username:name+' (FS Portal)', unfurl_links:false}; if(op === 'reply' && req.bc) prm.reply_broadcast = true; return slackApi_('chat.postMessage', prm, true); };
   const now = Date.now(), patch = {};
   if(r.multi && op !== 'claim' && op !== 'ack' && op !== 'done' && op !== 'reopen') return {ok:false,err:'야간 인계 요약 글은 스레드 회신 대신 담당·완료만 할 수 있습니다',ver:NOTIFY_VER};
+  /* 370(사용자 의견 「포털에서 회신했는데 Slack 에 안 감」): ① 원래 글이 지워졌거나(CSO 가 지우고 다시 올림) 다른 글이면 스레드 답글이 보이지 않는 곳에 달림 → 보내기 전에 원래 글을 확인
+     ② Slack 오류를 「서버 오류」 대신 원인 문구로(357 과 같은 slkErrText_) ③ 보낸 답글의 Slack 주소를 돌려줘 바로 확인 */
+  const C0 = SLACK_CH[r.ch];
+  if(!r.multi && (op === 'reply' || op === 'claim' || op === 'ack')){
+    let pj = null; try{ pj = slackApi_('conversations.replies', {channel:r.ch, ts:r.ts, limit:1}); }catch(e){ const m = String(e.message||e); if(/thread_not_found|message_not_found/.test(m)) pj = {messages:[]}; else return {ok:false,err:slkErrText_(m, C0),ver:NOTIFY_VER}; }
+    const pm = (pj.messages||[])[0];
+    if(!pm || pm.ts !== r.ts || pm.subtype === 'tombstone') return {ok:false,err:'Slack 원래 글을 찾지 못했습니다(지워졌거나 다시 올라온 글) — 「Slack에서 열기」로 확인해 주세요. 몇 분 뒤 다시 하면 새 글로 맞춰질 수 있습니다.',ver:NOTIFY_VER};
+  }
+  try{
   if(op === 'claim'){
     if(!r.multi){ slackApi_('reactions.add',{channel:r.ch, timestamp:r.ts, name:'eyes'}, true); post('👀 '+name+'님이 담당합니다'+(text?'\n'+text:'')); }
     patch.st = 'doing'; patch.who = name; patch.whoAt = now;
   }else if(op === 'reply'){
     if(!text) return {ok:false,err:'내용이 비었습니다',ver:NOTIFY_VER};
-    const j = post(text); patch['th/'+slkKey_(j.ts)] = {n:name, t:text, at:now, p:true};
+    const j = post(text); if(!j || !j.ts) return {ok:false,err:'Slack 전송 실패',ver:NOTIFY_VER};
+    let url = ''; try{ url = (slackApi_('chat.getPermalink', {channel:r.ch, message_ts:j.ts}) || {}).permalink || ''; }catch(e){}
+    patch['th/'+slkKey_(j.ts)] = {n:name, t:text, at:now, p:true, u:url.slice(0,300)||null, bc:req.bc?true:null}; patch.rurl = url.slice(0,300)||null;
     if(r.st === 'new'){ patch.st = 'doing'; patch.who = r.who || name; patch.whoAt = now; }
   }else if(op === 'ack'){   // 210: ✅ = 확인(접수)
     if(!r.multi){ try{ slackApi_('reactions.add',{channel:r.ch, timestamp:r.ts, name:'white_check_mark'}, true); }catch(e){} post('✅ '+name+' 확인'+(text?'\n'+text:'')); }
@@ -2335,9 +2347,10 @@ function slackAct_(req){
   }else if(op === 'reopen'){
     patch.st = 'doing'; patch.doneAt = null; patch.doneBy = null; patch.ackDone = null;
   }else return {ok:false,err:'bad op',ver:NOTIFY_VER};
+  }catch(e){ console.error(e); return {ok:false,err:slkErrText_(String(e.message||e), C0),ver:NOTIFY_VER}; }   // 370
   dbPatch_('talk/slack/req/'+id, patch);
   if(op === 'ack'){ try{ slkAckSiblings_(dbQuery_('talk/slack/req','orderBy="at"&startAt='+(Date.now()-3*864e5)) || {}, id, r, patch.ack); }catch(e){} }   // 282: 같은 건 다른 채널 요청도
-  return {ok:true,ver:NOTIFY_VER};
+  return {ok:true,url:patch.rurl||null,ver:NOTIFY_VER};
 }
 /* =====================================================================
  * 317: 부품 출고 신청(#group-부품출고신청_seoul) → 포털 FSOM 팀방 (사용자 지시 2026-12-04)
