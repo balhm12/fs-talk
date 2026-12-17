@@ -7661,7 +7661,7 @@ const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const isAndroid=/Android/.test(navigator.userAgent);
 /* 371: 안드로이드는 Chrome 「홈 화면에 추가」 → 「설치」로 만든 앱이 알림을 잘 받음(사용자 확인 12/17). 「바로가기 만들기」·삼성 인터넷·앱 안 브라우저는 안내만 */
-const AND_INST="Chrome 오른쪽 위 ⋮ → 「홈 화면에 추가」 → 「설치」 (「바로가기 만들기」 말고)";
+const AND_INST="Chrome 메뉴 ⋮(점 세 개 — 오른쪽 위나 아래) → 「홈 화면에 추가」 → 「설치」 (「바로가기 만들기」 말고)";
 function andChrome(){const u=navigator.userAgent;return /Chrome\//.test(u)&&!/SamsungBrowser|KAKAOTALK|NAVER|; wv\)|EdgA|OPR\/|Whale|FBAN|FBAV|Instagram|Line\//i.test(u);}
 const portalUrl=()=>location.origin+location.pathname.replace(/[^/]*$/,"");
 const andChromeIntent=()=>"intent://"+location.host+location.pathname.replace(/[^/]*$/,"")+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(portalUrl())+";end";
@@ -7693,7 +7693,7 @@ function renderInstall(){
   }else{
     if(isAndroid){
       c.appendChild(document.createTextNode("앱처럼 바로 열리고 알림도 받을 수 있어요."));
-      const ol=el("ol");["Chrome 오른쪽 위 ⋮ → 「홈 화면에 추가」","「설치」를 고르세요 — 「바로가기 만들기」는 브라우저 창으로 열려 알림이 잘 오지 않아요","홈 화면의 FS Portal 아이콘으로 열고 알림을 「허용」하세요"].forEach(t=>ol.appendChild(el("li",null,t)));c.appendChild(ol);
+      const ol=el("ol");["Chrome 메뉴 ⋮(점 세 개 — 오른쪽 위나 아래) → 「홈 화면에 추가」","「설치」를 고르세요 — 「바로가기 만들기」는 브라우저 창으로 열려 알림이 잘 오지 않아요","홈 화면의 FS Portal 아이콘으로 열고 알림을 「허용」하세요"].forEach(t=>ol.appendChild(el("li",null,t)));c.appendChild(ol);
     }else if(deferredInstall)c.appendChild(document.createTextNode("앱처럼 바로 열고, 다음 단계에서 알림도 받을 수 있어요."));
     if(deferredInstall){const b=el("button","btn pri",isAndroid?"여기서 바로 설치":"앱 설치");b.onclick=async()=>{track("inst_prompt");const d=deferredInstall;deferredInstall=null;d.prompt();try{await d.userChoice;}catch(e){}renderInstall();};c.appendChild(b);}
     else if(!isAndroid)c.appendChild(document.createTextNode("Chrome 오른쪽 위 메뉴(⋮) → 「홈 화면에 추가」 또는 「앱 설치」를 누르세요."));
