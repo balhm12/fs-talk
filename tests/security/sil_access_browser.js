@@ -186,7 +186,7 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
   p = await fresh();
   await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
   ok(await p.evaluate(async () => { const k = await window.__h.silRecall(); window.__h.setKey(k); return !!k && window.__h.silLeaseOk(); }), '기한 안 — 그대로 씀');
-  await p.evaluate(() => window.__h.setLease(Date.now() - 1));
+  await p.evaluate(async () => { const H = window.__h, r = await H.silKs('get'); r.until = Date.now() - 1; await H.silKs('put', r); H.setLease(Date.now() - 1); });   // 공유 기록도 기한이 지난 상태(⑮ 는 공유 기록이 남은 경우)
   ok(await p.evaluate(() => window.__h.silLeaseOk() === false), '기한이 지나면 쓸 때 거부');
   await sleep(300);
   s = await state(p);
@@ -272,6 +272,21 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
     const ks = await caches.keys(); const paths = (await (await caches.open('ts-shell-test')).keys()).map(r => new URL(r.url).pathname);
     return { ks, paths }; });
   ok(c14.paths.includes('/sysmex-ts/index.html') && !c14.paths.some(u => /\/data\//.test(u)) && c14.ks.includes('fstalk-v1'), '실마리 앱 화면 캐시의 /data/ 만 지우고 화면 파일·포털 캐시는 그대로');
+  await p.close();
+
+  console.log('⑮ 다른 탭이 기한을 새로 하고 있으면 — 이 탭만 비우고 공유 열쇠·다른 화면은 그대로 (Codex 재검토)');
+  p = await fresh();
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  const r15 = await p.evaluate(async () => { const H = window.__h, got = []; const bc = new BroadcastChannel('sysmex-ts-key'); bc.onmessage = e => got.push(e.data && e.data.t);
+    H.setKey(await H.silRecall()); H.setLease(Date.now() - 1);   // 이 탭의 기한만 지난 상태(공유 기록은 30분 남음)
+    const okNow = H.silLeaseOk(); await new Promise(r => setTimeout(r, 400));
+    const a = { okNow, key: H.silKey, rec: !!(await H.silKs('get')), rv: got.length };
+    const rec = await H.silKs('get'); rec.until = Date.now() - 1; await H.silKs('put', rec);   // 이번에는 공유 기록도 지남
+    H.setKey({}); H.setLease(Date.now() - 1); H.silLeaseOk(); await new Promise(r => setTimeout(r, 600));
+    const b = { rec: !!(await H.silKs('get')), rv: got.filter(x => x === 'revoke').length };
+    bc.close(); return { a, b }; });
+  ok(!r15.a.okNow && r15.a.key === null && r15.a.rec && r15.a.rv === 0, '이 탭 기한만 지남 → 이 탭 메모리만 비우고 공유 열쇠 유지·회수 알림 없음');
+  ok(!r15.b.rec && r15.b.rv >= 1, '공유 기록도 지났으면 → 열쇠 삭제·회수 알림(전체 정리)');
   await p.close();
 
   ok(errs.length === 0, '페이지 오류 없음' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

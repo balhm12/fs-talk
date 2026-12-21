@@ -7080,7 +7080,23 @@ let silAdminRaw=null;   // 관리자가 이번 화면에서 비밀번호로 푼 
    ② 메모리의 열쇠·풀린 데이터도 기한(silLeaseUntil)이 지나면 지움(30초마다·화면 복귀 때·쓸 때마다)
    ③ 지우는 중에 끝나지 않은 저장이 열쇠를 되살리지 못하게 세대 번호(silGen) */
 var silOnline=false,silLeaseUntil=0,silGen=0;
-function silLeaseOk(){if((silKey||silIdx)&&Date.now()>=silLeaseUntil){silPurge("expired");return false;}return true;}
+function silLeaseOk(){if((silKey||silIdx)&&Date.now()>=silLeaseUntil){silExpire();return false;}return true;}
+/* 이 탭의 기한만 지남(다른 탭이 서버와 연결돼 공유 기록을 계속 새로 하고 있을 수 있음, Codex 재검토):
+   먼저 이 탭의 메모리·화면만 비우고, 공유 기록(IndexedDB)도 기한이 지났거나 없을 때만 전체 정리(열쇠 삭제·회수 알림) */
+let silExpiring=null;
+function silExpire(){
+  silGen++;silLeaseUntil=0;silClearMem();
+  if(silExpiring)return silExpiring;
+  silExpiring=silKs("get").then(r=>{if(!r||!(r.until>Date.now()))return silPurge("expired");try{silStatus();}catch(e){}},()=>silPurge("expired")).finally(()=>{silExpiring=null;});
+  return silExpiring;
+}
+function silClearMem(){   // 이 탭의 열쇠·풀린 데이터·펼친 미리보기만 비움(저장소·다른 탭은 그대로)
+  silKey=null;silIdx=null;silP=null;silCodes=null;silTitles=null;silBi=null;silParts=null;silAdminRaw=null;silKeyV=null;
+  try{silPN.clear();}catch(e){}Object.keys(silDevP).forEach(k=>delete silDevP[k]);
+  try{Object.keys(silDevJ).forEach(k=>delete silDevJ[k]);}catch(e){}   // 원인·조치 미리보기 캐시(Codex 재검토)
+  try{document.querySelectorAll("[data-silpv]").forEach(b=>{b.textContent="";b.appendChild(el("div","hsoon","실마리가 잠겼습니다 — 다시 연결되면 열립니다"));});}catch(e){}
+  try{if(view==="search")renderSil($("q").value);}catch(e){}
+}
 function silDb(){return new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error("no idb"));return;}const q=indexedDB.open(SIL_DB,1);q.onupgradeneeded=()=>{try{q.result.createObjectStore("k");}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error("idb blocked"));});}
 async function silKs(mode,val){const db=await silDb();try{return await new Promise((res,rej)=>{const t=db.transaction("k",mode==="get"?"readonly":"readwrite"),st=t.objectStore("k");
   const q=mode==="get"?st.get("cur"):mode==="put"?st.put(val,"cur"):st.delete("cur");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}finally{try{db.close();}catch(e){}}}
@@ -7152,16 +7168,13 @@ function silPurge(why){
   if(silPurging)return silPurging;
   silGen++;silLeaseUntil=0;
   silPurging=(async()=>{
-    silKey=null;silIdx=null;silP=null;silCodes=null;silTitles=null;silBi=null;silParts=null;silAdminRaw=null;silKeyV=null;
-    try{silPN.clear();}catch(e){}Object.keys(silDevP).forEach(k=>delete silDevP[k]);
-    try{Object.keys(silDevJ).forEach(k=>delete silDevJ[k]);}catch(e){}   // 원인·조치 미리보기 캐시(Codex 재검토)
-    try{document.querySelectorAll("[data-silpv]").forEach(b=>{b.textContent="";b.appendChild(el("div","hsoon","실마리가 잠겼습니다 — 다시 연결되면 열립니다"));});}catch(e){}
-    try{if(view==="search")renderSil($("q").value);}catch(e){}
+    silClearMem();
     /* 먼저(기다리지 않고): 예전 자리 열쇠 삭제 · 포털 안 실마리 창 제거 · 열린 실마리 화면에 알림 — 저장소 정리가 느려도 잠금이 늦지 않게 */
     try{localStorage.removeItem(SIL_KEY);}catch(e){}
     try{const f=$("appFrames")&&$("appFrames").querySelector('iframe[data-k="silmari"]');if(f)f.remove();silLockPane();}catch(e){}
     const tell=()=>{try{const bc=new BroadcastChannel(SIL_BC);bc.postMessage({t:"revoke",why:String(why||"")});bc.close();}catch(e){}};
     tell();
+    try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){const rg=await navigator.serviceWorker.getRegistration(SIL_BASE);if(rg&&rg.active)rg.active.postMessage({type:"PURGE_DATA"});}}catch(e){}   // 실마리 서비스워커: 받는 중이던 암호문을 다시 캐시에 쓰지 않게(sysmex-ts sw.js key-purge)
     try{await silKs("del");}catch(e){}
     tell();   // 저장소에서 지운 뒤 한 번 더(그 사이 새로 연 화면도 잠기게)
     try{if(window.caches)await Promise.all((await caches.keys()).map(async k=>{if(/^ts-data-|^fstalk-data$/.test(k))return caches.delete(k);

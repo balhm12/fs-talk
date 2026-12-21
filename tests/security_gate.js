@@ -65,4 +65,20 @@ ok(run([{ filename: 'index.html', patch: '@@\n-const ROOM_SCOPE={west:["FS WEST"
 ok(run([{ filename: 'index.html', patch: '@@\n+const kpiFull=()=>true;' }]).sensitive, 'KPI 전체 화면 권한(kpiFull) 변경 → 대상');
 ok(run([{ filename: 'index.html', patch: '@@\n+    if(isAdmin){ showAll(); }' }]).sensitive, '관리자 조건(isAdmin) 사용 변경 → 대상');
 ok(!run([{ filename: 'index.html', patch: '@@\n+.urow .nm2{font-weight:700}' }]).sensitive, '관리 화면 글자 굵기 같은 순수 화면 변경 → 대상 아님');
+/* Codex 재검토: 근거를 모으다 API 가 실패해도 예전 통과 상태가 남지 않게 — 먼저 「판정 중」을 쓴다(가짜 fetch 로 실제 스크립트 실행) */
+{
+  const os = require('os'), cp = require('child_process');
+  const mock = path.join(os.tmpdir(), 'gate-mock-' + process.pid + '.js'), out = mock + '.out';
+  fs.writeFileSync(mock, `const calls=[];global.fetch=async(u,o={})=>{calls.push({m:o.method||'GET',p:new URL(u).pathname,b:o.body?JSON.parse(o.body):null});
+    const p=new URL(u).pathname,J=(s,b)=>({ok:s<300,status:s,json:async()=>b});
+    if(o.method==='POST'&&/\\/statuses\\//.test(p))return J(201,{});
+    if(/\\/pulls\\/7$/.test(p))return J(200,{state:'open',head:{sha:'${HEAD}',ref:'x',repo:{full_name:'o/r'}},labels:[{name:'security-review'}]});
+    return J(503,{});};
+  process.on('exit',()=>require('fs').writeFileSync(process.env.MOCK_OUT,JSON.stringify(calls)));`);
+  const env = Object.assign({}, process.env, { GITHUB_TOKEN: 'x', GITHUB_REPOSITORY: 'o/r', PR_NUMBER: '7', HEAD_SHA: HEAD, MOCK_OUT: out, DRY_RUN: '', GITHUB_STEP_SUMMARY: '' });
+  const r = cp.spawnSync(process.execPath, ['-r', mock, path.join(__dirname, '..', '.github', 'scripts', 'security-gate.js')], { env, encoding: 'utf8' });
+  const calls = JSON.parse(fs.readFileSync(out, 'utf8')), posts = calls.filter(c => c.m === 'POST');
+  try { fs.unlinkSync(mock); fs.unlinkSync(out); } catch (e) {}
+  ok(r.status !== 0 && posts.length >= 1 && posts.every(c => c.b.state === 'pending') && calls[0].m === 'POST', '파일 목록 API 가 503 이어도 먼저 쓴 「판정 중」만 남고 통과는 쓰지 않음(PR 을 읽기 전에 씀)');
+}
 console.log('security_gate: 통과 ' + n + '항목');
