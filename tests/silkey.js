@@ -42,4 +42,6 @@ assert(/BroadcastChannel\(SIL_BC\)/.test(pg)&&/t:"revoke"/.test(pg),'지울 때:
 assert(/\^ts-data-\|\^fstalk-data\$/.test(pg),'지울 때: 실마리 암호문 캐시만(앱 화면 캐시는 그대로)');
 assert(/iframe\[data-k="silmari"\]/.test(pg)&&/\.remove\(\)/.test(pg),'지울 때: 포털 안 실마리 창 제거');
 assert(/R\("silkey"\)\.remove\(\)/.test(h)&&/실마리 열쇠 회수 \(모든 기기\)/.test(h),'관리자: 열쇠 회수 버튼');
+assert(/Object\.keys\(silDevJ\)\.forEach\(k=>delete silDevJ\[k\]\)/.test(h)&&/querySelectorAll\("\[data-silpv\]"\)/.test(h),'지울 때: 원인·조치 미리보기 캐시·펼친 미리보기도(Codex 재검토)');
+assert(/async function silDetail\(r\)\{track\("sil"\);\n  if\(!silLeaseOk\(\)\|\|!silKey\)throw new Error\("locked"\);/.test(h),'미리보기도 기한·회수 확인');
 console.log('silkey 374·376: 통과');

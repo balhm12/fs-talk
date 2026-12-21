@@ -14,6 +14,9 @@ const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const a = html.indexOf('/* ---------- 실마리(Sysmex TS Guide) 연동'), b = html.indexOf('function silStatus(){');   // silLoad 까지 포함
 if (a < 0 || b < 0 || b < a) { console.error('실마리 블록을 찾지 못함'); process.exit(1); }
 const block = html.slice(a, b);
+const pa = html.indexOf('/* 실마리 결과 미리보기'), pb = html.indexOf('/* 실마리 조치 체크리스트');   // 원인·조치 미리보기(silDevJ·silDetail)
+if (pa < 0 || pb < pa) { console.error('미리보기 블록을 찾지 못함'); process.exit(1); }
+const preview = html.slice(pa, pb);
 
 /* 합성 실마리 잠금 값: 비밀번호 → PBKDF2 → AES-256-GCM. 확인 조각(verify) = iv(12) + 암호문 + 태그 */
 const PW = 'synthetic-test-pw', SALT = crypto.randomBytes(16), ITER = 1000;
@@ -36,9 +39,10 @@ const track=()=>{},toast=()=>{},schedule=()=>{},renderSil=()=>{};
 const firebase={database:{ServerValue:{TIMESTAMP:"__ts__"}}};
 const R=p=>({set:v=>{writes.push(["set",p,v]);return Promise.resolve();},remove:()=>{writes.push(["remove",p]);return Promise.resolve();},once:()=>Promise.resolve({val:()=>null})});
 function silStatus(){} function silRetry(){}
+${preview}
 ${block}
 window.__h={silKeyGot,silKeyErr,silKeyPublish,silUnlock,silRecall,silPurge,silKs,silLeaseOk,SIL_KEY,SIL_GRACE,setOnline(v){silOnline=v;},setLease(v){silLeaseUntil=v;},setKey(k){silKey=k;},
-  get silLeaseUntil(){return silLeaseUntil;},silLoad,silLoadDev,get silIdx(){return silIdx;},get silPNsize(){return silPN.size;},
+  get silLeaseUntil(){return silLeaseUntil;},silLoad,silLoadDev,silDetail,get silDevJn(){return Object.keys(silDevJ).length;},get silIdx(){return silIdx;},get silPNsize(){return silPN.size;},
   get silKeyV(){return silKeyV;},get silAdminRaw(){return silAdminRaw;},get silKey(){return silKey;},setAdmin(v){isAdmin=v;},writes:()=>writes};
 </script>`;
 
@@ -212,6 +216,26 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
   ok(res.l === 'locked' && res.idx === null, '받는 중 지우면 검색 목록을 채우지 않음(silLoad)');
   ok(res.d === 'locked' && res.pn === 0, '받는 중 지우면 부품 이름도 채우지 않음(silLoadDev)');
   ok(res.key === null && await p.evaluate(() => window.__h.silLeaseOk()), '지운 뒤 열쇠 없음·기한 확인 정상');
+  SLOW = 0;
+  await p.close();
+
+  console.log('⑪ 원인·조치 미리보기 — 지우면 캐시·펼친 미리보기도 비움 (Codex 재검토)');
+  p = await fresh();
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  SLOW = 0;
+  ok(await p.evaluate(async () => { const H = window.__h; H.setKey(await H.silRecall()); const d = await H.silDetail({ d: 'TST', p: 1, i: 'E1' }); return !!d && H.silDevJn === 1; }), '평소 — 미리보기를 풀어 보여 줌(캐시에 둠)');
+  await p.evaluate(() => { const b = document.createElement('div'); b.dataset.silpv = '1'; b.id = 'pv'; b.textContent = '원인: 가상 원인'; document.body.appendChild(b); });
+  await p.evaluate(() => window.__h.silPurge('pv')); await sleep(300);
+  const pv = await p.evaluate(async () => { const H = window.__h; let r = 'ok'; try { await H.silDetail({ d: 'TST', p: 1, i: 'E1' }); } catch (e) { r = e.message; } return { n: H.silDevJn, r, txt: document.getElementById('pv').textContent }; });
+  ok(pv.n === 0 && pv.r === 'locked', '지운 뒤 — 미리보기 캐시 비움, 다시 열면 거부');
+  ok(!/가상 원인/.test(pv.txt), '펼쳐 둔 미리보기 내용도 지움');
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  SLOW = 900;
+  const pv2 = await p.evaluate(async () => { const H = window.__h; H.setKey(await H.silRecall());
+    const pr = H.silDetail({ d: 'TST', p: 1, i: 'E1' }).then(() => 'loaded', e => e.message);
+    await new Promise(r => setTimeout(r, 200)); H.silPurge('mid-preview');
+    return { r: await pr, n: H.silDevJn }; });
+  ok(pv2.r === 'locked' && pv2.n === 0, '받는 중 지우면 미리보기 캐시를 채우지 않음');
   SLOW = 0;
   await p.close();
 

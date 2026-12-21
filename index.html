@@ -3272,9 +3272,14 @@ function silFavToggle(r,btn){const k=silFavKey(r),on=!!silFav[k];
 /* 실마리 결과 미리보기: 원인·조치·관련 부품 (실마리 장비 파일을 풀어서 — 실마리 앱과 같은 데이터) */
 const silDevJ={};
 async function silDetail(r){track("sil");
+  if(!silLeaseOk()||!silKey)throw new Error("locked");   // 376: 기한·회수 확인(캐시에 있어도)
+  const g=silGen;
   if(!silDevJ[r.d]){const a=await silGetAuth();if(!silKey)throw new Error("locked");
     const res=await fetch(SIL_BASE+"data/device/"+encodeURIComponent(r.d)+".json.enc",{cache:"no-cache"});if(!res.ok)throw new Error("실마리 "+res.status);
-    const raw=await silOpen(silKey,await res.arrayBuffer());silDevJ[r.d]=a.gz?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(raw));}
+    const buf=await res.arrayBuffer();if(g!==silGen||!silKey)throw new Error("locked");
+    const raw=await silOpen(silKey,buf);const j=a.gz?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(raw));
+    if(g!==silGen)throw new Error("locked");silDevJ[r.d]=j;}   // 받는 사이 지워졌으면 남기지 않음
+  if(g!==silGen||!silKey)throw new Error("locked");
   const det=(silDevJ[r.d].detail||{})[(String(r.p)==="2")?"p2":"p1"]||{};return det[r.i]||null;
 }
 /* 실마리 조치 체크리스트(253): 조치 단계를 눌러 표시, 이 기기에만 저장(fstalk-silck), 자료는 건드리지 않음 */
@@ -3299,6 +3304,7 @@ function silChecklist(box,r,codes,acts){
   upd();
 }
 function silPreview(r,box){
+  box.dataset.silpv="1";   // 376: 지울 때 펼쳐 둔 원인·조치도 비움
   box.textContent="";box.appendChild(el("div","hsoon","원인·조치 불러오는 중…"));
   silDetail(r).then(e=>{box.textContent="";if(!e){box.appendChild(el("div","hsoon","상세가 없습니다 — 실마리에서 보기"));return;}
     const m=e.manual||{},sec=(t,arr)=>{arr=(arr||[]).filter(Boolean);if(!arr.length)return;box.appendChild(el("b","spt",t));const u=el("ul","spl");arr.slice(0,4).forEach(x=>u.appendChild(el("li",null,String(x).replace(/<[^>]+>/g,"").replace(/\s+—\s+.*/,"").slice(0,120))));box.appendChild(u);};
@@ -7145,6 +7151,9 @@ function silPurge(why){
   silPurging=(async()=>{
     silKey=null;silIdx=null;silP=null;silCodes=null;silTitles=null;silBi=null;silParts=null;silAdminRaw=null;silKeyV=null;
     try{silPN.clear();}catch(e){}Object.keys(silDevP).forEach(k=>delete silDevP[k]);
+    try{Object.keys(silDevJ).forEach(k=>delete silDevJ[k]);}catch(e){}   // 원인·조치 미리보기 캐시(Codex 재검토)
+    try{document.querySelectorAll("[data-silpv]").forEach(b=>{b.textContent="";b.appendChild(el("div","hsoon","실마리가 잠겼습니다 — 다시 연결되면 열립니다"));});}catch(e){}
+    try{if(view==="search")renderSil($("q").value);}catch(e){}
     /* 먼저(기다리지 않고): 예전 자리 열쇠 삭제 · 포털 안 실마리 창 제거 · 열린 실마리 화면에 알림 — 저장소 정리가 느려도 잠금이 늦지 않게 */
     try{localStorage.removeItem(SIL_KEY);}catch(e){}
     try{const f=$("appFrames")&&$("appFrames").querySelector('iframe[data-k="silmari"]');if(f)f.remove();}catch(e){}
