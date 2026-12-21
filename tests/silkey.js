@@ -1,5 +1,5 @@
 // 374: 실마리 열쇠를 포털이 나눠 줌 — 규칙(승인된 직원만 읽기·관리자만 쓰기·형식)과 화면(직원은 비밀번호 칸 없음)
-// 376 (P0-01): 읽기 = 승인 + (명단에 있음 또는 관리자), 열쇠는 IndexedDB 에 꺼낼 수 없는 키(72시간), 승인이 아니거나 권한이 없어지면 지움
+// 376 (P0-01): 읽기 = 승인 + (명단에 있음 또는 관리자), 열쇠는 IndexedDB 에 꺼낼 수 없는 키(30분, 오프라인 유예 없음), 승인이 아니거나 권한이 없어지면 지움
 //   권한 동작 시험(에뮬레이터)·브라우저 시험은 tests/security/ (npm 필요) — 여기는 node 만으로 도는 정적 확인
 const fs=require('fs'),assert=require('assert');
 const d=JSON.parse(fs.readFileSync(__dirname+'/../database.rules.json','utf8')).rules.talk.silkey;
@@ -18,7 +18,9 @@ assert(/if\(!isAdmin\)\{/.test(ou)&&ou.indexOf('if(!isAdmin){')<ou.indexOf('type
 assert(/var silKeyV=null/.test(h),'silKeyV 는 var(이른 콜백 TDZ 방지)');
 /* 376 */
 assert(/SIL_DB="sysmex-ts-key"/.test(h)&&/SIL_BC="sysmex-ts-key"/.test(h),'저장 자리·알림 이름 = 실마리 앱(sysmex-ts app.js KEY_DB·KEY_BC)과 같음');
-assert(/SIL_GRACE=72\*3600e3/.test(h),'오프라인 유예 72시간');
+assert(/SIL_GRACE=30\*60e3,SIL_BEAT=10\*60e3/.test(h),'오프라인 유예 없음 — 기한 30분, 연결돼 있으면 10분마다 확인');
+assert(/if\(!silKeyV\)return null;/.test(h),'승인 확인 전에는 예전 자리 열쇠도 쓰지 않음');
+assert(/if\(k==="silmari"&&me&&me\.status==="approved"\)R\("silkey"\)\.once\("value"\)/.test(h),'실마리를 열 때마다 서버에서 다시 확인');
 assert(/importKey\("raw",silB64\(rawB64\),"AES-GCM",false,\["decrypt"\]\)/.test(h),'저장하는 열쇠는 꺼낼 수 없음(extractable:false)');
 assert(!/localStorage\.setItem\(SIL_KEY,JSON\.stringify\(\{k:[^)]*30\*864e5/.test(h),'localStorage 30일 원문 저장 없음');
 const am=h.slice(h.indexOf('function applyMe(){'),h.indexOf('function applyMe(){')+2600);

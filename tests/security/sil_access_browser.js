@@ -1,8 +1,8 @@
 /* 376 (P0-01): 포털의 실마리 열쇠 처리 — 실제 index.html 의 실마리 블록을 떼어 브라우저(Chromium)에서 돌린다. 가명 합성 데이터만.
  * 실행: cd tests/security && npm ci && npx playwright install chromium && node sil_access_browser.js
- * 확인: ① 받은 열쇠는 IndexedDB 에 「꺼낼 수 없는 키」로, 기한 = 72시간  ② localStorage 에 원문을 남기지 않음
+ * 확인: ① 받은 열쇠는 IndexedDB 에 「꺼낼 수 없는 키」로, 기한 = 30분(오프라인 유예 없음)  ② localStorage 에 원문을 남기지 않음
  *      ③ 열쇠 회수(null)·권한 없음(PERMISSION_DENIED) → 열쇠·메모리·암호문 캐시 삭제 + 실마리 화면에 회수 알림 + 포털 안 실마리 창 제거
- *      ④ 기한 지남·비밀번호 바뀜(salt) → 열쇠 없음  ⑤ 예전 자리(localStorage 30일) → 승인 확인 전에는 그대로 쓰고, 확인 뒤 IndexedDB(72시간)로 옮김
+ *      ④ 기한 지남·비밀번호 바뀜(salt) → 열쇠 없음  ⑤ 예전 자리(localStorage 30일) → 승인 확인 전에는 쓰지 않고, 확인 뒤 IndexedDB(30분)로 옮김
  *      ⑥ 관리자 비밀번호 풀기 → 서버에 올릴 원문은 이번 화면 메모리에만, 기기에는 꺼낼 수 없는 키
  * 외부 요청은 모두 막는다(실마리 _auth.json 은 합성 값으로 대신 응답).
  */
@@ -80,7 +80,7 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
   ok(s.has && s.by === 'portal', 'IndexedDB 에 열쇠 저장(by=portal)');
   ok(s.exportable === false, '저장된 열쇠는 꺼낼 수 없음(extractable=false)');
   ok(s.ls === null, 'localStorage 에 원문 열쇠 없음');
-  ok(Math.abs(s.until - (t0 + 72 * 3600e3)) < 60e3, '기한 = 받은 때 + 72시간');
+  ok(Math.abs(s.until - (t0 + 30 * 60e3)) < 30e3, '기한 = 받은 때 + 30분(오프라인 유예 없음)');
   ok(s.fpLen === 16 && s.salt === AUTH.salt, '지문·salt 기록');
   const k1 = await p.evaluate(async () => !!(await window.__h.silRecall()));
   ok(k1, 'silRecall → 열쇠 있음');
@@ -110,22 +110,22 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
   ok((await state(p)).has, '네트워크 오류(오프라인)에는 지우지 않음');
   await p.close();
 
-  console.log('④ 기한 지남·비밀번호 바뀜 → 열쇠 없음 (오프라인 72시간 초과)');
+  console.log('④ 기한 지남·비밀번호 바뀜 → 열쇠 없음 (오프라인 30분 초과)');
   p = await fresh();
   await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
-  ok(await p.evaluate(async () => { const H = window.__h, r = await H.silKs('get'); r.ok = Date.now() - 71 * 3600e3; r.until = r.ok + H.SIL_GRACE; await H.silKs('put', r); return !!(await H.silRecall()); }), '마지막 확인 71시간 전 — 아직 열림(오프라인 유예)');
-  ok(await p.evaluate(async () => { const H = window.__h, r = await H.silKs('get'); r.ok = Date.now() - 73 * 3600e3; r.until = r.ok + H.SIL_GRACE; await H.silKs('put', r); return (await H.silRecall()) === null; }), '마지막 확인 73시간 전 — 열리지 않음');
+  ok(await p.evaluate(async () => { const H = window.__h, r = await H.silKs('get'); r.ok = Date.now() - 29 * 60e3; r.until = r.ok + H.SIL_GRACE; await H.silKs('put', r); return !!(await H.silRecall()); }), '마지막 확인 29분 전 — 아직 열림(확인 주기 안)');
+  ok(await p.evaluate(async () => { const H = window.__h, r = await H.silKs('get'); r.ok = Date.now() - 31 * 60e3; r.until = r.ok + H.SIL_GRACE; await H.silKs('put', r); return (await H.silRecall()) === null; }), '마지막 확인 31분 전(연결 끊김) — 열리지 않음');
   ok(await p.evaluate(async () => { const H = window.__h, r = await H.silKs('get'); r.until = Date.now() + 3600e3; r.salt = 'other-salt'; await H.silKs('put', r); return (await H.silRecall()) === null; }), '비밀번호를 바꿔 salt 가 다르면 열리지 않음');
   await p.close();
 
   console.log('⑤ 예전 자리(localStorage 30일) → 옮기기');
   p = await fresh();
   await p.evaluate(v => localStorage.setItem(window.__h.SIL_KEY, JSON.stringify(v)), { k: RAW_B64, until: Date.now() + 30 * 864e5, salt: AUTH.salt, by: 'portal' });
-  ok(await p.evaluate(async () => !!(await window.__h.silRecall())), '승인 확인 전(오프라인) — 예전 열쇠로 열림');
-  s = await state(p); ok(!s.has && s.ls !== null, '확인 전에는 옮기지 않음');
+  ok(await p.evaluate(async () => (await window.__h.silRecall()) === null), '승인 확인 전(오프라인) — 예전 열쇠로 열리지 않음(유예 없음)');
+  s = await state(p); ok(!s.has && s.ls !== null, '확인 전에는 옮기지도 쓰지도 않음');
   await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
   s = await state(p);
-  ok(s.has && s.ls === null && s.until <= Date.now() + 72 * 3600e3 + 5e3, '승인 확인 뒤 — IndexedDB(72시간)로 옮기고 localStorage 원문 삭제');
+  ok(s.has && s.ls === null && s.until <= Date.now() + 30 * 60e3 + 5e3, '승인 확인 뒤 — IndexedDB(30분)로 옮기고 localStorage 원문 삭제');
   await p.close();
 
   console.log('⑥ 관리자 — 비밀번호로 풀고 올리기');

@@ -2735,7 +2735,7 @@ function start(){
   R("kpisvc").on("value",s=>{kpiSvc=s.val();kpiSave();renderKpi();},()=>{});
   R("kpistaff").on("value",s=>kpiStaffGot(s.val()),()=>{});
   R("silkey").on("value",s=>silKeyGot(s.val()),silKeyErr);   // 374: 실마리 열쇠 — 승인된 직원 모두, 비밀번호 입력 없이 · 376: 권한이 없어지면 지움
-  setInterval(()=>{if(me&&me.status==="approved")R("silkey").once("value").then(s=>silKeyGot(s.val()),silKeyErr);},6*3600e3);   // 376: 열린 채로 둔 화면도 72시간 기한을 이어 감
+  setInterval(()=>{if(me&&me.status==="approved")R("silkey").once("value").then(s=>silKeyGot(s.val()),silKeyErr);},SIL_BEAT);   // 376: 연결돼 있는 동안만 30분 기한을 이어 감(오프라인 유예 없음)
   setTimeout(kpiLeadStart,1600);   // 관리자 여부·명단(팀장 여부)이 온 뒤에(관리자 여부가 늦게 오면 admins 받을 때 다시)
   R("posters").on("value",s=>{posters=s.val()||{};try{renderPoster();renderBrief();}catch(e){}},()=>{});
   R("kpime/"+myKey).on("value",s=>{kpiMe=s.val();kpiSave();renderKpi();},()=>{});
@@ -4267,7 +4267,7 @@ function appTabsFit(){const t=$("appTabs");if(!t)return;if(!t.dataset.fd){t.data
   const on=t.querySelector(".apptab.on");if(on&&t.scrollWidth>t.clientWidth){t.scrollLeft=Math.max(0,on.offsetLeft-(t.clientWidth-on.offsetWidth)/2);}
   appTabsFade();requestAnimationFrame(appTabsFade);}
 let appKey="",appUrlNext={};
-function openApp(k,url){try{if(k==="silmari"){if(silKeyV)silKeyGot(silKeyV);else if(me&&me.status==="approved")R("silkey").once("value").then(s=>silKeyGot(s.val()),silKeyErr);}}catch(e){}   /* 374: 실마리가 열쇠를 지웠으면 다시 넣어 줌 · 376: 지운 뒤 다시 승인됐으면 새로 받음 */
+function openApp(k,url){try{if(k==="silmari"&&me&&me.status==="approved")R("silkey").once("value").then(s=>silKeyGot(s.val()),silKeyErr);}catch(e){}   /* 374: 실마리가 열쇠를 지웠으면 다시 넣어 줌 · 376: 열 때마다 서버에서 승인·열쇠를 다시 확인(오프라인이면 30분 기한만) */
   if(!APPS[k]){openUrl(url||k);return;}const A=APPS[k];if(A.nofr||A.side&&winHosts().includes(siteHost(url||A.u))){openUrl(url||A.u);return;}if(url)appUrlNext[k]=url;go("app-"+k);}
 function showApp(){
   const A=APPS[appKey];if(!A)return;if(!A.u&&!appUrlNext[appKey]){go("home");return;}
@@ -7059,10 +7059,11 @@ const silToB64=buf=>{let s="";const a=new Uint8Array(buf);for(let i=0;i<a.length
 async function silGetAuth(){if(!silAuth){const r=await fetch(SIL_BASE+"data/_auth.json",{cache:"no-cache"});if(!r.ok)throw new Error("실마리 연결 실패 "+r.status);silAuth=await r.json();}return silAuth;}
 /* 376 (P0-01 실마리 접근 보안, 2026-12-21): 열쇠를 localStorage 원문(30일) 대신 IndexedDB 에 「꺼낼 수 없는 키」(extractable:false)로 둔다.
    · 저장 자리: IndexedDB "sysmex-ts-key" / 저장소 "k" / 열쇠 "cur" = {key:CryptoKey, salt, until, ok, by, fp} — 실마리 앱(sysmex-ts app.js)과 같은 이름(같은 출처라 공유)
-   · 유효 기간: 마지막으로 온라인에서 승인을 확인한 때(ok)부터 SIL_GRACE(72시간). 포털이 열려 있으면 열쇠를 받을 때·6시간마다 다시 확인해 늘린다
+   · 유효 기간: 오프라인 유예 없음(2026-12-21 사용자 결정) — 마지막으로 온라인에서 승인을 확인한 때(ok)부터 SIL_GRACE(30분)만.
+     포털이 열려 있고 연결돼 있으면 열쇠를 받을 때·10분마다·실마리를 열 때 다시 확인해 이어 가고, 연결이 끊기면 30분 안에 잠긴다
    · 승인 취소·거절·명단 제외·열쇠 회수·기기 초기화 → silPurge: 열쇠·메모리·실마리 암호문 캐시를 지우고 열린 실마리 화면을 닫는다(BroadcastChannel)
-   · IndexedDB 를 못 쓰는 브라우저만 예전 자리(localStorage)에 같은 72시간 기한으로 둔다(지울 때 같이 지움) */
-const SIL_GRACE=72*3600e3,SIL_DB="sysmex-ts-key",SIL_BC="sysmex-ts-key";
+   · IndexedDB 를 못 쓰는 브라우저만 예전 자리(localStorage)에 같은 30분 기한으로 둔다(지울 때 같이 지움) */
+const SIL_GRACE=30*60e3,SIL_BEAT=10*60e3,SIL_DB="sysmex-ts-key",SIL_BC="sysmex-ts-key";
 let silAdminRaw=null;   // 관리자가 이번 화면에서 비밀번호로 푼 원문 열쇠(올리기용) — 저장하지 않음
 function silDb(){return new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error("no idb"));return;}const q=indexedDB.open(SIL_DB,1);q.onupgradeneeded=()=>{try{q.result.createObjectStore("k");}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error("idb blocked"));});}
 async function silKs(mode,val){const db=await silDb();try{return await new Promise((res,rej)=>{const t=db.transaction("k",mode==="get"?"readonly":"readwrite"),st=t.objectStore("k");
@@ -7081,7 +7082,7 @@ async function silRecall(){
   if(r&&r.key&&r.until>Date.now()&&r.salt===a.salt)return r.key;                  // 비밀번호가 바뀌면 salt가 바뀜
   let st=null;try{st=JSON.parse(localStorage.getItem(SIL_KEY)||"null");}catch(e){}   // 예전 자리(375 이전·IndexedDB 불가)
   if(!st||!st.k||st.until<Date.now()||st.salt!==a.salt)return null;
-  if(!silKeyV)return crypto.subtle.importKey("raw",silB64(st.k),"AES-GCM",false,["decrypt"]);   // 승인 확인 전(오프라인)에는 그대로 씀 — 옮기지 않음
+  if(!silKeyV)return null;                                                         // 오프라인 유예 없음 — 이번에 승인을 확인하기 전에는 예전 열쇠를 쓰지 않음
   const lim=Math.min(st.until,Date.now()+SIL_GRACE);const k=await silKeyStore(st.k,st.salt,st.by||"portal");
   try{const r2=await silKs("get");if(r2){r2.until=Math.min(r2.until,lim);await silKs("put",r2);}}catch(e){}
   return k;
@@ -7238,11 +7239,11 @@ function openSilUnlock(){
       closeProfile();toast("실마리를 연결했습니다.");silLoad().catch(()=>{});if(view==="search")renderSil($("q").value);}
     catch(e){toast("실패: "+e.message);ok.disabled=false;ok.textContent="잠금 풀기";}};
   ok.onclick=go1;inp.onkeydown=e=>{if(e.key==="Enter")go1();};
-  /* 376: 분실 기기·열쇠 유출이 의심될 때 — 서버의 열쇠를 지우면 연결된 모든 기기가 다음 접속 때 열쇠를 지운다(꺼져 있는 기기도 72시간 뒤 만료) */
+  /* 376: 분실 기기·열쇠 유출이 의심될 때 — 서버의 열쇠를 지우면 연결된 모든 기기가 다음 접속 때 열쇠를 지운다(꺼져 있는 기기도 마지막 확인 뒤 30분에 만료) */
   if(silKeyV){const rv=el("button","btn","실마리 열쇠 회수 (모든 기기)");rv.style.marginTop="10px";
     rv.onclick=async()=>{if(!confirm("실마리 열쇠를 회수할까요?\n\n모든 직원 기기에서 실마리가 잠기고, 위에서 비밀번호를 다시 넣을 때까지 열리지 않습니다.\n열쇠가 새어 나갔다면 비밀번호를 바꿔 데이터를 다시 잠근 뒤(키 교체) 새 비밀번호를 넣어 주세요."))return;
       rv.disabled=true;try{await R("silkey").remove();track("sil_revoke");toast("실마리 열쇠를 회수했습니다.");closeProfile();}catch(e){toast("실패: "+(e.code||e.message));rv.disabled=false;}};
-    c.appendChild(el("div","pkhint","분실 기기: 「관리」 → 그 사람의 기기 「해제」를 누르면 그 기기가 다음에 연결될 때 열쇠가 지워집니다. 꺼져 있으면 마지막 연결 뒤 72시간에 만료됩니다. 전체를 막아야 할 때만 아래 회수를 누르세요."));c.appendChild(rv);}
+    c.appendChild(el("div","pkhint","분실 기기: 「관리」 → 그 사람의 기기 「해제」를 누르면 그 기기가 다음에 연결될 때 열쇠가 지워집니다. 꺼져 있으면 마지막 연결 뒤 30분에 만료됩니다. 전체를 막아야 할 때만 아래 회수를 누르세요."));c.appendChild(rv);}
   $("pOv").hidden=false;setTimeout(()=>inp.focus(),50);
 }
 /* 대화 속 에러 자동 연결: 실마리 에러 이름이 그대로 나오거나, 에러 코드가 「에러·코드·장비명」과 함께 나오면 버튼을 붙임 */
