@@ -40,16 +40,23 @@ const forged = sum(HEAD, null, null, { id: 3, created_at: '2026-12-21T09:30:00Z'
 ok(run(rules, [sum(OLD), forged]).state === 'pending', '나중에 생긴 두 번째 요약 댓글은 무시 — 처음 만든 요약 댓글만 씀');
 ok(run(rules, [sum(HEAD, null, null, { updated_at: BEFORE })]).state === 'pending', '요약 댓글이 최종 커밋 푸시 전에 고쳐진 것 → 대기');
 ok(run(rules, [sum(HEAD)], [], { pushedAt: null }).state === 'pending', '푸시 기록을 모르면(포크 등) 통과시키지 않음');
-ok(run(rules, [sum(HEAD)], [], { reactions: [] }).state === 'pending', '지적 없음인데 👍 반응이 없음 → 대기');
+ok(run(rules, [sum(HEAD)], [], { reactions: [] }).state === 'pending', '최종 커밋 검토 기록(PR 리뷰·👍·영수증)이 없음 → 대기');
+ok(run(rules, [sum(HEAD)], [], { reactions: [{ user: { id: G.BOT_ID, type: 'User' }, content: '+1', created_at: AFTER }] }).state === 'success', '반응 API 가 봇 type 을 User 로 줘도 숫자 id 로 인정');
+ok(run(rules, [sum(HEAD)], [], { reactions: [{ user: BOTU, content: '+1', created_at: BEFORE }] }).state === 'pending', '푸시 전에 달린 👍 는 이번 커밋 근거가 아님');
+const rc = (sha, at, o) => Object.assign({ id: 9, user: BOTU, performed_via_github_app: APP, created_at: at || AFTER, body: '<!-- codex-review-receipt:v1 -->\n\nCodex Review: Didn\'t find any major issues.\n\n**Reviewed commit:** `' + sha.slice(0, 10) + '`' }, o || {});
+ok(run(rules, [sum(HEAD, { has_any_findings: true }), rc(HEAD)], [], { reactions: [] }).state === 'success', '앱의 검토 영수증 댓글(최종 커밋) → 통과(이전 지적이 있던 PR 포함)');
+ok(run(rules, [sum(HEAD), rc(OLD)], [], { reactions: [] }).state === 'pending', '영수증이 예전 커밋 것 → 대기');
+ok(run(rules, [sum(HEAD), rc(HEAD, BEFORE)], [], { reactions: [] }).state === 'pending', '영수증이 푸시 전 것 → 대기');
+ok(run(rules, [sum(HEAD), rc(HEAD, null, { performed_via_github_app: null })], [], { reactions: [] }).state === 'pending', '앱이 남기지 않은 영수증은 무시');
 ok(run(rules, [sum(HEAD)], [], { reactions: [{ user: { id: 5, type: 'User' }, content: '+1' }] }).state === 'pending', '사람의 👍 는 근거가 아님');
 const F = { has_any_findings: true, has_unresolved_findings: false };
-ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)] }).state === 'success', '지적이 있던 검토: 최종 커밋 PR 리뷰 + 스레드 모두 해결 → 통과');
-ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(OLD)] }).state === 'pending', '지적이 있던 검토: PR 리뷰가 예전 커밋 것뿐 → 대기');
-ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD, BEFORE)] }).state === 'pending', '지적이 있던 검토: PR 리뷰가 푸시 전 시각 → 대기');
+ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)], reactions: [] }).state === 'success', '지적이 있던 검토: 최종 커밋 PR 리뷰 + 스레드 모두 해결 → 통과');
+ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(OLD)], reactions: [] }).state === 'pending', '지적이 있던 검토: PR 리뷰가 예전 커밋 것뿐 → 대기');
+ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD, BEFORE)], reactions: [] }).state === 'pending', '지적이 있던 검토: PR 리뷰가 푸시 전 시각 → 대기');
 ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)], threads: [{ isResolved: false, firstCommentId: 77 }] }).state === 'failure', '댓글 값이 「미해결 없음」이어도 실제 스레드가 미해결이면 실패');
 ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)], threads: [{ isResolved: false, firstCommentId: 99 }] }).state === 'success', '사람이 연 스레드는 Codex 지적으로 세지 않음');
 ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)], threads: null }).state === 'pending', '스레드 상태를 못 읽으면 통과시키지 않음');
-ok(run(rules, [sum(HEAD, { has_any_findings: null })], [], { reviews: [] }).state === 'pending', '지적 여부를 모르면 PR 리뷰 근거를 요구');
+ok(run(rules, [sum(HEAD, { has_any_findings: null })], [], { reviews: [], reactions: [] }).state === 'pending', '검토 기록이 하나도 없으면 지적 여부와 상관없이 대기');
 ok(G.changedLines('@@\n context R("admins")\n+ok').join() === 'ok', '바뀐 줄만 봄(앞뒤 문맥 줄 제외)');
 /* Codex 검토 5: 기존 권한 판단 함수를 바꾸는 변경도 대상 */
 ok(run([{ filename: 'index.html', patch: '@@\n-function canRoom(id){const c=ROOM_CFG[id];if(c&&c.t){if(isAdmin)return true;\n+function canRoom(id){const c=ROOM_CFG[id];if(c&&c.t){' }]).sensitive, '방 권한(canRoom) 관리자 예외 삭제 → 대상');
