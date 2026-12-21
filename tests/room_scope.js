@@ -31,8 +31,8 @@ const WEST = { team: 'FS WEST', name: '가명서울' }, EAST = { team: 'FS EAST'
 const DJ = { team: 'FS CENTRAL', name: '가명대전' }, GJ = { team: 'FS CENTRAL', name: '가명광주' }, DJL = { team: 'FS CENTRAL', name: '가명팀장' };
 const BS = { team: 'FS SOUTH', name: '가명부산' }, FSS = { team: 'FSS Team', name: '가명지원' }, ADM = { team: 'FSS Team', name: '가명관리' };
 ['all', 'notice', 'ts', 'cs'].forEach(r => { ok(can('u1', WEST, r), r + ' 은 승인된 누구나'); });
-['sk_cso', 'sk_night', 'sk_talk'].forEach(r => { ok(can('u1', WEST, r) && can('u6', FSS, r), r + ' (Slack 채널 방, 224) 은 승인된 누구나'); });
-ok(/\$room\.matches\(\/\^\(all\|notice\|ts\|cs\|sk_cso\|sk_night\|sk_talk\)\$\/\)/.test(rulesTxt), 'rules 읽기에 Slack 채널 방(224)');
+['sk_cso', 'sk_night', 'sk_talk', 'sk_crm'].forEach(r => { ok(can('u1', WEST, r) && can('u6', FSS, r), r + ' (Slack 채널 방, 224·353) 은 승인된 누구나'); });
+ok(/\$room\.matches\(\/\^\(all\|notice\|ts\|cs\|sk_cso\|sk_night\|sk_talk\|sk_crm\)\$\/\)/.test(rulesTxt), 'rules 읽기에 Slack 채널 방(224·353)');
 ok(can('u1', WEST, 'west'), 'WEST 팀원은 west 방');
 ok(!can('u1', EAST, 'west'), 'EAST 팀원은 west 방 불가');
 ok(!can('u1', FSS, 'west'), '지원팀도 west 방 불가(규칙과 동일)');
@@ -49,8 +49,10 @@ ok(!can('u8', null, 'west'), '사용자 정보가 없으면 불가');
 ok(!can('u9', { team: 'FS WEST', name: '가명없음' }, 'daejeon'), '다른 팀은 사무소 방 불가');
 
 /* ---- 2) summary_ 가 고정 방에도 검사를 부른다 ---- */
-const sum = /function summary_\(req\)\{[\s\S]*?\n\}\n/.exec(gs);
+// 366: 권한 확인은 summary_ 가 쓰는 sumInput_ 안으로 옮김
+const sum = /function sumInput_\(req, cacheKey, cacheSec\)\{[\s\S]*?\n\}\n/.exec(gs);
 ok(sum && /!isDm && !isGroup && !canReadFixedRoom_\(uid, me, room\)/.test(sum[0]), 'summary_ 가 고정 방 읽기 권한을 확인하지 않음');
+ok(/function summary_\(req\)\{[\s\S]*?sumInput_\(req/.test(gs), 'summary_ 가 sumInput_ 을 거치지 않음');
 
 /* ---- 3) rules: 모든 관리자 조건이 승인됨과 함께 ---- */
 const rules = JSON.parse(rulesTxt);

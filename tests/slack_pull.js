@@ -9,7 +9,7 @@ const ctx={
  UrlFetchApp:{fetchAll(rs){return rs.map(r=>{fcm.push(JSON.parse(r.payload).message);return {getResponseCode:()=>200,getContentText:()=>'{}'};});},fetch(u,o={}){calls.push(u);if(/[" ]/.test(u))throw new Error('잘못된 인수: '+u);
   if(u.startsWith('https://slack.com/api/')){const m=u.split('/api/')[1].split('?')[0];const q=new URLSearchParams(u.split('?')[1]||'');
     let r={ok:true};if(m==='conversations.history')r={ok:true,messages:hist[q.get('channel')]||[]};
-    if(m==='conversations.replies'){const p=hist[q.get('channel')].find(x=>x.ts===q.get('ts'));const rk=q.get('channel')+'|'+q.get('ts');r={ok:true,messages:replies[rk]?[p].concat(replies[rk]):[p,{ts:p.latest_reply,user:'U2',text:'제가 봅니다'}]};}
+    if(m==='conversations.replies'){const p=(hist[q.get('channel')]||[]).find(x=>x.ts===q.get('ts'));if(!p)return {getContentText:()=>JSON.stringify({ok:false,error:'thread_not_found'}),getResponseCode:()=>200};const rk=q.get('channel')+'|'+q.get('ts');r={ok:true,messages:replies[rk]?[p].concat(replies[rk]):[p,{ts:p.latest_reply,user:'U2',text:'제가 봅니다'}]};}
     if(m==='users.info')r={ok:true,user:{real_name:q.get('user')==='U1'?'테스트1':q.get('user')==='U3'?'[CSIS] 상담사 테스트칠':'테스트2'}};
     if(m==='auth.test')r={ok:true,user_id:'B1',team_id:'T'};
     if(m==='chat.postMessage'){const pl=JSON.parse(o.payload||'{}');sent.push(pl);r={ok:true,ts:(Date.now()/1000+sent.length/1e4).toFixed(6)};}
@@ -25,7 +25,7 @@ const ctx={
  ContentService:{createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}},
  ScriptApp:{getProjectTriggers:()=>[]},Logger:{log(){}},console};
 ctx.accessToken_=null;
-const f=new Function(...Object.keys(ctx),src+';verifyUser_=function(t){return String(t||"").indexOf("tok-")===0?String(t).slice(4):null;};return {slkReplyKind_,slackPull,doPost,slackSend_,slkFieldHint_,slkAckDone266_,slkEscalate_,slkSync_,slkDiag_,slkMerge287_,slackStats_,slkStatBand_,slkStatFld_,slkMultiMatch_,slkSum296_,slkSum297_,accessToken_:typeof accessToken_!=="undefined"?accessToken_:null};');
+const f=new Function(...Object.keys(ctx),src+';verifyUser_=function(t){return String(t||"").indexOf("tok-")===0?String(t).slice(4):null;};return {slkReplyKind_,roomFaq_,roomImgs_,faqParse_,faqParts_,faqBlocks_,slkErrText_,slackPull,doPost,slackSend_,slkFieldHint_,slkAckDone266_,slkEscalate_,slkPushFlush_,slkSync_,slkDiag_,slkMerge287_,slackStats_,slkStatBand_,slkStatFld_,slkMultiMatch_,slkSum296_,slkSum297_,accessToken_:typeof accessToken_!=="undefined"?accessToken_:null};');
 const g=f(...Object.values(ctx));
 module.exports={g,db,props,calls,cache,hist,sent,ctx,fcm,replies};
 // 213: Slack 가져오기 회귀 시험 — 한 글 오류가 전체를 멈추지 않는지, 따옴표 쿼리, 확인(✅) 동기화, 이벤트 처리
@@ -35,7 +35,7 @@ if(require.main===module){
   const m=db.talk.slack.meta, R=Object.values(db.talk.slack.req);
   assert(m.ok && !m.err, 'meta 오류 없음: '+m.err);
   assert(R.length===1 && R[0].st==='done' && R[0].ackDone===true && R[0].ack.n==='테스트2' && !R[0].mv, '요청·✅ 확인 → 확인 완료(266), 담당·확인자가 아닌 사람(테스트1)의 「이동」은 방문 중으로 안 바뀜(258)');
-  assert(Object.keys(props).filter(k=>k.startsWith('SLK_TS_')).length===4, '네 채널(317 부품 출고 포함) 모두 읽은 시각 저장');
+  assert(Object.keys(props).filter(k=>k.startsWith('SLK_TS_')).length===5, '다섯 채널(317 부품 출고·353 NEW CRM 포함) 모두 읽은 시각 저장');
   assert(!calls.some(u=>/[" ]/.test(u)), '따옴표·공백 없는 주소');
   const n=calls.filter(u=>u.includes('conversations.replies')).length; g.slackPull(true);
   assert(calls.filter(u=>u.includes('conversations.replies')).length===n, '답글이 그대로면 스레드 다시 안 읽음');

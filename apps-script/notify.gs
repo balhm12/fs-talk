@@ -11,7 +11,7 @@
  *   DB_URL      : https://fs-talk-fa383-default-rtdb.asia-southeast1.firebasedatabase.app
  */
 const APP_URL = 'https://balhm12.github.io/fs-talk/';
-const ROOM_NAME = {all:'전체방',notice:'전체공지',ts:'FS',cs:'CS',west:'FS WEST',east:'FS EAST',central:'FS CENTRAL',daejeon:'대전 사무소',gwangju:'광주 사무소',south:'FS SOUTH',busan:'부산 사무소',daegu:'대구 사무소',fss:'FSS Team',fsom:'FSOM Team',sk_cso:'Slack · CSO 요청',sk_night:'Slack · CS쉐어링 요청',sk_talk:'Slack · group-sysmex-talk'};
+const ROOM_NAME = {all:'전체방',notice:'전체공지',ts:'FS',cs:'CS',west:'FS WEST',east:'FS EAST',central:'FS CENTRAL',daejeon:'대전 사무소',gwangju:'광주 사무소',south:'FS SOUTH',busan:'부산 사무소',daegu:'대구 사무소',fss:'FSS Team',fsom:'FSOM Team',sk_cso:'Slack · CSO 요청',sk_night:'Slack · CS쉐어링 요청',sk_talk:'Slack · group-sysmex-talk',sk_crm:'Slack · NEW CRM 오류 개선'};
 const ROOM_SCOPE = {west:['FS WEST'],east:['FS EAST'],central:['FS CENTRAL'],daejeon:['FS CENTRAL','대전'],gwangju:['FS CENTRAL','광주'],south:['FS SOUTH'],busan:['FS SOUTH','부산'],daegu:['FS SOUTH','대구'],fss:['FSS Team'],fsom:['FSOM Team']};
 
 function P_(k){ return PropertiesService.getScriptProperties().getProperty(k); }
@@ -50,6 +50,8 @@ function doPost0_(e){
     if(req.type === 'testAdmin') return out_(testAdmin_(req));
     if(req.type === 'pushStatus') return out_(pushStatus_(req));
     if(req.type === 'summary') return out_(summary_(req));
+    if(req.type === 'roomFaq') return out_(roomFaq_(req));   // 363
+    if(req.type === 'roomImgs') return out_(roomImgs_(req));   // 363
     if(req.type === 'upload') return out_(upload_(req));
     if(req.type === 'deleteFile') return out_(deleteFile_(req));
     if(req.type === 'remind') return out_(remind_(req));
@@ -116,7 +118,8 @@ function doPost0_(e){
       noPush:Object.keys(st.noPush).filter(function(k){ return !st.pushPeople[k]; }).map(function(k){ return st.noPush[k]; }).slice(0,30)};
     if(!targets.length) return out_({ok:true,sent:0,targets:0,stats:stats,ver:NOTIFY_VER});
     const isNotice = room === 'notice';
-    const title = isDm ? '💬 ' + (msg.name||'') + ' (1:1)' : isGroup ? '👥 ' + groupName + ' · ' + (msg.name||'') : isNotice ? '📢 [공지] ' + (msg.name||'') : roomName_(room) + ' · ' + (msg.name||'');
+    // 341: 알림 제목은 보낸 사람 이름이 먼저(사용자 요청 「알람에 사람 이름이 먼저」 — 잠금 화면에서 방 이름이 길면 이름이 잘렸음)
+    const title = isDm ? '💬 ' + (msg.name||'') + ' (1:1)' : isGroup ? '👥 ' + (msg.name||'') + ' · ' + groupName : isNotice ? '📢 ' + (msg.name||'') + ' · 공지' : (msg.name||'') + ' · ' + roomName_(room);
     if(isNotice) targets.forEach(function(t){ t.title = null; });   // 공지는 멘션이 있어도 공지 제목으로
     let body = String(msg.text||'').replace(/\s+/g,' ');
     if(msg.file) body = (/^image\//.test(msg.file.mime||'') ? '📷 사진' : '📎 ' + (msg.file.name||'파일')) + (body ? ' ' + body : '');
@@ -124,7 +127,7 @@ function doPost0_(e){
     // 공지: 눌러서 확인할 때까지 화면에 남김(PC·안드로이드) + 진동을 길게
     const extra = isNotice ? {requireInteraction:true, vibrate:[200,100,200,100,500]} : null;
     let sent = 0;
-    try{ sent = send_(targets, title, body.slice(0,140), APP_URL + '#room-' + encodeURIComponent(room), 'room-' + room, {room:room}, extra); }
+    try{ sent = send_(targets, title, body.slice(0,140), APP_URL + '#room-' + encodeURIComponent(room), 'room-' + room, {room:room, m:msgId}, extra); }
     catch(e){ cache.remove('sent:'+msgId); throw e; }
     return out_({ok:true,sent:sent,targets:targets.length,stats:stats,ver:NOTIFY_VER});
   }catch(err){
@@ -133,7 +136,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v87';
+const NOTIFY_VER = 'v102';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -222,7 +225,7 @@ function voice_(req){
     '보낼 내용에서는 「○○방에」「~라고 보내줘」「~라고 전해줘」 같은 명령 부분만 빼고, 나머지는 사용자가 한 말 그대로 둔다(내용을 바꾸거나 덧붙이지 말 것, 띄어쓰기·문장부호만 정리). '+
     '결과는 JSON 하나만: {"room":"방 이름","message":"보낼 내용"}';
   const ask = '방 목록:\n' + rooms.map(function(r,i){ return (i+1)+'. '+r; }).join('\n') + '\n\n사용자가 한 말: ' + text;
-  const models = [P_('GROQ_MODEL') || 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
+  const models = groqModels_();   // 365
   for(let i=0;i<models.length;i++){
     const r = UF_.fetch('https://api.groq.com/openai/v1/chat/completions',{method:'post',contentType:'application/json',muteHttpExceptions:true,
       headers:{Authorization:'Bearer '+key},
@@ -266,7 +269,7 @@ function remind_(req){
   let body = String(msg.text||'').replace(/\s+/g,' ');
   if(msg.file) body = (/^image\//.test(msg.file.mime||'') ? '📷 사진' : '📎 ' + (msg.file.name||'파일')) + (body ? ' ' + body : '');
   const n = Object.keys(people).length, np = Object.keys(pushPeople).length;
-  const sent = targets.length ? send_(targets, '📢 [공지·확인 요청] ' + (msg.name||''), ('눌러서 확인해 주세요 — ' + body).slice(0,140), APP_URL + '#room-notice', 'room-notice', {room:'notice'}, {requireInteraction:true, vibrate:[200,100,200,100,500]}) : 0;
+  const sent = targets.length ? send_(targets, '📢 [공지·확인 요청] ' + (msg.name||''), ('눌러서 확인해 주세요 — ' + body).slice(0,140), APP_URL + '#room-notice', 'room-notice', {room:'notice', m:msgId}, {requireInteraction:true, vibrate:[200,100,200,100,500]}) : 0;
   cache.put('remind:'+msgId, '1', 1800);
   return {ok:true, sent:sent, people:n, noPush:n - np, ver:NOTIFY_VER};
 }
@@ -326,71 +329,266 @@ const FIXED_ROOMS = ['notice','ts','cs','west','east','central','daejeon','gwang
  * 서버는 서비스 권한으로 대화를 읽으므로, 읽기 전에 요청한 사람이 그 방을 볼 수 있는지 다시 확인한다.
  * (전체방·공지·FS·CS = 승인된 누구나, 팀·사무소 방 = 그 팀(+사무소)과 관리자) */
 function canReadFixedRoom_(uid, me, room){
-  if(['all','notice','ts','cs','sk_cso','sk_night','sk_talk'].indexOf(room) >= 0) return true;   // 224: Slack 채널 방도 승인된 누구나
+  if(['all','notice','ts','cs','sk_cso','sk_night','sk_talk','sk_crm'].indexOf(room) >= 0) return true;   // 224: Slack 채널 방도 승인된 누구나
   if(db_('talk/admins/'+uid) === true) return true;
   const cf = roomCfg_()[room];   // 312: 관리자가 정한 공개 범위가 있으면 그것만(규칙 talk/msgs/$room 과 같은 조건)
   if(cf && cf.t) return !!(me && cf.x !== true && cf.t[me.team] === true);
   const sc = ROOM_SCOPE[room];
   return !!(sc && me && me.team === sc[0]);   // 311: 사무소방은 같은 팀 모두(CENTRAL = 대전·광주, SOUTH = 부산·대구)
 }
-function summary_(req){
+/* 366: 요약할 대화 고르기 — summary_ 가 쓴다(권한 확인 포함). */
+function sumInput_(req, cacheKey, cacheSec){
   const uid = verifyUser_(String(req.idToken||''));
-  if(!uid) return {ok:false,err:'auth',ver:NOTIFY_VER};
-  const key = P_('GROQ_API_KEY');
-  if(!key) return {ok:false,err:'AI 요약이 아직 설정되지 않았습니다 (관리자: Apps Script 속성 GROQ_API_KEY)',ver:NOTIFY_VER};
+  if(!uid) return {err:'auth'};
   const me = db_('talk/users/'+uid) || {};
-  if(me.status !== 'approved') return {ok:false,err:'승인된 사용자가 아닙니다',ver:NOTIFY_VER};
+  if(me.status !== 'approved') return {err:'승인된 사용자가 아닙니다'};
   const myKey = me.team + '_' + me.name;
   const room = String(req.room||'');
   const isDm = /^dm_[^\/.#$\[\]]+__[^\/.#$\[\]]+$/.test(room), isGroup = /^g_[-\w]{10,40}$/.test(room);
-  if(!(roomKnown_(room) || isDm || isGroup)) return {ok:false,err:'bad request',ver:NOTIFY_VER};
-  if(isDm && room.slice(3).split('__').indexOf(myKey) < 0) return {ok:false,err:'이 방을 볼 수 없습니다',ver:NOTIFY_VER};
-  if(!isDm && !isGroup && !canReadFixedRoom_(uid, me, room)) return {ok:false,err:'이 방을 볼 수 없습니다',ver:NOTIFY_VER};
+  if(!(roomKnown_(room) || isDm || isGroup)) return {err:'bad request'};
+  if(isDm && room.slice(3).split('__').indexOf(myKey) < 0) return {err:'이 방을 볼 수 없습니다'};
+  if(!isDm && !isGroup && !canReadFixedRoom_(uid, me, room)) return {err:'이 방을 볼 수 없습니다'};
   let label = isDm ? '1:1 대화' : roomName_(room);
-  if(isGroup){ const gr = db_('talk/groups/'+room) || {}; if(!(gr.members||{})[myKey]) return {ok:false,err:'이 방을 볼 수 없습니다',ver:NOTIFY_VER}; label = gr.name || '그룹 대화'; }
-  // 너무 잦은 요청 막기 (한 사람당 15초)
+  if(isGroup){ const gr = db_('talk/groups/'+room) || {}; if(!(gr.members||{})[myKey]) return {err:'이 방을 볼 수 없습니다'}; label = gr.name || '그룹 대화'; }
+  // 너무 잦은 요청 막기 (요약 = 한 사람당 15초)
   const cache = CacheService.getScriptCache();
-  if(cache.get('sum:'+uid)) return {ok:false,err:'잠시 후 다시 눌러 주세요',ver:NOTIFY_VER};
-  cache.put('sum:'+uid,'1',15);
-  const since = Math.max(0, +req.since || 0), limit = Math.min(300, Math.max(10, +req.limit || 150));
+  if(cache.get(cacheKey+uid)) return {err:'잠시 후 다시 눌러 주세요'};
+  cache.put(cacheKey+uid,'1',cacheSec);
+  const since = Math.max(0, +req.since || 0), until = Math.max(0, +req.until || 0);
+  const limit = Math.min(until ? 600 : 300, Math.max(10, +req.limit || 150));   // 367: 기간 지정(until)은 600개까지 — 글자 수 한도(sumPrompt_)는 그대로
   const rooms = room === 'all' ? ['all','ts','cs'] : [room];   // 전체방 = 전체방 글 + FS + CS
   let msgs = [];
   rooms.forEach(function(r){
-    const q = 'orderBy=%22ts%22' + (since ? '&startAt=' + (since+1) : '') + '&limitToLast=' + limit;
+    const q = 'orderBy=%22ts%22' + (since ? '&startAt=' + (since+1) : '') + (until ? '&endAt=' + until : '') + '&limitToLast=' + limit;
     const v = dbQuery_('talk/msgs/'+encodeURIComponent(r), q) || {};
-    Object.keys(v).forEach(function(k){ const m = v[k]; if(m && typeof m.text === 'string') msgs.push({r:r,ts:+m.ts||0,name:m.name||'',text:m.text,file:m.file,re:m.re}); });
+    Object.keys(v).forEach(function(k){ const m = v[k]; if(m && typeof m.text === 'string' && (!until || (+m.ts||0) <= until)) msgs.push({r:r,ts:+m.ts||0,name:m.name||'',text:m.text,file:m.file,re:m.re}); });
   });
   msgs.sort(function(a,b){ return a.ts-b.ts; });
   msgs = msgs.slice(-limit);
-  if(!msgs.length) return {ok:true,count:0,summary:'',ver:NOTIFY_VER};
   const fmt = function(ts){ return Utilities.formatDate(new Date(ts),'Asia/Seoul','MM-dd HH:mm'); };
-  let lines = msgs.map(function(m){
+  const lines = msgs.map(function(m){
     let t = String(m.text||'').replace(/\s+/g,' ');
     if(m.file) t = (/^image\//.test(m.file.mime||'') ? '[사진]' : '[파일 '+(m.file.name||'')+']') + (t ? ' ' + t : '');
     if(m.re) t = '(↪'+(m.re.name||'')+'에게 답장) ' + t;
     return '['+fmt(m.ts)+(room==='all'&&m.r!=='all'?' '+(ROOM_NAME[m.r]||m.r):'')+'] '+m.name+': '+t.slice(0,600);
   });
-  // 무료 등급 한도에 맞게 최근 글 위주로 약 9,000자까지만
+  return {uid:uid, me:me, room:room, label:label, lines:lines, total:msgs.length};
+}
+/* 최근 글 위주로 max 자까지 — Groq 무료 등급은 9,000자, Claude 는 40,000자 */
+function sumPrompt_(I, max){
   let text = '', used = 0;
-  for(let i=lines.length-1;i>=0;i--){ if(text.length + lines[i].length > 9000) break; text = lines[i] + '\n' + text; used++; }
+  for(let i=I.lines.length-1;i>=0;i--){ if(text.length + I.lines[i].length > max) break; text = I.lines[i] + '\n' + text; used++; }
   const sys = '너는 Sysmex Korea 필드서비스 조직(FSG)의 사내 메신저 대화를 요약하는 도우미다. 반드시 한국어로, 대화에 실제로 나온 내용만 쓴다. 추측하거나 없는 사실을 만들지 않는다. 장비 모델명·에러 코드·부품명·병원명·숫자는 원문 그대로 쓴다.';
-  const ask = '아래는 「'+label+'」 방의 대화 '+used+'건이다. 다음 형식으로 짧게 요약해라. 해당 내용이 없는 항목은 통째로 생략한다.\n'+
+  const ask = '아래는 「'+I.label+'」 방의 대화 '+used+'건이다. 다음 형식으로 짧게 요약해라. 해당 내용이 없는 항목은 통째로 생략한다.\n'+
     '■ 한눈에 보기: 2~4줄\n■ 결정·합의된 것: 글머리표\n■ 할 일: 「담당자 – 할 일 (기한)」 글머리표\n■ 장비·에러·부품 이슈: 「장비/에러 – 조치·상태」 글머리표\n■ 확인이 필요한 질문: 답이 아직 없는 질문\n\n대화:\n'+text;
-  const models = [P_('GROQ_MODEL') || 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
+  return {sys:sys, ask:ask, used:used};
+}
+const SUM_CHARS_GROQ = 9000, SUM_CHARS_CLAUDE = 40000;
+function summary_(req){
+  const gKey = P_('GROQ_API_KEY'), cKey = P_('ANTHROPIC_API_KEY');
+  if(!gKey && !cKey) return {ok:false,err:'AI 요약이 아직 설정되지 않았습니다 (관리자: Apps Script 속성 ANTHROPIC_API_KEY 또는 GROQ_API_KEY)',ver:NOTIFY_VER};
+  const I = sumInput_(req, 'sum:', 15);
+  if(I.err) return {ok:false,err:I.err,ver:NOTIFY_VER};
+  if(!I.total) return {ok:true,count:0,summary:'',ver:NOTIFY_VER};
   let last = '';
+  if(cKey){   // 366: Claude 먼저(기본 Sonnet 5.5, 속성 CLAUDE_SUM_MODEL), 실패하면 Groq
+    const P = sumPrompt_(I, SUM_CHARS_CLAUDE);
+    const c = claudeCall_(P_('CLAUDE_SUM_MODEL') || CLAUDE_SUM_DEF, P.sys, P.ask, 1500, 0.2);
+    if(c.ok) return {ok:true,summary:c.text,count:P.used,total:I.total,model:c.model,ver:NOTIFY_VER};
+    last = c.err;
+  }
+  if(!gKey) return {ok:false,err:'AI 응답 실패: '+last,ver:NOTIFY_VER};
+  const P = sumPrompt_(I, SUM_CHARS_GROQ);
+  const models = groqModels_();   // 365: llama-3.3-70b-versatile 은 Groq 가 2026-08-16 종료
   for(let i=0;i<models.length;i++){
-    const r = UF_.fetch('https://api.groq.com/openai/v1/chat/completions',{method:'post',contentType:'application/json',muteHttpExceptions:true,
-      headers:{Authorization:'Bearer '+key},
-      payload:JSON.stringify({model:models[i],temperature:0.2,max_tokens:1200,messages:[{role:'system',content:sys},{role:'user',content:ask}]})});
-    const c = r.getResponseCode(), body = r.getContentText();
-    if(c === 200){
-      const j = JSON.parse(body); const out = j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content||'').trim() : '';
-      if(out) return {ok:true,summary:out,count:used,total:msgs.length,model:models[i],ver:NOTIFY_VER};
-    }
-    last = c + ' ' + body.slice(0,160);
-    if(c === 429) return {ok:false,err:'오늘 무료 사용량을 다 썼거나 요청이 몰렸습니다. 잠시 후 다시 시도하세요.',ver:NOTIFY_VER};
+    const g = groqCall_(gKey, models[i], P.sys, P.ask, 1200, 0.2, false);
+    if(g.ok) return {ok:true,summary:g.text,count:P.used,total:I.total,model:g.model,ver:NOTIFY_VER};
+    last = g.err;
+    if(g.code === 429) return {ok:false,err:'오늘 무료 사용량을 다 썼거나 요청이 몰렸습니다. 잠시 후 다시 시도하세요.',ver:NOTIFY_VER};
   }
   return {ok:false,err:'AI 응답 실패: '+last,ver:NOTIFY_VER};
+}
+/* ---------- 366: Claude(Anthropic API) ----------
+ * 스크립트 속성 ANTHROPIC_API_KEY(Claude Console → API Keys)가 있으면 요약·FAQ 를 Claude 로 먼저 하고, 실패하면 Groq.
+ * 모델: 요약 = CLAUDE_SUM_MODEL, FAQ = CLAUDE_FAQ_MODEL(둘 다 기본 Sonnet 5.5, Opus 로 바꾸려면 claude-opus-5-5). 키는 속성에만 — 저장소·채팅 금지. */
+const CLAUDE_SUM_DEF = 'claude-sonnet-5-5', CLAUDE_FAQ_DEF = 'claude-sonnet-5-5';   // 하루 1~2번 쓰는 기능이라 품질 우선(사용자 결정)
+/* 100만 토큰당 달러(입력, 출력) — 2026-12 Claude 가격표. 비교 화면의 어림 비용용 */
+const AI_PRICE = {'claude-haiku-5-5':[0.10,0.50], 'claude-sonnet-5-5':[2,10], 'claude-opus-5-5':[4,20]};
+function aiCost_(model, inTok, outTok){ const p = AI_PRICE[model]; if(!p) return 0; return ((+inTok||0)*p[0] + (+outTok||0)*p[1]) / 1e6; }
+function claudeCall_(model, sys, ask, maxTok, temp){
+  const key = P_('ANTHROPIC_API_KEY');
+  if(!key) return {ok:false, skip:true, model:model, err:'ANTHROPIC_API_KEY 없음'};
+  const t0 = Date.now();
+  let r;
+  try{
+    r = UF_.fetch('https://api.anthropic.com/v1/messages', {method:'post', contentType:'application/json', muteHttpExceptions:true,
+      headers:{'x-api-key':key, 'anthropic-version':'2023-06-01'},
+      payload:JSON.stringify({model:model, max_tokens:maxTok, temperature:temp, system:sys, messages:[{role:'user', content:ask}]})});
+  }catch(e){ return {ok:false, model:model, ms:Date.now()-t0, err:model+': '+String(e.message||e).slice(0,120)}; }
+  const c = r.getResponseCode(), body = r.getContentText(), ms = Date.now()-t0;
+  if(c === 200){
+    try{
+      const j = JSON.parse(body);
+      const text = (j.content||[]).filter(function(x){ return x && x.type === 'text'; }).map(function(x){ return x.text; }).join('').trim();
+      const u = j.usage || {};
+      if(text) return {ok:true, text:text, model:model, ms:ms, inTok:+u.input_tokens||0, outTok:+u.output_tokens||0, usd:aiCost_(model, u.input_tokens, u.output_tokens)};
+      return {ok:false, model:model, ms:ms, err:model+': 빈 응답'};
+    }catch(e){ return {ok:false, model:model, ms:ms, err:model+': 응답 해석 실패'}; }
+  }
+  let why = body.slice(0,160);
+  try{ const j = JSON.parse(body); if(j.error && j.error.message) why = j.error.message.slice(0,160); }catch(e){}
+  if(c === 401) why = 'API 키가 맞지 않습니다';
+  return {ok:false, code:c, model:model, ms:ms, err:model+': '+c+' '+why};
+}
+function groqCall_(key, model, sys, ask, maxTok, temp, json){
+  const t0 = Date.now();
+  const r = UF_.fetch('https://api.groq.com/openai/v1/chat/completions', {method:'post', contentType:'application/json', muteHttpExceptions:true,
+    headers:{Authorization:'Bearer '+key},
+    payload:JSON.stringify(Object.assign({model:model, temperature:temp, max_tokens:maxTok}, json ? {response_format:{type:'json_object'}} : {}, /gpt-oss/.test(model) ? {reasoning_effort:'low'} : {}, {
+      messages:[{role:'system', content:sys}, {role:'user', content:ask}]}))});
+  const c = r.getResponseCode(), body = r.getContentText(), ms = Date.now()-t0;
+  if(c === 200){
+    try{
+      const j = JSON.parse(body); const u = j.usage || {};
+      const text = j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content||'').trim() : '';
+      if(text) return {ok:true, code:c, text:text, model:model, ms:ms, inTok:+u.prompt_tokens||0, outTok:+u.completion_tokens||0, usd:0};
+    }catch(e){}
+    return {ok:false, code:c, model:model, ms:ms, err:model+': 빈 응답'};
+  }
+  return {ok:false, code:c, model:model, ms:ms, r:r, err:model+': '+c+' '+body.slice(0,140)};
+}
+/* ---------- 363: 대화방 FAQ (Word) — 방 글·Slack 댓글을 AI(Groq)가 유형별 질문·답으로 정리 ----------
+ * 화면이 묶음(part)마다 한 번씩 부른다(무료 등급 분당 한도 때문). 사람 이름은 AI 에 보내지 않는다(질문자/답변자).
+ * 요청한 사람이 그 방을 볼 수 있는지 summary_ 와 같은 조건으로 다시 확인(1:1·그룹 제외). */
+const FAQ_PART_CHARS = 2400, FAQ_MAX_PARTS = 25, FAQ_TYPES = ['사용법','오류','개선','권한'], FAQ_STATUS = ['해결','임시 방법','확인 중','답 없음'];
+function faqAuth_(req){
+  const uid = verifyUser_(String(req.idToken||''));
+  if(!uid) return {err:'auth'};
+  const me = db_('talk/users/'+uid) || {};
+  if(me.status !== 'approved') return {err:'승인된 사용자가 아닙니다'};
+  const room = String(req.room||'');
+  if(!roomKnown_(room)) return {err:'bad request'};
+  if(!canReadFixedRoom_(uid, me, room)) return {err:'이 방을 볼 수 없습니다'};
+  return {uid:uid, me:me, room:room};
+}
+function faqMsgs_(room, since){
+  const q = 'orderBy=%22ts%22' + (since ? '&startAt=' + since : '');
+  const v = dbQuery_('talk/msgs/'+encodeURIComponent(room), q) || {};
+  const out = [];
+  Object.keys(v).forEach(function(k){ const m = v[k]; if(m && typeof m === 'object' && +m.ts) out.push(m); });
+  out.sort(function(a,b){ return (+a.ts)-(+b.ts); });
+  return out;
+}
+function faqImgsOf_(m){   // 그 글의 사진(원글 사진 + 댓글 사진 + 포털 첨부 사진)
+  const r = [], add = function(x){ if(x && x.id && /^image\//.test(x.mime||'image/') && !r.some(function(y){ return y.id === String(x.id); })) r.push({id:String(x.id), w:+x.w||0, h:+x.h||0}); };
+  const s = m.slk || {};
+  (Array.isArray(s.img) ? s.img : []).forEach(add);
+  (Array.isArray(s.th) ? s.th : []).forEach(function(t){ (Array.isArray(t.img) ? t.img : []).forEach(add); });
+  if(m.file && /^image\//.test(m.file.mime||'')) add(m.file);
+  return r;
+}
+function faqBlocks_(msgs){
+  const cut = function(t, n){ t = String(t||'').replace(/\(첨부 \d+개 — Slack 에서 보기\)/g,'[첨부]').replace(/<@[A-Z0-9]+>/g,'@').replace(/https?:\/\/\S+/g,'[링크]').replace(/\s+/g,' ').trim(); return t.length > n ? t.slice(0,n)+'…' : t; };
+  return msgs.map(function(m, i){
+    const s = m.slk || {}, asker = m.name || '', ni = faqImgsOf_(m).length;
+    let b = '['+(i+1)+'] 질문자: '+cut(m.text, 1200) + (ni ? ' [사진 '+ni+'장]' : '');
+    (Array.isArray(s.th) ? s.th : []).forEach(function(t){ b += '\n  └ '+(t.n && t.n === asker ? '질문자' : '답변자')+': '+cut(t.t, 500); });
+    return b;
+  });
+}
+function faqParts_(blocks){
+  const parts = []; let cur = [], len = 0;
+  blocks.forEach(function(b){
+    if(cur.length && len + b.length > FAQ_PART_CHARS){ parts.push(cur); cur = []; len = 0; }
+    cur.push(b); len += b.length + 1;
+  });
+  if(cur.length) parts.push(cur);
+  return parts;
+}
+function faqParse_(txt){
+  let j = null;
+  try{ j = JSON.parse(txt); }catch(e){ const a = String(txt||'').indexOf('{'), z = String(txt||'').lastIndexOf('}'); if(a >= 0 && z > a){ try{ j = JSON.parse(txt.slice(a, z+1)); }catch(e2){} } }
+  const L = j && Array.isArray(j.items) ? j.items : [];
+  return L.map(function(x){
+    if(!x || typeof x !== 'object') return null;
+    const q = String(x.q||'').trim(); if(!q) return null;
+    const src = (Array.isArray(x.src) ? x.src : [x.src]).map(function(n){ return +n; }).filter(function(n){ return n > 0 && Math.floor(n) === n; });
+    return {type:FAQ_TYPES.indexOf(x.type) >= 0 ? x.type : '사용법', topic:String(x.topic||'기타').slice(0,20), q:q.slice(0,300), a:String(x.a||'').trim().slice(0,600),
+      status:FAQ_STATUS.indexOf(x.status) >= 0 ? x.status : (String(x.a||'').trim() ? '해결' : '답 없음'), src:src.slice(0,5)};
+  }).filter(Boolean);
+}
+/* 365: Groq 모델 — 속성 GROQ_MODEL(있으면) → gpt-oss-120b → gpt-oss-20b (llama-3.3-70b-versatile 은 2026-08-16 종료) */
+function groqModels_(){ const L = [P_('GROQ_MODEL') || 'openai/gpt-oss-120b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b']; return L.filter(function(m, i){ return m && L.indexOf(m) === i; }); }
+function roomFaq_(req){
+  const A = faqAuth_(req); if(A.err) return {ok:false, err:A.err, ver:NOTIFY_VER};
+  const key = P_('GROQ_API_KEY'), cKey = P_('ANTHROPIC_API_KEY');
+  if(!key && !cKey) return {ok:false, err:'AI 정리가 아직 설정되지 않았습니다 (관리자: Apps Script 속성 ANTHROPIC_API_KEY 또는 GROQ_API_KEY)', ver:NOTIFY_VER};
+  const cache = CacheService.getScriptCache();
+  if(cache.get('faq:'+A.uid)) return {ok:false, busy:true, retry:3, err:'잠시 후', ver:NOTIFY_VER};
+  cache.put('faq:'+A.uid, '1', 2);
+  const since = Math.max(0, +req.since || 0), part = Math.max(0, Math.floor(+req.part || 0));
+  const msgs = faqMsgs_(A.room, since);
+  if(!msgs.length) return {ok:true, parts:0, posts:0, items:[], ver:NOTIFY_VER};
+  const parts = faqParts_(faqBlocks_(msgs));
+  if(parts.length > FAQ_MAX_PARTS) return {ok:false, err:'글이 너무 많습니다(묶음 '+parts.length+'개). 기간을 줄여 주세요.', parts:parts.length, ver:NOTIFY_VER};
+  if(part >= parts.length) return {ok:true, parts:parts.length, posts:msgs.length, items:[], ver:NOTIFY_VER};
+  const sys = '너는 Sysmex Korea 필드서비스 조직(FSG)의 사내 메신저 문의를 FAQ 로 정리하는 도우미다. 반드시 한국어로, 대화에 실제로 나온 내용만 쓴다. 답을 지어내지 않는다. 사람 이름은 쓰지 않는다. 장비 모델명·메뉴 이름·에러 문구는 원문 그대로 쓴다. 출력은 JSON 하나만.';
+  const ask = '아래는 「'+roomName_(A.room)+'」 방의 글이다. [번호]로 시작하는 줄이 글이고, └ 줄은 그 글의 댓글이다(질문자 = 글쓴이, 답변자 = 다른 사람).\n'+
+    '글마다 문의를 뽑아 FAQ 항목을 만들어라. 한 글에 문의가 여럿이면 항목을 나눈다. 안내·공지 글, 인사·감사만 있는 글, 내용 없는 글은 뺀다.\n'+
+    '항목 필드:\n- type: "사용법"(방법을 묻는 질문) | "오류"(시스템이 잘못 동작) | "개선"(기능 변경·추가 요청) | "권한"(권한·운영 규칙을 정해야 하는 것)\n'+
+    '- topic: 짧은 주제(예: 부품, 서비스 리포트, 거래처·연락처, 작업주문·케이스, Calibration, 앱, 기타)\n'+
+    '- q: 질문이나 증상을 쉬운 말로 한 문장\n- a: 답변자 댓글에 실제로 있는 답·조치만 1~2문장. 메뉴·버튼 이름은 [ ] 그대로. 답이 없으면 ""\n'+
+    '- status: "해결" | "임시 방법" | "확인 중" | "답 없음"\n- src: 근거 글 번호 배열\n'+
+    '형식: {"items":[{"type":"","topic":"","q":"","a":"","status":"","src":[1]}]}\n\n글:\n' + parts[part].join('\n');
+  const done = function(out, model){
+    const items = faqParse_(out);
+    const off = parts.slice(0, part).reduce(function(n, p){ return n + p.length; }, 0), hi = off + parts[part].length;
+    items.forEach(function(it){
+      it.src = it.src.filter(function(n){ return n > off && n <= hi; });   // 이 묶음 밖 번호는 버림(AI 가 지어낸 번호 방지)
+      const im = [], links = [];
+      it.src.forEach(function(n){ const m = msgs[n-1]; if(!m) return;
+        faqImgsOf_(m).forEach(function(x){ if(im.length < 4 && !im.some(function(y){ return y.id === x.id; })) im.push(x); });
+        const s = m.slk || {}; if(s.ch && s.ts && links.length < 2) links.push({ch:s.ch, ts:s.ts});
+      });
+      it.img = im; it.links = links; it.at = it.src.length ? +msgs[it.src[0]-1].ts : 0;
+    });
+    return {ok:true, parts:parts.length, part:part, posts:msgs.length, items:items, model:model, ver:NOTIFY_VER};
+  };
+  const errs = [];
+  if(cKey){   // 366: Claude 먼저(기본 Sonnet 5.5, 속성 CLAUDE_FAQ_MODEL) — JSON 모드가 없어 글 속 { … } 를 꺼내 읽는다(faqParse_)
+    const c = claudeCall_(P_('CLAUDE_FAQ_MODEL') || CLAUDE_FAQ_DEF, sys, ask, 4000, 0.1);
+    if(c.ok && /\{/.test(c.text)) return done(c.text, c.model);
+    errs.push(c.ok ? c.model+': JSON 없음' : c.err);
+  }
+  const models = key ? groqModels_() : [];
+  for(let i = 0; i < models.length; i++){
+    const g = groqCall_(key, models[i], sys, ask, 4000, 0.1, true);
+    if(g.ok && /\{/.test(g.text)) return done(g.text, g.model);
+    if(g.code === 200){ errs.push(models[i]+': 빈 응답'); continue; }   // 생각(reasoning)에 토큰을 다 써 답이 비면 다음 모델로
+    errs.push(g.err);
+    if(g.code === 429 || g.code === 413){ let w = 20; try{ const h = g.r.getHeaders() || {}; w = Math.min(60, Math.max(5, Math.ceil(+(h['retry-after']||h['Retry-After']||20)))); }catch(e){} if(i === models.length-1) return {ok:false, busy:true, retry:w, err:'AI 사용량 대기', ver:NOTIFY_VER}; }
+  }
+  return {ok:false, err:'AI 응답 실패 — '+errs.join(' / ').slice(0,400), ver:NOTIFY_VER};
+}
+/* FAQ 에 넣을 사진 — 그 방 글에 실제로 붙은 사진만, 장당 0.6MB 이하로 */
+function roomImgs_(req){
+  const A = faqAuth_(req); if(A.err) return {ok:false, err:A.err, ver:NOTIFY_VER};
+  const ids = (Array.isArray(req.ids) ? req.ids : []).map(String).filter(function(x){ return /^[-\w]{10,80}$/.test(x); }).slice(0, 8);
+  if(!ids.length) return {ok:true, imgs:[], ver:NOTIFY_VER};
+  const ok = {};
+  faqMsgs_(A.room, Math.max(0, +req.since || 0)).forEach(function(m){ faqImgsOf_(m).forEach(function(x){ ok[x.id] = true; }); });
+  const imgs = [];
+  ids.forEach(function(id){
+    if(!ok[id]) return;
+    try{
+      const f = DriveApp.getFileById(id);
+      let b = f.getBlob();
+      if(b.getBytes().length > 600*1024){ const t = f.getThumbnail(); if(t) b = t; }
+      const bytes = b.getBytes(); if(bytes.length > 900*1024) return;
+      imgs.push({id:id, mime:b.getContentType() || 'image/jpeg', b64:Utilities.base64Encode(bytes)});
+    }catch(e){ console.error('roomImgs '+id+': '+e); }
+  });
+  return {ok:true, imgs:imgs, ver:NOTIFY_VER};
 }
 function dbQuery_(path, query){
   query = String(query||'').replace(/"/g,'%22');   // 213: 따옴표를 그대로 넣으면 UrlFetchApp 이 「잘못된 인수」로 멈춤
@@ -773,11 +971,23 @@ const SLACK_CH = {
   C0AT8RP3QDN: {k:'cso',   name:'handover-cso-fsg',      type:'req',  pr:'sk_cso'},     // CSO → FSG 기술 문의 이관
   C0AHFJGKMTL: {k:'night', name:'handover-cssharing-fsg', type:'req',  pr:'sk_night'},   // 야간 전화 접수(CS쉐어링) 인계
   C0C6U7RQ44D: {k:'talk',  name:'group-sysmex-talk',      type:'feed', pr:'sk_talk'},    // 현장 대화
+  C0CSMM0EYAW: {k:'crm',   name:'new-crm-fs-오류-개선',  type:'chan', pr:'sk_crm'},     // 353: NEW CRM 오류 개선 — 채널 방만(팀 방 복사·요청함·현장 판정 없음)
   C0CKH9GLFJN: {k:'parts', name:'group-부품출고신청_seoul', type:'parts', pr:null, room:'fsom'}   // 317: 부품 출고 신청 → FSOM 팀방(담당·출고·완료)
   // 224: pr = 포털의 채널 방(Slack ↔ 포털 양쪽). 채널 글은 그 방 + 해당 팀·사무소방에도 보임(slkToChan_)
 };
 const SLK_FEED_KEEP_DAYS = 30;
 
+/* 357: Slack API 오류를 사람이 알아볼 말로(토큰·내용은 넣지 않음) */
+function slkErrText_(m, C){
+  const ch = C && C.name ? '#'+C.name : '그 채널';
+  if(/not_in_channel/.test(m)) return 'fs-portal 앱이 '+ch+' 에 들어가 있지 않습니다 — Slack 그 채널에서 /invite @fs-portal 을 해 주세요';
+  if(/channel_not_found/.test(m)) return ch+' 을(를) 찾지 못했습니다 — 비공개 채널이면 /invite @fs-portal 로 앱을 넣어 주세요';
+  if(/missing_scope/.test(m)) return 'Slack 앱 권한이 모자랍니다(비공개 채널이면 groups:history·groups:read 권한 필요)';
+  if(/is_archived/.test(m)) return ch+' 은(는) 보관된 채널이라 글을 쓸 수 없습니다';
+  if(/ratelimited/.test(m)) return 'Slack 이 잠시 막았습니다 — 1분 뒤 다시 보내 주세요';
+  const k = (m.match(/Slack [\w.]+: ([\w_]+)/)||[])[1];
+  return 'Slack 전송 실패'+(k ? ' ('+k+')' : '');
+}
 function slackApi_(method, params, post){
   const tok = P_('SLACK_BOT_TOKEN'); if(!tok) throw new Error('SLACK_BOT_TOKEN 없음');
   let r, j;
@@ -880,18 +1090,28 @@ function slackPull(force, opt){
   // 258: Slack 이벤트(새 글·반응을 Slack 이 바로 알려 줌)가 12시간 안에 한 번이라도 왔으면 시간 트리거는 5분마다만 확인(빠진 것 줍기).
   //      이벤트가 끊기면 12시간 뒤 자동으로 1분 확인으로 돌아감. 외부 호출(하루 2만)·트리거 실행 시간(하루 90분) 절약
   const evOn = now - (+PR.SLK_EV_AT || 0) < 12*3600e3;
-  if(!force && !opt.ev && !opt.newOnly && evOn && min % 5 !== 0 && !cch.get('slkSyncPend')) return;
+  if(!force && !opt.ev && !opt.newOnly && evOn && min % 5 !== 0 && !cch.get('slkSyncPend') && !cch.get('slkThrPend')) return;
   const trig = !force && !opt.ev && !opt.newOnly;   // 261: 시간 트리거로 돈 실행(자동 실행 시간 한도에 들어감)
   let statDone = false;
   const lock = LockService.getScriptLock(); if(!lock.tryLock(opt.wait || 1000)) return;
   try{
+    SLK_IMG = null;   // 359: 사진 받기 한도는 한 번 돌 때마다 새로
     const names = {};
     const meta = {};   // 258: 지난 meta 를 읽지 않고 바뀐 칸만 덮어씀(읽기 1번 절약)
     if(!PR.SLK_TEAM){ try{ const a = slackApi_('auth.test',{}); meta.team = a.team_id; meta.teamName = a.team; meta.url = a.url; props.setProperty('SLK_TEAM', a.team_id||'1'); }catch(e){} }
     let added = 0;
     Object.keys(SLACK_CH).forEach(function(ch){
       const C = SLACK_CH[ch];
-      if(C.pr && !PR['SLK_CHAN_BF_'+ch]){   // 224: 처음 한 번 — 최근 7일 채널 글을 채널 방에(팀 방에는 새 글부터)
+      if(C.type === 'chan' && !PR['SLK_CHAN_ALL_'+ch]){   // 356: 채널 방만 있는 채널(NEW CRM 오류 개선)은 처음 한 번 채널의 지난 글 전부
+        try{ if(slkChanBackfill_(ch, C, names, 0, {pages:60, budget:150000})){ props.setProperty('SLK_CHAN_ALL_'+ch, '1'); props.setProperty('SLK_CHAN_BF_'+ch, '1'); PR['SLK_CHAN_BF_'+ch] = '1'; } }
+        catch(e){ meta.err = '#'+C.name+' 지난 글 채우기: '+slkErrText_(String(e.message||e), C); console.error(e); }
+      }
+      if(C.type === 'chan' && PR['SLK_CHAN_ALL_'+ch] && !PR['SLK_IMG_DONE_'+ch] && !opt.newOnly && !cch.get('slkImgBf_'+ch)){   // 359: 지난 글 사진(4분에 한 번, 조금씩)
+        cch.put('slkImgBf_'+ch, '1', 240);
+        try{ if(slkImgBackfill_(ch, C, names, props, PR)){ props.setProperty('SLK_IMG_DONE_'+ch, '1'); meta.imgDone = true; } }
+        catch(e){ meta.err = '#'+C.name+' 지난 사진: '+slkErrText_(String(e.message||e), C); console.error(e); }
+      }
+      if(C.pr && C.type !== 'chan' && !PR['SLK_CHAN_BF_'+ch]){   // 224: 처음 한 번 — 최근 7일 채널 글을 채널 방에(팀 방에는 새 글부터)
         try{ slkChanBackfill_(ch, C, names, now - 7*864e5); props.setProperty('SLK_CHAN_BF_'+ch, '1'); }catch(e){ meta.err = '채널 방 채우기: '+String(e.message||e).slice(0,160); console.error(e); }
       }
       const oldLast = PR['SLK_TS_'+ch] || String((now - 3*864e5)/1000);
@@ -916,6 +1136,7 @@ function slackPull(force, opt){
             if(C.type === 'req') slkMarkCso_(m, slkPerson_(who));
             slkToChan_(m, raw, text, slkPerson_(who), at, ch, C);   // 224: 모든 맨 위 글 → 채널 방 + 해당 팀·사무소방
           }
+          if(C.type === 'chan') return;   // 353: 채널 방만 쓰는 채널(요청·현장 판정 없음)
           if(C.type === 'feed' && /<\s*(기술|학술)\s*요청\s*>/.test(text)){   // 202: 요청 양식은 요청함 쪽으로
             if(!hTeam && (/학술\s*요청/.test(text) || !/<\s*인계\s*:\s*FS/i.test(text))) return;   // 학술요청·CSO 인계·CSO 완료(<완료 : 이름>)는 FSG 요청 아님(머리말에 FS 팀으로 전달하면 요청). 324: 321 에서 넣었던 CSO 완료 글은 다시 뺌(사용자 결정 「CSO에서 완료된건은 요청에서 제외」)
           }
@@ -1029,6 +1250,19 @@ function slackPull(force, opt){
     if(!opt.newOnly && (force || !evOn || min % 5 === 0 || cch.get('slkSyncPend'))){ cch.remove('slkSyncPend'); try{ slkSync_(names); }catch(e){ meta.err = '확인 맞추기: '+String(e.message||e).slice(0,160); console.error(e); } }
     // 319: 부품 출고 신청의 Slack 스레드 답글 읽기(포털·Slack 어느 쪽에서 처리해도 기록되게) — 10분마다(0·10·20…분), 답글이 바뀐 글만
     // 320: 처음에 3·13·23…분으로 잡았는데, Slack 이벤트를 받는 동안 시간 트리거는 5분 단위(0·5·10…분)에만 돌아 한 번도 실행되지 않았음(사용자 화면 「새 신청 15 · 출고 0」)
+    // 360: Slack 스레드 답글(댓글) → 채널 방 글 아래 — 5분마다(답글 이벤트가 오면 다음 분), 바뀐 스레드만
+    if(!opt.newOnly && (force || min % 5 === 0 || cch.get('slkThrPend'))){ cch.remove('slkThrPend'); try{ const tn = slkThreadSync_(names, now - SLK_THR_DAYS*864e5, 30); if(tn) meta.thr = tn; }catch(e){ meta.err = '댓글 가져오기: '+slkErrText_(String(e.message||e)); console.error(e); } }
+    Object.keys(SLACK_CH).forEach(function(ch){   // 360: 채널 방만 있는 채널은 지난 답글도 한 번(4분에 한 번, 조금씩)
+      const C = SLACK_CH[ch];
+      if(C.type !== 'chan' || !PR['SLK_CHAN_ALL_'+ch] || PR['SLK_THR_DONE_'+ch] || opt.newOnly || cch.get('slkThrBf_'+ch)) return;
+      cch.put('slkThrBf_'+ch, '1', 240);
+      try{ if(slkThreadBackfill_(ch, C, names, props, PR)){ props.setProperty('SLK_THR_DONE_'+ch, '1'); meta.thrDone = true; } }
+      catch(e){ meta.err = '#'+C.name+' 지난 댓글: '+slkErrText_(String(e.message||e), C); console.error(e); }
+    });
+    // 364: 권한(files:read)이 없던 동안 「첨부 n개」로만 들어온 지난 사진(원글·댓글, Slack 채널 방 4개 + 팀방 복사본) — 권한이 생기면 4분마다 조금씩 다시 받음
+    if(!opt.newOnly && !(SLK_IMG && SLK_IMG.off) && !cch.get('slkImgFix')){ cch.put('slkImgFix', '1', 240);
+      try{ const fx = slkImgRepair_(names, props, PR); if(fx) meta.imgFix = fx; }catch(e){ meta.err = '지난 사진 다시 받기: '+slkErrText_(String(e.message||e)); console.error(e); } }
+    if(SLK_IMG){ if(SLK_IMG.err && !meta.err) meta.err = SLK_IMG.err; if(SLK_IMG.ok){ meta.img = SLK_IMG.ok; meta.imgOff = null; } else if(SLK_IMG.noperm) meta.imgOff = SLK_IMG.noperm; }   // 359 · 373: 권한 없음은 오류가 아니라 안내
     if(!opt.newOnly && (force || min % 10 === 0)){ try{ const pn = slkPartsSync_(names); if(pn) meta.ptSync = pn; }catch(e){ meta.err = '부품 출고 답글: '+String(e.message||e).slice(0,160); console.error(e); } }
     if(!opt.newOnly && min % 30 === 0){ try{ slkTrimFeed_(); }catch(e){ console.error(e); } }
     if(!opt.newOnly && (force || min % 5 === 0)){ try{ const er = slkEscalate_(); if(er) meta.esc = er; }catch(e){ console.error(e); } }
@@ -1158,7 +1392,8 @@ function slkSync_(names){
     if(lr !== null && lr !== String(r.lr || '')) patch.lr = lr || null;
     msgs.slice(1).forEach(function(m){
       const n = m.user ? slkPerson_(slkUser_(m.user, names)) : slkPerson_(String(m.username||'').replace(/\s*\(FS (?:포털|Portal)\)\s*$/,''));
-      th[slkKey_(m.ts)] = {n:n, t:slkClean_(m.text).slice(0,1500), at:Math.round(+m.ts*1000), p:/FS (?:포털|Portal)/.test(m.username||'')||null};
+      const k0 = slkKey_(m.ts), o0 = (r.th||{})[k0] || {};   // 370: 포털에서 보낸 답글의 Slack 주소(u)는 다시 읽어도 남김
+      th[k0] = {n:n, t:slkClean_(m.text).slice(0,1500), at:Math.round(+m.ts*1000), p:/FS (?:포털|Portal)/.test(m.username||'')||null, u:o0.u||null};
     });
     // 339: 답글은 FS 명단에 있는 사람(엔지니어)의 것만 셈 — CSO·CS쉐어링 상담사 답글로 처리 중·담당이 되지 않게(338 반응과 같은 기준)
     const ths = Object.keys(th).sort().map(function(k){ return th[k]; }).filter(function(x){ return x.n && x.n !== r.by && inRoster(x.n); });
@@ -1245,8 +1480,9 @@ function slackEvent_(req){
   if(!SLACK_CH[ch]) return {ok:true, skip:1};
   const isReact = /^reaction_/.test(ev.type || ''), isReply = ev.type === 'message' && ev.thread_ts && ev.thread_ts !== ev.ts;
   const kind = (isReact || isReply) ? 'sync' : 'new';
-  if(kind === 'sync' && SLACK_CH[ch].type !== 'req') return {ok:true, skip:1};   // 대화 채널의 반응·답글은 옮기지 않음
   const c = CacheService.getScriptCache();
+  if(isReply && SLACK_CH[ch].pr) c.put('slkThrPend', '1', 600);   // 360: 스레드 답글 → 다음 분에 댓글 가져오기
+  if(kind === 'sync' && SLACK_CH[ch].type !== 'req') return {ok:true, skip:1};   // 대화 채널의 반응은 옮기지 않음(답글은 위에서 다음 분에)
   if(kind === 'sync') c.put('slkSyncPend', '1', 600);   // 214: 이번에 못 하더라도 다음 1분 트리거가 반드시 맞춤
   if(!c.get('slkEvMark')){ c.put('slkEvMark', '1', 600); PropertiesService.getScriptProperties().setProperty('SLK_EV_AT', String(Date.now())); }   // 258: 이벤트가 오고 있음 → 시간 트리거는 5분마다만
   if(c.get('slkev:'+kind)) return {ok:true, dup:1};
@@ -1293,6 +1529,7 @@ function slkTeamRooms_(raw, text, name, C){
   while((m = re.exec(String(raw||'')))) add(SLK_GRP_ROOM[m[1].toLowerCase()]);
   if(!grp.length){ const re2 = /인계\s*:\s*FS\s*(WEST|EAST|CENTRAL|SOUTH)\s*(대전|광주|부산|대구)?/gi; while((m = re2.exec(String(text||'')))) add(slkTeamRoom_(m[1], m[2])); }
   const au = slkRoomFor_(name, slkRoster_()), author = au === 'all' ? '' : au;
+  if(C.type === 'chan') return [];   // 353: 채널 방만 — 팀·사무소방에 복사하지 않음
   if(C.type === 'req') return grp.length ? grp : (author ? [author] : (C.k === 'night' ? slkNightRooms_(raw, text) : []));
   return author ? [author] : grp;
 }
@@ -1390,7 +1627,7 @@ function slkReqDedup233_(){   // 한 번 — 같은 Slack 글(ts)로 두 건 생
 }
 function slkLinkFix229_(){   // 한 번 — 이미 들어온 주소만 있는 글을 펼침
   let n = 0;
-  ['sk_talk','sk_cso','sk_night'].forEach(function(room){
+  ['sk_talk','sk_cso','sk_night','sk_crm'].forEach(function(room){
     const all = dbQuery_('talk/msgs/'+room,'orderBy="$key"&startAt="s"&endAt="s~"') || {};
     Object.keys(all).forEach(function(k){
       const v = all[k]; if(!v || v.uid !== 'slack' || !SLK_LINK_RE.test(String(v.text||'').trim())) return;
@@ -1472,11 +1709,12 @@ function slkEscalate_(nowMs){
     const first = L[0], f = first.f || {}, mins = Math.floor((now - (+(first.rrAt || first.at)))/60000);
     const title = L.length === 1 ? '⏱ ' + mins + '분째 아무도 확인 안 한 요청' : '⏱ 아무도 확인 안 한 요청 ' + L.length + '건';
     const body = [f.hosp, f.eq].filter(Boolean).join(' · ') + (f.req ? ' — ' + String(f.req).replace(/\s+/g,' ').slice(0,80) : '') + (L.length > 1 ? ' 외 ' + (L.length-1) + '건' : '');
-    Object.keys(t).forEach(function(k){ if(t[k] && t[k].token) targets.push({uid:id, key:k, token:t[k].token, title:title, body:body}); });
+    const rid = L.length === 1 ? String(first.id || '') : '';   // 371: 한 건이면 알림을 누르면 그 요청 상세로
+    Object.keys(t).forEach(function(k){ if(t[k] && t[k].token) targets.push({uid:id, key:k, token:t[k].token, title:title, body:body, req:rid}); });
   });
-  const groups = {}; targets.forEach(function(x){ const g = x.title + '\u0001' + x.body; (groups[g] = groups[g] || []).push(x); });
+  const groups = {}; targets.forEach(function(x){ const g = x.req + '\u0001' + x.title + '\u0001' + x.body; (groups[g] = groups[g] || []).push(x); });
   let sent = 0;
-  Object.keys(groups).forEach(function(g){ const L = groups[g]; sent += send_(L, L[0].title, L[0].body, APP_URL + '#req', 'slk-late', {room:'_req'}); });
+  Object.keys(groups).forEach(function(g){ const L = groups[g]; sent += send_(L, L[0].title, L[0].body, APP_URL + '#req', 'slk-late', L[0].req ? {room:'_req', req:L[0].req} : {room:'_req'}); });
   const up = {}; due.forEach(function(r){ up['slack/req/' + r.id + '/esc'] = +(r.rrAt || r.at); });
   dbTalk_(up);
   return {at:now, reqs:due.length, people:Object.keys(per).length, devices:targets.length, sent:sent};
@@ -1510,16 +1748,18 @@ function slkPushFlush_(q){
     });
     if(!hits.length) return;
     const last = hits[hits.length-1];
-    const title = hits.length === 1 ? (ROOM_NAME[last.room] || last.room) + ' · ' + last.p.name + ' (Slack)' : 'Slack 새 글 ' + hits.length + '건 · ' + (ROOM_NAME[last.room] || last.room);
+    const rl = ROOM_NAME[last.room] || last.room;   // 341: 한 건이면 이름이 먼저 — 「김○○ · Slack · group-sysmex-talk」
+    const title = hits.length === 1 ? last.p.name + ' · ' + rl + (/^sk_/.test(last.room) ? '' : ' (Slack)') : 'Slack 새 글 ' + hits.length + '건 · ' + rl;
     const body = (hits.length === 1 ? '' : last.p.name + ': ') + String(last.p.text || '').replace(/\s+/g,' ').slice(0,140);
-    tk.forEach(function(k){ targets.push({uid:id, key:k, token:t[k].token, title:title, body:body, room:last.room}); });
+    const mk = last.p.k ? (last.room === last.p.rooms[0] ? last.p.k : last.p.k + 't') : '';   // 371: 알림을 누르면 그 글로
+    tk.forEach(function(k){ targets.push({uid:id, key:k, token:t[k].token, title:title, body:body, room:last.room, m:mk}); });
   });
   // 받는 기기마다 제목·내용이 달라 방 단위로 묶어 보냄
   const groups = {};
-  targets.forEach(function(x){ const g = x.room + '\u0001' + x.title + '\u0001' + x.body; (groups[g] = groups[g] || []).push(x); });
+  targets.forEach(function(x){ const g = x.room + '\u0001' + x.m + '\u0001' + x.title + '\u0001' + x.body; (groups[g] = groups[g] || []).push(x); });
   let sent = 0;
   Object.keys(groups).forEach(function(g){ const L = groups[g], x = L[0];
-    sent += send_(L, x.title, x.body, APP_URL + '#room-' + encodeURIComponent(x.room), 'room-' + x.room, {room:x.room}); });
+    sent += send_(L, x.title, x.body, APP_URL + '#room-' + encodeURIComponent(x.room), 'room-' + x.room, x.m ? {room:x.room, m:x.m} : {room:x.room}); });
   props.setProperty('SLK_PUSH_DAY', day + '|' + (used + targets.length));
   return {at:Date.now(), posts:q.length, devices:targets.length, sent:sent, skipped:skipped, day:used + targets.length};
 }
@@ -1564,13 +1804,21 @@ function slkMsgWrite_(upd, cks){
 function slkToChan_(m, raw, text, name, at, ch, C, opt){
   if(!C.pr) return;
   text = slkExpandLink_(m, text);
-  const files = (m.files||[]).length, t = (text + (files ? (text ? '\n' : '') + '(첨부 ' + files + '개 — Slack 에서 보기)' : '')).trim();
-  if(!t) return;
+  // 359: 사진은 드라이브 「FS Talk 첨부」로 받아 말풍선에 보이고(slk.img), 그 밖의 파일만 「첨부 n개 — Slack 에서 보기」
+  const imgs = []; let others = 0;
+  (m.files||[]).forEach(function(f){
+    if(!f || f.mode === 'tombstone') return;
+    if(slkIsImg_(f)){ let im = null; try{ im = slkImgOf_(f, C); }catch(e){ console.error(e); } if(im){ if(imgs.length < 10) imgs.push(im); return; } }
+    others++;
+  });
+  const t = (text + (others ? (text ? '\n' : '') + '(첨부 ' + others + '개 — Slack 에서 보기)' : '')).trim();
+  if(!t && !imgs.length) return;
   const key = 's'+slkKey_(m.ts), v = {uid:'slack', name:(name||'Slack').slice(0,40), text:t.slice(0,4000), ts:at, slk:{ch:ch, ts:m.ts, cn:C.name}};
+  if(imgs.length) v.slk.img = imgs;
   const trs = slkTeamRooms_(raw, text, name, C), tm = slkTeamsOf_(trs);
   if(tm.length) v.slk.tm = tm;   // 336: 글의 팀(그룹톡 팀별 알림)
   const upd = {}; upd[C.pr+'/'+key] = v;
-  const pq = (opt && opt.noTeam) ? null : {rooms:[C.pr], name:v.name, text:t, at:at, tm:tm};
+  const pq = (opt && opt.noTeam) ? null : {rooms:[C.pr], name:v.name, text:t, at:at, tm:tm, k:key};   // 371: k = 채널 방 글 키(팀 방 복사본은 k+'t') — 알림을 누르면 그 글로
   if(opt && opt.noTeam){ slkMsgWrite_(upd, []); return; }
   SLK_PUSHQ.push(pq);
   // 232: CSO 가 같은 글을 handover 와 group-sysmex-talk 에 같이 올리면 팀 방에 두 번 들어가던 것 → 같은 사람·같은 내용은 15분 안에 한 번만
@@ -1595,7 +1843,9 @@ function slackSend_(req){
   cache.put('slks:'+uid, '1', 2);
   const C = SLACK_CH[ch], name = String(me.name||'').slice(0,20);
   const esc = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const j = slackApi_('chat.postMessage', {channel:ch, text:esc, username:name+' (FS Portal)', unfurl_links:false}, true);
+  let j;
+  try{ j = slackApi_('chat.postMessage', {channel:ch, text:esc, username:name+' (FS Portal)', unfurl_links:false}, true); }
+  catch(e){ console.error(e); return {ok:false, err:slkErrText_(String(e.message||e), C), ver:NOTIFY_VER}; }   // 357: 서버 오류 대신 원인을 알려 줌
   if(!j || !j.ts) return {ok:false,err:'Slack 전송 실패',ver:NOTIFY_VER};
   const now = Date.now(), key = 's'+slkKey_(j.ts);
   const v = {uid:uid, name:name, text:text.slice(0,4000), ts:now, slk:{ch:ch, ts:j.ts, cn:C.name, out:true}};
@@ -1606,7 +1856,7 @@ function slackSend_(req){
   trs.forEach(function(r){ upd[r+'/'+key+'t'] = v; rooms.push(r); });
   dbMsgs_(upd);
   if(C.type === 'feed'){ try{ slkFieldHint_(text, name, now); }catch(e){ console.error(e); } }
-  try{ slkPushFlush_([{rooms:rooms, name:name, text:text, at:now, by:me.team+'_'+me.name, tm:tm}]); }catch(e){ console.error(e); }   // 235
+  try{ slkPushFlush_([{rooms:rooms, name:name, text:text, at:now, by:me.team+'_'+me.name, tm:tm, k:key}]); }catch(e){ console.error(e); }   // 235
   return {ok:true, ts:j.ts, rooms:rooms, ver:NOTIFY_VER};   // 256: 복사된 방도 알려 줌
 }
 /* 224: 한 번 — 222 때 CS 방·전체방에 들어간 Slack 글을 채널 방으로 옮김(CS 방은 포털 전용으로 되돌림) */
@@ -1640,10 +1890,240 @@ function slkMarkCso_(m, name){
   c[m.user] = {n:String(name).slice(0,40), at:Date.now()};
   dbPut_('talk/slack/cso/'+m.user, c[m.user]);
 }
-function slkChanBackfill_(ch, C, names, since){
-  let cursor = '', page = 0;
+/* 359: Slack 글의 사진 → 드라이브 「FS Talk 첨부」(사용자 결정 2026-12-15 「사진만 · 줄인 사진」).
+ *  Slack 이 만든 미리보기(긴 변 1024px, 장당 0.2MB 안팎)를 받음 — 원본은 받지 않음. 앱에 files:read 권한이 있어야 함.
+ *  같은 Slack 파일은 한 번만 받음(talk/slack/imgs/{파일 id} = 드라이브 정보). 한 번 도는 동안 최대 20장·60초.
+ *  드라이브 공유 = 포털 첨부와 같이 「링크가 있으면 보기」(Slack 로그인 보호가 사라짐 — 사용자 확인) */
+let SLK_IMG = null;
+function slkImgState_(){ if(!SLK_IMG){ SLK_IMG = {n:0, ok:0, cap:20, t0:Date.now(), map:null, off:false, err:'', chk:false, noperm:0};
+    // 373: files:read 권한이 없다고 확인되면 6시간 동안은 사진 받기를 시도하지 않음(매번 실패·오류 줄이 뜨던 것) — 그 뒤 한 번 다시 확인
+    try{ const np = +PropertiesService.getScriptProperties().getProperty('SLK_IMG_NOPERM') || 0; if(np && Date.now() - np < 6*3600e3){ SLK_IMG.off = true; SLK_IMG.noperm = np; } }catch(e){} }
+  return SLK_IMG; }
+function slkIsImg_(f){ return /^image\//.test(String(f && f.mimetype || '')) && !/svg/.test(String(f.mimetype||'')); }
+function slkFid_(f){ return String(f && f.id || '').replace(/[^A-Za-z0-9]/g,'').slice(0,40); }
+function slkImgMap_(){ const st = slkImgState_(); if(!st.map){ try{ st.map = db_('talk/slack/imgs') || {}; }catch(e){ st.map = {}; } } return st.map; }
+function slkImgOf_(f, C){
+  const st = slkImgState_(), key = slkFid_(f); if(!key) return null;
+  const map = slkImgMap_(), had = map[key];
+  if(had) return had.x ? null : had;
+  if(st.off || st.n >= st.cap || Date.now() - st.t0 > 60000) return null;
+  let url = '', w = +f.original_w || 0, h = +f.original_h || 0;
+  [['thumb_1024','thumb_1024_w','thumb_1024_h'],['thumb_960','thumb_960_w','thumb_960_h'],['thumb_800','thumb_800_w','thumb_800_h'],['thumb_720','thumb_720_w','thumb_720_h'],['thumb_480','thumb_480_w','thumb_480_h']].some(function(c){
+    if(!f[c[0]]) return false; url = f[c[0]]; w = +f[c[1]] || w; h = +f[c[2]] || h; return true; });
+  if(!url && f.url_private && (+f.size || 0) <= 3*1024*1024) url = f.url_private;   // 작은 사진(미리보기가 없는 것)은 원본
+  if(!url) return null;
+  st.n++;
+  const r = UF_.fetch(url, {headers:{Authorization:'Bearer '+P_('SLACK_BOT_TOKEN')}, muteHttpExceptions:true, followRedirects:true});
+  const hd = r.getHeaders() || {}, ct = String(hd['Content-Type'] || hd['content-type'] || '').split(';')[0].trim();
+  if(r.getResponseCode() !== 200 || !/^image\//.test(ct)){
+    // 권한이 없으면 Slack 이 로그인 화면(HTML)을 돌려줌 — files.info 로 한 번 확인해 권한 문제면 멈추고, 아니면 이 파일만 건너뜀
+    if(!st.chk){ st.chk = true; try{ slackApi_('files.info', {file:f.id}); }catch(e){ const em = String(e.message||e);
+      if(/missing_scope|not_allowed|no_permission|invalid_auth/.test(em)){ st.off = true; st.noperm = Date.now(); try{ PropertiesService.getScriptProperties().setProperty('SLK_IMG_NOPERM', String(st.noperm)); }catch(e2){} return null;   /* 373: 오류가 아니라 안내로(meta.imgOff) */ } } }
+    map[key] = {x:Date.now()}; try{ dbPut_('talk/slack/imgs/'+key, map[key]); }catch(e){}
+    return null;
+  }
+  const blob = r.getBlob(), size = blob.getBytes().length;
+  if(size > 10*1024*1024) return null;
+  const name = String(f.name || f.title || 'slack_image').replace(/[\\\/:*?"<>|]/g,'_').slice(0,120);
+  const month = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM');
+  const file = subFolder_(rootFolder_(UPLOAD_FOLDER), month).createFile(blob.setName(name));
+  file.setDescription('FS Talk · Slack #' + (C && C.name || '') + ' 사진');
+  try{ file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }catch(e){ file.setTrashed(true); throw e; }
+  const v = {id:file.getId(), name:name, mime:ct, size:size};
+  if(w && h){ v.w = Math.round(w); v.h = Math.round(h); }
+  map[key] = v; st.ok++; if(st.ok === 1){ try{ PropertiesService.getScriptProperties().deleteProperty('SLK_IMG_NOPERM'); }catch(e){} }
+  try{ dbPut_('talk/slack/imgs/'+key, v); }catch(e){ console.error(e); }
+  return v;
+}
+/* 359: 채널 방만 있는 채널(NEW CRM 오류 개선)의 지난 글 사진 — 최신 글부터 거슬러 올라가며 사진 있는 글만 다시 씀.
+ *  어디까지 했는지 = 스크립트 속성 SLK_IMG_CUR_{채널}(그 글보다 오래된 글부터 이어서), 다 하면 SLK_IMG_DONE_{채널}.
+ *  한 번에 사진 15장·Slack 기록 3쪽까지, slackPull 에서 4분에 한 번만(외부 호출 하루 한도) */
+function slkImgBackfill_(ch, C, names, props, PR){
+  const st = slkImgState_(), capWas = st.cap; st.cap = Math.min(st.cap, st.n + 15);
+  let latest = PR['SLK_IMG_CUR_'+ch] || '', done = false, failed = false;
+  const own = !SLK_BATCH; if(own){ SLK_BATCH = {upd:{}, ck:[], failed:false, err:''}; SLK_REQC = null; }
+  try{
+    let page = 0;
+    outer: while(page++ < 3){
+      const prm = {channel:ch, limit:100}; if(latest) prm.latest = latest;
+      const j = slackApi_('conversations.history', prm), ms = j.messages || [];
+      for(let i = 0; i < ms.length; i++){
+        const m = ms[i];
+        const okType = !m.subtype || ['bot_message','thread_broadcast','file_share'].indexOf(m.subtype) >= 0;
+        const im = okType && !(m.bot_id && m.username && /FS (?:포털|Portal)/.test(m.username)) ? (m.files||[]).filter(function(f){ return f && f.mode !== 'tombstone' && slkIsImg_(f); }) : [];
+        if(im.length){
+          const map = slkImgMap_(), need = im.filter(function(f){ return !map[slkFid_(f)]; }).length;
+          if(need && (st.off || st.n + need > st.cap || Date.now() - st.t0 > 90000)) break outer;
+          const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username || (m.bot_profile && m.bot_profile.name) || ''));
+          slkToChan_(m, String(m.text||''), slkClean_(String(m.text||'')), who, Math.round(+m.ts*1000), ch, C, {noTeam:true});
+          if(m.reply_count){ if(SLK_BATCH) slkBatchFlush_(); try{ slkThreadOne_(ch, C, m, names); }catch(e){ console.error(e); } }   // 360: 글을 다시 쓰면 댓글이 지워지므로 바로 다시 붙임
+          if(st.off) break outer;
+        }
+        latest = m.ts;
+      }
+      if(!j.has_more || !ms.length){ done = true; break; }
+    }
+    if(own){ slkBatchFlush_(); failed = SLK_BATCH.failed; }
+  }finally{ st.cap = capWas; if(own){ SLK_BATCH = null; SLK_REQC = null; } }
+  if(failed) return false;
+  if(latest) props.setProperty('SLK_IMG_CUR_'+ch, String(latest));
+  return done && !st.off;
+}
+/* 364: 지난 사진 다시 받기(사용자 요청 「기존의 사진도 다운받아야 함」) — files:read 권한이 없던 동안 사진이 「(첨부 n개 — Slack 에서 보기)」로만
+ *  들어온 포털 글(원글)과 댓글(slk.th)을 Slack 에서 다시 읽어 사진을 드라이브로 받고 그 자리에 붙임. 채널마다 오래된 글부터,
+ *  어디까지 = 스크립트 속성 SLK_IMGFIX_{채널}(포털 글 시각 ms), 끝 = SLK_IMGFIX_DONE_{채널}. 한 번에 글 20개·사진은 slkImgOf_ 한도(20장·60초).
+ *  권한이 아직 없으면(첫 사진에서 off) 어디까지를 넘기지 않고 멈춤 → 권한을 받은 뒤 처음부터 다시. 팀·사무소방 복사본(s{ts}t)에도 같이 씀. */
+const SLK_ATT_RE = /\n?\(첨부 (\d+)개 — Slack 에서 보기\)$/;
+function slkImgRepair_(names, props, PR){
+  const st = slkImgState_(); let fixed = 0, seen = 0;
+  const chs = Object.keys(SLACK_CH).filter(function(ch){ return SLACK_CH[ch].pr && !PR['SLK_IMGFIX_DONE_'+ch]; });
+  for(let c = 0; c < chs.length; c++){
+    const ch = chs[c], C = SLACK_CH[ch];
+    let cur = +PR['SLK_IMGFIX_'+ch] || 0;
+    const v = dbQuery_('talk/msgs/'+encodeURIComponent(C.pr), 'orderBy=%22ts%22&startAt='+(cur+1)+'&limitToFirst=100') || {};
+    const L = Object.keys(v).map(function(k){ return {k:k, m:v[k]}; }).filter(function(x){ return x.m && +x.m.ts; }).sort(function(a, b){ return +a.m.ts - +b.m.ts; });
+    let stop = false;
+    for(let i = 0; i < L.length; i++){
+      const k = L[i].k, m = L[i].m, s = m.slk || {};
+      const postAtt = s.ch && s.ts && SLK_ATT_RE.test(String(m.text||''));
+      const thAtt = s.ch && s.ts && Array.isArray(s.th) && s.th.some(function(t){ return SLK_ATT_RE.test(String(t.t||'')); });
+      if(postAtt || thAtt){
+        if(seen >= 20 || st.off || st.n + 6 > st.cap || Date.now() - st.t0 > 60000){ stop = true; break; }
+        seen++;
+        let pm = null;
+        try{ const j = slackApi_('conversations.history', {channel:s.ch, latest:s.ts, oldest:s.ts, inclusive:true, limit:1}); pm = (j.messages||[]).filter(function(x){ return x.ts === s.ts; })[0] || null; }
+        catch(e){ console.error('지난 사진 '+ch+' '+s.ts+': '+e); }
+        if(pm && postAtt){
+          const map = slkImgMap_(), imgs = []; let others = 0, pend = false;
+          (pm.files||[]).forEach(function(f){
+            if(!f || f.mode === 'tombstone') return;
+            if(slkIsImg_(f)){ let im = null; try{ im = slkImgOf_(f, C); }catch(e){ console.error(e); } if(im){ if(imgs.length < 10) imgs.push(im); return; } if(!map[slkFid_(f)]) pend = true; }
+            others++;
+          });
+          if(pend){ stop = true; break; }   // 권한 없음·한도 → 이 글부터 다음에
+          if(imgs.length){
+            const t = String(m.text||'').replace(SLK_ATT_RE, '') + (others ? '\n(첨부 ' + others + '개 — Slack 에서 보기)' : '');
+            const rooms = [[C.pr, k]];
+            if(C.type !== 'chan'){
+              const who = slkPerson_(pm.user ? slkUser_(pm.user, names) : (pm.username || (pm.bot_profile && pm.bot_profile.name) || ''));
+              const raw = String(pm.text||''), text = C.type === 'req' ? slkReqText_(pm) : slkClean_(raw);
+              try{ slkTeamRooms_(raw, text, who, C).forEach(function(r){ rooms.push([r, 's'+slkKey_(pm.ts)+'t']); }); }catch(e){}
+            }
+            const upd = {};
+            rooms.forEach(function(rk, i){
+              if(i && !db_('talk/msgs/'+rk[0]+'/'+rk[1]+'/ts')) return;
+              upd['msgs/'+rk[0]+'/'+rk[1]+'/slk/img'] = imgs;
+              upd['msgs/'+rk[0]+'/'+rk[1]+'/text'] = t.trim().slice(0,4000);
+            });
+            dbTalk_(upd); fixed++;
+          }
+        }
+        if(pm && thAtt && pm.reply_count){ try{ slkThreadOne_(ch, C, pm, names); }catch(e){ console.error(e); } if(st.off){ stop = true; break; } }
+      }
+      cur = +m.ts;
+    }
+    if(cur) props.setProperty('SLK_IMGFIX_'+ch, String(cur));
+    if(stop) break;
+    if(L.length < 100) props.setProperty('SLK_IMGFIX_DONE_'+ch, '1');
+  }
+  return fixed;
+}
+/* 360: Slack 스레드 답글(댓글) → 포털 채널 방 글 아래에 표시(사용자 요청 「댓글도 모두 표시」·「해당 건에 대한 대답이 표기되어야 함」).
+ *  원글의 slk.th = [{n,t,at,ts,img?}](최근 100개), slk.thn = 답글 수. 채널 방 글과 팀·사무소방 복사본(있는 것만)에 같이 씀.
+ *  답글 수·마지막 답글 시각이 바뀐 글만 conversations.replies 로 읽음(기억 = talk/slack/thr/{채널}/{글키} = latest_reply).
+ *  최근 14일 원글은 5분마다(이벤트로 답글이 오면 다음 분), 채널 방만 있는 채널(NEW CRM)은 지난 글 전부를 처음 한 번 조금씩 채움. */
+const SLK_THR_DAYS = 14, SLK_THR_MAX = 100;
+function slkThreadOne_(ch, C, pm, names){
+  let j; try{ j = slackApi_('conversations.replies', {channel:ch, ts:pm.ts, limit:200}); }catch(e){ return false; }
+  const out = [];
+  (j.messages||[]).forEach(function(m){
+    if(m.ts === pm.ts) return;
+    if(m.subtype && ['bot_message','thread_broadcast','file_share'].indexOf(m.subtype) < 0) return;
+    const who = slkPerson_(m.user ? slkUser_(m.user, names) : (m.username || (m.bot_profile && m.bot_profile.name) || ''));
+    const imgs = []; let others = 0;
+    (m.files||[]).forEach(function(f){
+      if(!f || f.mode === 'tombstone') return;
+      if(slkIsImg_(f)){ let im = null; try{ im = slkImgOf_(f, C); }catch(e){ console.error(e); } if(im){ if(imgs.length < 6) imgs.push(im); return; } }
+      others++;
+    });
+    const text = slkClean_(String(m.text||''));
+    const t = (text + (others ? (text ? '\n' : '') + '(첨부 ' + others + '개 — Slack 에서 보기)' : '')).trim();
+    if(!t && !imgs.length) return;
+    const r = {n:(who||'Slack').slice(0,40), t:t.slice(0,1500), at:Math.round(+m.ts*1000), ts:m.ts};
+    if(imgs.length) r.img = imgs;
+    out.push(r);
+  });
+  out.sort(function(a, b){ return +a.ts - +b.ts; });
+  const th = out.slice(-SLK_THR_MAX), key = 's'+slkKey_(pm.ts);
+  // 원글이 포털에 있는 방에만 씀(없는 자리에 쓰면 빈 글이 생김)
+  const rooms = [C.pr];
+  if(C.type !== 'chan'){
+    const who = slkPerson_(pm.user ? slkUser_(pm.user, names) : (pm.username || (pm.bot_profile && pm.bot_profile.name) || ''));
+    const raw = String(pm.text||''), text = C.type === 'req' ? slkReqText_(pm) : slkClean_(raw);
+    try{ slkTeamRooms_(raw, text, who, C).forEach(function(r){ rooms.push(r); }); }catch(e){}
+  }
+  const upd = {};
+  rooms.forEach(function(r, i){
+    const k = i ? key+'t' : key;
+    if(!db_('talk/msgs/'+r+'/'+k+'/ts')) return;
+    upd['msgs/'+r+'/'+k+'/slk/th'] = th.length ? th : null;
+    upd['msgs/'+r+'/'+k+'/slk/thn'] = out.length || null;
+  });
+  upd['slack/thr/'+ch+'/'+slkKey_(pm.ts)] = String(pm.latest_reply || pm.ts);
+  if(Object.keys(upd).length) dbTalk_(upd);
+  return true;
+}
+/* 최근 원글 중 답글이 바뀐 것만(한 번에 30개). 돌려줌 = 읽은 스레드 수 */
+function slkThreadSync_(names, since, cap){
+  let n = 0; const all = db_('talk/slack/thr') || {};   // 기억은 한 번에 읽음
+  Object.keys(SLACK_CH).forEach(function(ch){
+    const C = SLACK_CH[ch]; if(!C.pr) return;
+    const seen = all[ch] || {};
+    let cursor = '', page = 0; const parents = [];
+    do{
+      const prm = {channel:ch, oldest:String(since/1000), limit:200}; if(cursor) prm.cursor = cursor;
+      let j; try{ j = slackApi_('conversations.history', prm); }catch(e){ return; }
+      (j.messages||[]).forEach(function(m){ if(m.reply_count && String(seen[slkKey_(m.ts)]||'') !== String(m.latest_reply||m.ts)) parents.push(m); });
+      cursor = j.response_metadata && j.response_metadata.next_cursor || '';
+    }while(cursor && ++page < 3);
+    parents.sort(function(a, b){ return +b.latest_reply - +a.latest_reply; });
+    parents.forEach(function(pm){ if(n >= (cap||30)) return; if(slkThreadOne_(ch, C, pm, names)) n++; });
+  });
+  return n;
+}
+/* NEW CRM 처럼 지난 글 전부를 채운 채널 — 지난 답글도 한 번 채움(최신 글부터 거슬러, 한 번에 25 스레드).
+ *  어디까지 = SLK_THR_CUR_{채널}, 끝 = SLK_THR_DONE_{채널} */
+function slkThreadBackfill_(ch, C, names, props, PR){
+  let latest = PR['SLK_THR_CUR_'+ch] || '', n = 0, done = false;
+  const seen = db_('talk/slack/thr/'+ch) || {};
+  for(let page = 0; page < 5; page++){
+    const prm = {channel:ch, limit:100}; if(latest) prm.latest = latest;
+    const j = slackApi_('conversations.history', prm), ms = j.messages || [];
+    let stop = false;
+    for(let i = 0; i < ms.length; i++){
+      const m = ms[i];
+      if(m.reply_count && String(seen[slkKey_(m.ts)]||'') !== String(m.latest_reply||m.ts)){
+        if(n >= 25){ stop = true; break; }
+        if(!slkThreadOne_(ch, C, m, names)){ stop = true; break; }
+        n++;
+      }
+      latest = m.ts;
+    }
+    if(stop) break;
+    if(!j.has_more || !ms.length){ done = true; break; }
+  }
+  if(latest) props.setProperty('SLK_THR_CUR_'+ch, String(latest));
+  return done;
+}
+function slkChanBackfill_(ch, C, names, since, o){
+  o = o || {};
+  const maxPage = o.pages || 3, t0 = Date.now(), own = !SLK_BATCH;
+  if(own && o.pages){ SLK_BATCH = {upd:{}, ck:[], failed:false, err:''}; SLK_REQC = null; }   // 356: 지난 글이 많을 때 100건씩 한 번에 씀
+  let cursor = '', page = 0, done = true;
+  try{
   do{
-    const prm = {channel:ch, oldest:String(since/1000), limit:200}; if(cursor) prm.cursor = cursor;
+    if(o.budget && Date.now() - t0 > o.budget){ done = false; break; }   // 시간이 모자라면 다음 실행에 처음부터 다시(같은 글은 같은 자리에 덮어씀)
+    const prm = {channel:ch, limit:200}; if(since) prm.oldest = String(since/1000); if(cursor) prm.cursor = cursor;
     const j = slackApi_('conversations.history', prm);
     (j.messages||[]).forEach(function(m){
       if(m.subtype && ['bot_message','thread_broadcast','file_share'].indexOf(m.subtype) < 0) return;
@@ -1653,7 +2133,11 @@ function slkChanBackfill_(ch, C, names, since){
       slkToChan_(m, String(m.text||''), slkClean_(String(m.text||'')), who, Math.round(+m.ts*1000), ch, C, {noTeam:true});
     });
     cursor = j.response_metadata && j.response_metadata.next_cursor || '';
-  }while(cursor && ++page < 3);
+  }while(cursor && ++page < maxPage);
+  if(cursor && page >= maxPage) done = false;
+  if(own && SLK_BATCH){ slkBatchFlush_(); if(SLK_BATCH.failed) done = false; }
+  }finally{ if(own && o.pages){ SLK_BATCH = null; SLK_REQC = null; } }
+  return done;
 }
 /* 현장 마무리 보고(「○○병원 마칩니다」)에 열린 요청의 기관명이 있으면 요청에 표시 — 자동으로 닫지는 않음 */
 /* 215: 현장 글(#group-sysmex-talk)의 기관명이 열린 요청과 맞으면 (사용자 결정 2026-11-09)
@@ -1879,15 +2363,26 @@ function slackAct_(req){
   const r = db_('talk/slack/req/'+id); if(!r || !SLACK_CH[r.ch]) return {ok:false,err:'요청이 없습니다',ver:NOTIFY_VER};
   const op = String(req.op||''), name = String(me.name||'').slice(0,20), text = String(req.text||'').trim().slice(0,1500);
   // 211: ✅ 확인은 승인된 직원 누구나 (근무표대로 안 하는 경우가 많음 — 사용자 결정)
-  const post = function(t){ return slackApi_('chat.postMessage',{channel:r.ch, thread_ts:r.ts, text:t, username:name+' (FS Portal)', unfurl_links:false}, true); };
+  const post = function(t){ const prm = {channel:r.ch, thread_ts:r.ts, text:t, username:name+' (FS Portal)', unfurl_links:false}; if(op === 'reply' && req.bc) prm.reply_broadcast = true; return slackApi_('chat.postMessage', prm, true); };
   const now = Date.now(), patch = {};
   if(r.multi && op !== 'claim' && op !== 'ack' && op !== 'done' && op !== 'reopen') return {ok:false,err:'야간 인계 요약 글은 스레드 회신 대신 담당·완료만 할 수 있습니다',ver:NOTIFY_VER};
+  /* 370(사용자 의견 「포털에서 회신했는데 Slack 에 안 감」): ① 원래 글이 지워졌거나(CSO 가 지우고 다시 올림) 다른 글이면 스레드 답글이 보이지 않는 곳에 달림 → 보내기 전에 원래 글을 확인
+     ② Slack 오류를 「서버 오류」 대신 원인 문구로(357 과 같은 slkErrText_) ③ 보낸 답글의 Slack 주소를 돌려줘 바로 확인 */
+  const C0 = SLACK_CH[r.ch];
+  if(!r.multi && (op === 'reply' || op === 'claim' || op === 'ack')){
+    let pj = null; try{ pj = slackApi_('conversations.replies', {channel:r.ch, ts:r.ts, limit:1}); }catch(e){ const m = String(e.message||e); if(/thread_not_found|message_not_found/.test(m)) pj = {messages:[]}; else return {ok:false,err:slkErrText_(m, C0),ver:NOTIFY_VER}; }
+    const pm = (pj.messages||[])[0];
+    if(!pm || pm.ts !== r.ts || pm.subtype === 'tombstone') return {ok:false,err:'Slack 원래 글을 찾지 못했습니다(지워졌거나 다시 올라온 글) — 「Slack에서 열기」로 확인해 주세요. 몇 분 뒤 다시 하면 새 글로 맞춰질 수 있습니다.',ver:NOTIFY_VER};
+  }
+  try{
   if(op === 'claim'){
     if(!r.multi){ slackApi_('reactions.add',{channel:r.ch, timestamp:r.ts, name:'eyes'}, true); post('👀 '+name+'님이 담당합니다'+(text?'\n'+text:'')); }
     patch.st = 'doing'; patch.who = name; patch.whoAt = now;
   }else if(op === 'reply'){
     if(!text) return {ok:false,err:'내용이 비었습니다',ver:NOTIFY_VER};
-    const j = post(text); patch['th/'+slkKey_(j.ts)] = {n:name, t:text, at:now, p:true};
+    const j = post(text); if(!j || !j.ts) return {ok:false,err:'Slack 전송 실패',ver:NOTIFY_VER};
+    let url = ''; try{ url = (slackApi_('chat.getPermalink', {channel:r.ch, message_ts:j.ts}) || {}).permalink || ''; }catch(e){}
+    patch['th/'+slkKey_(j.ts)] = {n:name, t:text, at:now, p:true, u:url.slice(0,300)||null, bc:req.bc?true:null}; patch.rurl = url.slice(0,300)||null;
     if(r.st === 'new'){ patch.st = 'doing'; patch.who = r.who || name; patch.whoAt = now; }
   }else if(op === 'ack'){   // 210: ✅ = 확인(접수)
     if(!r.multi){ try{ slackApi_('reactions.add',{channel:r.ch, timestamp:r.ts, name:'white_check_mark'}, true); }catch(e){} post('✅ '+name+' 확인'+(text?'\n'+text:'')); }
@@ -1897,9 +2392,10 @@ function slackAct_(req){
   }else if(op === 'reopen'){
     patch.st = 'doing'; patch.doneAt = null; patch.doneBy = null; patch.ackDone = null; patch.vp = null; patch.thFin = null; patch.thA = now;   // 339: 다시 열기 전 댓글로 다시 닫지 않음
   }else return {ok:false,err:'bad op',ver:NOTIFY_VER};
+  }catch(e){ console.error(e); return {ok:false,err:slkErrText_(String(e.message||e), C0),ver:NOTIFY_VER}; }   // 370
   dbPatch_('talk/slack/req/'+id, patch);
   if(op === 'ack'){ try{ slkAckSiblings_(dbQuery_('talk/slack/req','orderBy="at"&startAt='+(Date.now()-3*864e5)) || {}, id, r, patch.ack); }catch(e){} }   // 282: 같은 건 다른 채널 요청도
-  return {ok:true,ver:NOTIFY_VER};
+  return {ok:true,url:patch.rurl||null,ver:NOTIFY_VER};
 }
 /* =====================================================================
  * 317: 부품 출고 신청(#group-부품출고신청_seoul) → 포털 FSOM 팀방 (사용자 지시 2026-12-04)
@@ -1950,7 +2446,7 @@ function slkPartsOne_(m, ch, C, names){
   const head = '부품 출고 신청'+(f.rush ? ' · 급송' : '')+(f.hosp || f.dest ? ' · '+(f.hosp || f.dest) : '');
   const v = {uid:'slack', name:(who||'Slack').slice(0,40), text:text.slice(0,4000), ts:at, slk:{ch:ch, ts:m.ts, cn:C.name}, pt:id};
   const upd = {}; upd[C.room+'/s'+slkKey_(m.ts)+'p'] = v; slkMsgWrite_(upd, []);
-  SLK_PUSHQ.push({rooms:[C.room], name:v.name, text:head, at:at});
+  SLK_PUSHQ.push({rooms:[C.room], name:v.name, text:head, at:at, k:'s'+slkKey_(m.ts)+'p'});
 }
 /* 318: 지난 신청 가져오기 — since(YYYY-MM-DD, 서울 0시)부터 지금까지 채널 맨 위 글 중 신청 양식인 것을 완료(old)로.
  *  실제 출고일을 알 수 없어 출고일 = 신청일, 출고 메모 「Slack 이전 자료」(출고 목록 엑셀에 들어감 — 사용자 결정). 이미 있는 신청(최근 3일 자동 가져오기 등)은 그대로 둠 */

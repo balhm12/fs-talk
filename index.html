@@ -113,11 +113,12 @@ html[data-theme=dark] .li.on .nm{color:var(--link)}
 .navfoot .brandlogo{height:18px}
 @media (pointer:coarse),(max-width:820px){.navfoot{display:flex}}
 @media (pointer:coarse){.navfoot{font-size:14px;gap:8px;padding:28px 0 14px}.navfoot .brandlogo{height:28px}}   /* 휴대폰: 로고·문구 크게 (비율은 360:110 고정) */
-.inst{margin:0 10px 10px;background:var(--sel);border:1px solid var(--selline);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;position:relative}
+.inst{word-break:keep-all;margin:0 10px 10px;background:var(--sel);border:1px solid var(--selline);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;position:relative}
 .inst b{display:block;font-size:14px;margin-bottom:4px;color:var(--navy)}
 .inst ol{margin:4px 0 0;padding-left:18px}
 .inst .x{position:absolute;top:6px;right:8px;background:none;border:0;font-size:18px;color:var(--sub)}
 .inst .btn{margin-top:8px}
+.inst .instbt{display:flex;flex-wrap:wrap;gap:8px}.inst .instbt .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
 /* 아바타 */
 .av{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;letter-spacing:-.5px}
 .av.sq{border-radius:12px;font-size:12px}
@@ -193,6 +194,11 @@ html[data-theme=dark] .li.on .nm{color:var(--link)}
 .aiwait{color:var(--sub);font-size:13px;padding:10px 0}
 .aimeta{font-size:12px;color:var(--sub);margin:4px 0 6px}
 .aibody{white-space:pre-wrap;line-height:1.6;font-size:14px;background:var(--soft);border-radius:10px;padding:12px 14px;max-height:52vh;overflow:auto}
+/* 367: 요약 기간 직접 지정 */
+.aird{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;font-size:13px;color:var(--sub)}
+.aird input[type=date]{font-size:16px;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font-family:inherit}
+.aird .btn{min-height:44px;font-size:13px}
+@media (max-width:820px){.aird input[type=date]{flex:1 1 130px;min-width:0}.aird .btn{flex:1 1 100%}}
 .aiacts{display:flex;gap:6px;margin-top:8px}
 .aiacts .btn{width:auto!important;margin:0!important;padding:7px 12px!important;font-size:13px}
 .aifoot{font-size:11px;color:var(--sub);margin-top:10px;line-height:1.5}
@@ -1444,6 +1450,7 @@ html[data-theme=dark] .cins{background:#16273A}html[data-theme=dark] .cins b{col
   #newRoomBtn .bi svg{width:20px;height:20px}
   .inst{padding:9px 40px 9px 12px!important;font-size:12.5px!important;line-height:1.45!important}
   .inst .x{width:36px;height:36px;top:50%!important;transform:translateY(-50%);right:2px!important}
+  .inst:not(.mini) .x{top:2px!important;transform:none}
 }
 /* 조직도 오른쪽 버튼(전화·1:1): 테두리 없이 아이콘만 — 이름이 먼저 보이게(누르는 범위 40px은 유지) */
 .obpa button{border:0!important;background:transparent!important;color:var(--blue);box-shadow:none!important;border-radius:50%!important}
@@ -1718,9 +1725,10 @@ html[data-theme=dark] .stalk b{color:#8CC4F5}
 .mutemk{position:absolute;right:6px;bottom:18px;width:16px;height:16px;border-radius:50%;background:#C62F34;color:#fff;display:flex;align-items:center;justify-content:center}.mutemk svg{width:11px;height:11px}#rChat,#tChat{position:relative}
 .ralrow{display:flex;align-items:center;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);min-height:44px}.ralrow .ralt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ralrow .ralt b{font-size:15px}.ralrow .ralt small{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ralrow.raltop{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 4px;background:var(--soft)}.ralrow.dim{opacity:.55}.ralg{margin:14px 0 2px;font-size:12px;font-weight:700;color:var(--sub)}
 .slkrr{font-weight:700;color:#C62F34}html[data-theme=dark] .slkrr{color:#FF8A80}.slkrrb b{color:#C62F34}html[data-theme=dark] .slkrrb b{color:#FF8A80}
+.sthr{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;min-width:200px}.sthrh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--sub)}.sthrl{color:#005BAC;font-weight:600;text-decoration:none;padding:4px 0}html[data-theme=dark] .sthrl{color:#8CC4F5}.sthrm{font-size:12px;color:var(--sub)}.sthrr{padding-left:10px;border-left:2px solid var(--line)}.sthrn{display:flex;gap:6px;align-items:baseline;font-size:13px}.sthrn span{font-size:11px;color:var(--sub)}.sthrt{font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin-top:2px}.sthri{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.bubble .sthri a.img img{width:auto!important;height:auto!important;max-width:150px;max-height:150px}@media (pointer:coarse){.sthrl{padding:12px 0;margin:-8px 0}}
+.slkatt{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-top:6px;padding:8px 12px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:#005BAC;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;max-width:100%}.slkatt:hover{border-color:#005BAC}.slkatt.off{color:var(--sub);cursor:default;font-weight:500}html[data-theme=dark] .slkatt{color:#8CC4F5}html[data-theme=dark] .slkatt.off{color:var(--sub)}@media (pointer:coarse){.slkatt{min-height:44px}}
 .slkout{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:3px 4px 0;font-size:12px;font-weight:600;color:#611F69}.row.mine .slkout{justify-content:flex-end}.slkout a{color:#005BAC;text-decoration:none;font-weight:600;min-height:28px;display:inline-flex;align-items:center}html[data-theme=dark] .slkout{color:#D6A8D8}html[data-theme=dark] .slkout a{color:#8CC4F5}
 .slkcm{display:block;margin-top:3px;font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.slkroomth{margin:3px 0 0 4px;font-size:12.5px;max-width:520px}.slkroomth>summary{cursor:pointer;color:var(--sub);font-weight:600;min-height:28px;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slkroomth[open]>summary{white-space:normal}.slkroomth .slkm{margin-top:4px;font-size:13px}
 .slkroomack{margin:2px 0 0 4px;font-size:12px;font-weight:600;color:#1E7A24}html[data-theme=dark] .slkroomack{color:#6FD27A}
 /* 243: 처음 로딩 화면 — 가운데(.gate 의 flex-start 덮어씀) + 막대 대신 스켈레톤 카드 */
 .gate.splash{align-items:center}.gate.splash>.splbox{margin:auto}
@@ -1900,6 +1908,7 @@ html[data-theme=dark] .slkstk.warn b{color:#FF8A85}
 .slkunkr{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.slkunkm{font-size:12px;color:var(--sub)}.slkunkt{font-size:14px;margin:2px 0 6px;word-break:keep-all}
 .slkunkc{display:flex;gap:6px;flex-wrap:wrap}.slkunkc .chip.on,.slkstp .chip.on{background:#005BAC!important;border-color:#005BAC!important;color:#fff!important}.slkunkc .chip{min-height:36px;min-width:56px}@media (pointer:coarse){.slkunkc .chip{min-height:44px}}
 /* 312 대화방 관리 */
+.rxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 24px}.rxbar select{min-height:40px;font:inherit;font-size:15px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text)}.rxbar label{font-size:13px;color:var(--sub)}.rxst{display:block;min-height:18px;margin:-14px 0 10px;font-size:13px;color:var(--sub)}.rxnote{margin-top:4px}@media (pointer:coarse){.rxbar select{min-height:44px}}
 .rmtab{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:6px 0 10px}
 .rmrow{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;background:var(--panel);border:0;border-top:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}
 .rmrow:first-child{border-top:0}.rmrow:hover{background:var(--hover,rgba(0,91,172,.05))}
@@ -2013,6 +2022,36 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 .ralsubh{font-size:12px;font-weight:700;color:var(--sub);margin:8px 0 2px}
 .ralsubp{display:block;font-size:12px;color:var(--sub);margin:0 0 4px;line-height:1.45}
 .ralrow.sub b{font-size:14px}
+/* ===== 343: 휴대폰 대화방·포털 안 앱 머리 — 뒤로+홈 한 알약(사용자 선택 B안, 2026-12-08). PC(821px 이상)는 그대로 ===== */
+.navpill,.navr{display:contents}
+.navhome{display:none}
+@media (max-width:820px){
+  .app.v-room .top{background:var(--bg);border-bottom:0;gap:8px}
+  .app.v-room .top #topAv{display:none}
+  .app.v-room .top>div:has(#title){text-align:center}
+  .app.v-room .navpill,.app.v-room .navr,#appView .navpill,#appView .navr{display:flex;align-items:center;flex:0 0 auto;gap:0;height:48px;padding:0 2px;border-radius:24px;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 10px rgba(16,30,54,.10)}
+  html[data-theme=dark] .app.v-room .navpill,html[data-theme=dark] .app.v-room .navr,html[data-theme=dark] #appView .navpill,html[data-theme=dark] #appView .navr{box-shadow:none}
+  .app.v-room .navhome,#appView .navhome{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;background:none;border:0;border-radius:22px;color:var(--strong);position:relative;flex:0 0 auto}
+  .navpill .navhome::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:var(--line)}
+  .app.v-room .top .menu{color:var(--strong);border-radius:22px}
+  .app.v-room .top .navr .tb.lbd{height:44px;min-width:44px;width:44px;padding:0;border-radius:22px;color:var(--strong)}
+  .app.v-room .top .navr .tbl{display:none}
+  #appView .navpill .appbk,#appView .navr .appbtn{width:44px;height:44px;border:0;background:none;border-radius:22px}
+  html[data-fs=l] .app.v-room .navhome,html[data-fs=l] #appView .navhome,html[data-fs=l] .app.v-room .top .navr .tb.lbd,html[data-fs=l] #appView .navpill .appbk,html[data-fs=l] #appView .navr .appbtn{width:calc(44px / 1.08);min-width:calc(44px / 1.08);height:calc(44px / 1.08)}
+  html[data-fs=xl] .app.v-room .navhome,html[data-fs=xl] #appView .navhome,html[data-fs=xl] .app.v-room .top .navr .tb.lbd,html[data-fs=xl] #appView .navpill .appbk,html[data-fs=xl] #appView .navr .appbtn{width:calc(44px / 1.17);min-width:calc(44px / 1.17);height:calc(44px / 1.17)}
+}
+/* 349: 후속 조치 줄의 구분 칩 — 점수 기준(저점수)·서술형 부정 의견 */
+.vtag{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.vtg{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;line-height:1.5}
+.vtg.low{background:var(--st-new-bg);color:var(--st-new-fg)}
+.vtg.neg{background:var(--st-doing-bg);color:var(--st-doing-fg)}
+.pdiag{border:1px solid var(--line);border-radius:10px;margin:12px 0 8px;overflow:hidden}
+.pdr{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;font-size:13px;border-top:1px solid var(--line)}
+.pdr:first-child{border-top:0}.pdr span{color:var(--sub);flex-shrink:0;white-space:nowrap}#pCard .pdiag+.hp{text-align:left;font-size:13px;line-height:1.6}.pdr b{font-weight:600;text-align:right;word-break:break-all}
+.pdbt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pdbt .btn{min-height:44px}
+.slkbc{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-height:44px;font-size:14px;cursor:pointer}.slkbc input{width:18px;height:18px;margin:0}.slkbc small{flex-basis:100%;color:var(--sub);font-size:12px;padding-left:24px}
+.slkreerr{margin:6px 0 0;padding:8px 10px;border-radius:8px;border:1px solid var(--btn-danger-line,#E7413E);color:var(--btn-danger-fg,#B42318);font-size:13px;line-height:1.45}
+.slkm .slkthu{display:block;margin:2px 0 0;padding:6px 0;text-align:left;font-size:13px}
 </style>
 
 </head>
@@ -2133,17 +2172,17 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
   </aside>
   <main class="main">
     <div class="top">
-      <button class="menu" id="backBtn" aria-label="목록으로" data-ic="back"></button>
+      <span class="navpill"><button class="menu" id="backBtn" aria-label="목록으로" data-ic="back"></button><button class="navhome" id="homeBtn" aria-label="홈으로" title="홈" data-ic="home"></button></span>
       <div id="topAv"></div>
       <div><h2 id="title"></h2><div class="desc" id="desc"></div></div>
       <div class="grow"></div>
-      <button class="tb" id="rsBtn" title="이 방에서 찾기 (Ctrl+F)" aria-label="이 방에서 찾기" hidden data-ic="search"></button>
+      <span class="navr"><button class="tb" id="rsBtn" title="이 방에서 찾기 (Ctrl+F)" aria-label="이 방에서 찾기" hidden data-ic="search"></button>
       <button class="tb" id="favBtn" title="즐겨찾기" aria-label="즐겨찾기" hidden data-ic="star"></button>
       <button class="tb" id="aiBtn" title="AI로 대화 요약" aria-label="AI로 대화 요약" hidden data-ic="sparkles"></button>
       <button class="tb" id="popBtn" title="이 대화방을 작은 새 창으로 열기" aria-label="새 창으로 열기" hidden data-ic="popout"></button>
       <button class="tb" id="muteBtn" title="이 방 알림 켜기·끄기" aria-label="이 방 알림" aria-pressed="false" hidden data-ic="bell"></button>
       <button class="tb" id="infoBtn" title="대화방 정보·참여자" aria-label="대화방 정보·참여자" data-ic="info"></button>
-      <button class="tb" id="chMoreBtn" title="더 보기 — 즐겨찾기·이 방 알림·AI 요약" aria-label="더 보기" aria-haspopup="dialog" hidden data-ic="more"></button>
+      <button class="tb" id="chMoreBtn" title="더 보기 — 즐겨찾기·이 방 알림·AI 요약·엑셀·FAQ 받기" aria-label="더 보기" aria-haspopup="dialog" hidden data-ic="more"></button></span>
     </div>
     <div class="banner" id="banner" hidden></div>
 
@@ -2202,10 +2241,10 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
     <section class="view" id="orgView"><div class="home ob" id="orgBody"></div></section>
     <section class="view" id="menuView"><div class="home ob" id="menuBody"></div></section>
     <section class="view" id="appView">
-      <div class="apphd"><button class="appbk" id="appBack" aria-label="뒤로"><span data-ic="back"></span></button><span class="appic" id="appIc"></span><b id="appTitle"></b>
+      <div class="apphd"><span class="navpill"><button class="appbk" id="appBack" aria-label="뒤로"><span data-ic="back"></span></button><button class="navhome" id="appHome" aria-label="홈으로" title="홈"><span data-ic="home"></span></button></span><span class="appic" id="appIc"></span><b id="appTitle"></b>
         <span class="apptabs" id="appTabs"></span><span class="grow"></span>
-        <button class="appbtn" id="appReload" title="새로고침" aria-label="새로고침"><span data-ic="refresh"></span></button>
-        <button class="appbtn" id="appPop" title="새 창으로 열기" aria-label="새 창으로 열기"><span data-ic="popout"></span></button></div>
+        <span class="navr"><button class="appbtn" id="appReload" title="새로고침" aria-label="새로고침"><span data-ic="refresh"></span></button>
+        <button class="appbtn" id="appPop" title="새 창으로 열기" aria-label="새 창으로 열기"><span data-ic="popout"></span></button></span></div>
       <div class="appnote" id="appNote" hidden></div>
       <div class="appframes" id="appFrames"></div>
     </section>
@@ -2251,7 +2290,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-07.339";
+const APP_VERSION="2026-12-21.375";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -2278,9 +2317,10 @@ const ROOMS=[
   {id:"fsom",name:"FSOM Team",icon:"O",desc:"FSOM 팀방",grp:"팀"},
   {id:"sk_cso",name:"CSO 요청",icon:"#",desc:"Slack #handover-cso-fsg · 여기서 쓴 글은 Slack 채널로 나갑니다",grp:"Slack",ch:"handover-cso-fsg"},
   {id:"sk_night",name:"CS쉐어링 요청",icon:"#",desc:"Slack #handover-cssharing-fsg · 여기서 쓴 글은 Slack 채널로 나갑니다",grp:"Slack",ch:"handover-cssharing-fsg"},
-  {id:"sk_talk",name:"group-sysmex-talk",icon:"#",desc:"Slack #group-sysmex-talk · 여기서 쓴 글은 Slack 채널로 나갑니다",grp:"Slack",ch:"group-sysmex-talk"}
+  {id:"sk_talk",name:"group-sysmex-talk",icon:"#",desc:"Slack #group-sysmex-talk · 여기서 쓴 글은 Slack 채널로 나갑니다",grp:"Slack",ch:"group-sysmex-talk"},
+  {id:"sk_crm",name:"NEW CRM 오류 개선",icon:"#",desc:"Slack #new-crm-fs-오류-개선 · 여기서 쓴 글은 Slack 채널로 나갑니다",grp:"Slack",ch:"new-crm-fs-오류-개선"}
 ];
-const isSk=id=>/^sk_(cso|night|talk)$/.test(String(id||""));
+const isSk=id=>/^sk_(cso|night|talk|crm)$/.test(String(id||""));
 /* 312: 관리자가 포털에서 바꾸는 대화방 설정 talk/roomcfg/{방} = {n 이름, d 설명, t {팀:true} 볼 수 있는 팀, x 숨김, o 순서, c 만든 시각}.
  * t 가 있으면 그 팀만 보고 쓴다(규칙 talk/msgs/$room·서버 canReadFixedRoom_ 와 같은 조건), 없으면 예전 고정 규칙(ROOM_SCOPE). 새 방 id = r_xxxx. 글은 지우지 않고 숨김(x)만 */
 const BASE_ROOMS=ROOMS.map(r=>Object.assign({},r));
@@ -2454,7 +2494,7 @@ auth.onAuthStateChanged(u=>{
   if(!u){auth.signInAnonymously().catch(e=>{$("loadMsg").textContent="로그인 실패: "+(e.code||e.message)+" — 새로고침해 주세요.";});return;}
   uid=u.uid;$("myUid").textContent="문의용 기기 번호: "+uid;
   watchRoster();
-  R("admins/"+uid).on("value",s=>{isAdmin=s.val()===true;if(isAdmin&&started)try{kpiLeadStart();}catch(e){}if(!isAdmin)adminSync();applyMe();renderBoardCards();if(view==="home")renderHome();if(started)renderNav();if(isAdmin&&started)watchUsers();if(started)myRooms().forEach(r=>watchRoom(r.id));});
+  R("admins/"+uid).on("value",s=>{isAdmin=s.val()===true;if(isAdmin&&started)try{kpiLeadStart();}catch(e){}if(isAdmin&&started)setTimeout(silKeyPublish,6000);if(!isAdmin)adminSync();applyMe();renderBoardCards();if(view==="home")renderHome();if(started)renderNav();if(isAdmin&&started)watchUsers();if(started)myRooms().forEach(r=>watchRoom(r.id));});
   R("users/"+uid).on("value",s=>{meLoaded=true;me=s.val();if(me&&me.status==="approved"&&rosterDenied)watchRoster();applyMe();},err=>{$("loadMsg").textContent="데이터베이스 연결 실패("+(err&&err.code||"")+"). 관리자에게 알려 주세요.";show("gLoad",true);});
 });
 let meLoaded=false;
@@ -2579,7 +2619,7 @@ function applyMe(){
     }else if(me.status==="pending"){
       show("gReg",false);show("gWait",true);show("app",false);
       $("waitMsg").textContent=me.name+" ("+me.team+(me.office?" · "+me.office:"")+") 님의 등록 요청을 보냈습니다. 관리자가 승인하면 이 화면이 자동으로 바뀝니다.";
-      try{const w=$("waitInst");if(!isStandalone()){w.hidden=false;w.innerHTML="<b>기다리는 동안</b> 홈 화면에 FS Portal을 추가해 두세요. 앱처럼 열리고 알림도 받아요.<br>"+(isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」":"브라우저 메뉴(⋮) → 「홈 화면에 추가」 또는 「앱 설치」")+"<br><small>홈 화면 앱은 처음 열 때 「쓰던 기기가 있어요」로 연결하면 승인 없이 바로 열려요.</small>";}}catch(e){}
+      try{const w=$("waitInst");if(!isStandalone()){w.hidden=false;w.innerHTML=(isAndroid?"<b>기다리는 동안</b> "+AND_HD+".<br>":"<b>기다리는 동안</b> 홈 화면에 FS Portal을 추가해 두세요. 앱처럼 열리고 알림도 받아요.<br>")+(isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」":(isAndroid?AND_INST:"브라우저 메뉴(⋮) → 「홈 화면에 추가」 또는 「앱 설치」"))+"<br><small>홈 화면 앱은 처음 열 때 「쓰던 기기가 있어요」로 연결하면 승인 없이 바로 열려요.</small>";}}catch(e){}
     }else if(me.status==="approved"&&!isAdmin&&rosterList().length&&!rosterList().some(p=>p.name===me.name&&p.team===me.team)){
       show("gReg",false);show("gWait",true);show("app",false);
       $("waitMsg").textContent="직원 명단에 없는 사용자입니다. FSS팀(관리자)에게 문의하세요.";$("reRegBtn").hidden=true;
@@ -2693,6 +2733,7 @@ function start(){
   const kpiSave=()=>{try{localStorage.setItem("fstalk-kpi-cache",JSON.stringify({k:myKey,svc:kpiSvc,me:kpiMe}));}catch(e){}};
   R("kpisvc").on("value",s=>{kpiSvc=s.val();kpiSave();renderKpi();},()=>{});
   R("kpistaff").on("value",s=>kpiStaffGot(s.val()),()=>{});
+  R("silkey").on("value",s=>silKeyGot(s.val()),()=>{});   // 374: 실마리 열쇠 — 승인된 직원 모두, 비밀번호 입력 없이
   setTimeout(kpiLeadStart,1600);   // 관리자 여부·명단(팀장 여부)이 온 뒤에(관리자 여부가 늦게 오면 admins 받을 때 다시)
   R("posters").on("value",s=>{posters=s.val()||{};try{renderPoster();renderBrief();}catch(e){}},()=>{});
   R("kpime/"+myKey).on("value",s=>{kpiMe=s.val();kpiSave();renderKpi();},()=>{});
@@ -2740,8 +2781,8 @@ function watchRoom(id){
   if(watched.has(id))return;watched.add(id);
   if(ROOMS.some(r=>r.id===id))R("pins/"+id).on("value",s=>{const v=s.val();if(v)pins[id]=v;else delete pins[id];renderPin();renderNav();},()=>{delete pins[id];});   // 고정 글도 그 방을 볼 수 있는 사람만 (159)
   // 259: 읽음·반응은 내 방 것만, 반응은 최근 90일 글(+Slack 글)만 — 예전엔 모든 방 전체를 받았음
-  R("reads/"+id).on("value",s=>{const v=s.val();if(v)reads[id]=v;else delete reads[id];schedule();},()=>{});
-  R("reacts/"+id).orderByKey().startAt(pushKeyAt(Date.now()-90*864e5)).on("value",s=>{const v=s.val();if(v)reacts[id]=v;else delete reacts[id];schedule();},()=>{});
+  R("reads/"+id).on("value",s=>{const v=s.val();if(v)reads[id]=v;else delete reads[id];schedule(1);},()=>{});
+  R("reacts/"+id).orderByKey().startAt(pushKeyAt(Date.now()-90*864e5)).on("value",s=>{const v=s.val();if(v)reacts[id]=v;else delete reacts[id];schedule(1);},()=>{});
   const q=R("msgs/"+id).orderByChild("ts").limitToLast(perRoom(id));
   const stop=()=>{watched.delete(id);msgs=msgs.filter(m=>{if(m.room===id){byId.delete(m.id);return false;}return true;});schedule();};   // 읽기 권한이 없어지면(그룹에서 빠짐 등) 정리 → 다시 초대되면 새로 연결
   q.on("child_added",s=>{addMsg(id,s.key,s.val());},stop);
@@ -2759,7 +2800,7 @@ function watchGroup(id){
 }
 function parseMsg(v){
   if(!v||typeof v.text!=="string")return null;
-  return {text:v.text,ts:+v.ts||Date.now(),author:String(v.uid||""),name:String(v.name||""),
+  return {text:v.text==null?"":v.text,ts:+v.ts||Date.now(),author:String(v.uid||""),name:String(v.name||""),
     re:v.re&&typeof v.re==="object"&&v.re.id?v.re:null,edited:+v.edited||0,
     file:v.file&&typeof v.file==="object"&&v.file.id?v.file:null,tn:v.tn===true,slk:v.slk&&typeof v.slk==="object"?v.slk:null,pt:typeof v.pt==="string"&&/^pt_\d+_\d+$/.test(v.pt)?v.pt:null};   // 317: pt = 부품 출고 신청 id(FSOM 팀방)   // slk = Slack #group-sysmex-talk 에서 서버가 옮긴 글(200)
 }
@@ -2769,11 +2810,16 @@ function addMsg(roomId,key,v){
   byId.set(key,m);
   if(msgs.length&&m.ts<msgs[msgs.length-1].ts){let lo=0,hi=msgs.length;while(lo<hi){const mid=(lo+hi)>>1;if(msgs[mid].ts<=m.ts)lo=mid+1;else hi=mid;}msgs.splice(lo,0,m);}   // 시간 순 자리에 끼워 넣기 (매번 전체 정렬하지 않음)
   else msgs.push(m);
-  schedule();
+  schedule(1);
 }
-function schedule(){if(renderQ)return;renderQ=true;requestAnimationFrame(()=>{renderQ=false;refresh();});}
-function refresh(){
-  if(view==="chat"&&room){renderMsgs(false);renderPin();if(!(isM()&&mList))markSeen();}
+/* 339(06-B 병목 2): 새 글·읽음·반응으로 온 다시 그리기(schedule(1))는 바뀐 글 줄만 다시 만든다. 그 밖의 호출(schedule()·refresh() 직접)은 예전처럼 방 전체 */
+let schedFull=false;
+function schedule(k){if(!k)schedFull=true;if(renderQ)return;renderQ=true;requestAnimationFrame(()=>{renderQ=false;const f=schedFull;schedFull=false;refresh(!f);});}
+/* 다시 그릴 때 그대로인 요소는 두고, 없어진 것만 빼고 새 것만 끼운다(순서 = out) */
+function domSync(box,out){const want=new Set(out);let cur=box.firstChild;const skip=()=>{while(cur&&!want.has(cur)){const x=cur.nextSibling;cur.remove();cur=x;}};
+  for(const n of out){skip();if(n===cur)cur=cur.nextSibling;else box.insertBefore(n,cur);}skip();}
+function refresh(keep){
+  if(view==="chat"&&room){renderMsgs(false,keep===true);renderPin();if(!(isM()&&mList))markSeen();}
   else if(view==="search")renderSearch();
   else if(view==="home")updateHome();
   else if(view==="saved")renderSaved();
@@ -2823,7 +2869,7 @@ const hm=d=>{const h=d.getHours();return (h<12?"오전 ":"오후 ")+((h%12)||12)
 let pendingCount=0,listTab="rooms";
 /* 팀 색: 시스멕스 팔레트(파랑·하늘·녹색·주황·퍼플·마젠타)와 그 톤만 사용 */
 const TEAM_COLOR={"고객접점부문":"#2B3A4A","FSG":"#00457F","FS WEST":"#007FAE","FS EAST":"#D08A00","FS CENTRAL":"#7E49DC","FS SOUTH":"#2E9E35","FSS Team":"#C232CB","FSOM Team":"#3A78C2"};
-const ROOM_LOOK={all:["전체","#00457F","globe"],notice:["전체공지","#E7413E","megaphone"],ts:["FS","#005BAC","wrench"],cs:["CS","#0094C6","headset"],west:["W","#0094C6"],east:["E","#D08A00"],central:["C","#7E49DC"],daejeon:["대전","#9A70E3"],gwangju:["광주","#9A70E3"],south:["S","#2E9E35"],busan:["부산","#4DB353"],daegu:["대구","#4DB353"],fss:["FSS","#C232CB"],fsom:["OM","#3A78C2"],sk_cso:["CSO","#611F69"],sk_night:["야간","#611F69"],sk_talk:["Talk","#611F69"]};
+const ROOM_LOOK={all:["전체","#00457F","globe"],notice:["전체공지","#E7413E","megaphone"],ts:["FS","#005BAC","wrench"],cs:["CS","#0094C6","headset"],west:["W","#0094C6"],east:["E","#D08A00"],central:["C","#7E49DC"],daejeon:["대전","#9A70E3"],gwangju:["광주","#9A70E3"],south:["S","#2E9E35"],busan:["부산","#4DB353"],daegu:["대구","#4DB353"],fss:["FSS","#C232CB"],fsom:["OM","#3A78C2"],sk_cso:["CSO","#611F69"],sk_night:["야간","#611F69"],sk_talk:["Talk","#611F69"],sk_crm:["CRM","#611F69"]};
 const ROOM_SCOPE={west:["FS WEST"],east:["FS EAST"],central:["FS CENTRAL"],daejeon:["FS CENTRAL","대전"],gwangju:["FS CENTRAL","광주"],south:["FS SOUTH"],busan:["FS SOUTH","부산"],daegu:["FS SOUTH","대구"],fss:["FSS Team"],fsom:["FSOM Team"]};
 function personTeam(name){const p=rosterList().find(x=>x.name===name);return p||null;}
 function avatar(label,color,cls){const a=el("div","av"+(cls?" "+cls:""),label);a.style.background=color;return a;}
@@ -2851,7 +2897,7 @@ function slkReadElse(m){if(!m.slk||!/^s/.test(m.id||""))return false;
 const isUnread=(m,id)=>!isMine(m)&&m.ts>Math.max(myRead(id),readFor(m))&&!slkReadElse(m);
 function unread(id){return msgs.filter(m=>inRoom(m,id)&&isUnread(m,id)).length;}
 /* 239: 안 읽은 숫자는 Slack 채널 방(CSO·CS쉐어링·group-sysmex-talk)만 — 다른 고정 방(팀·사무소·공지·FS)은 관리자만 숫자가 보임(사용자 요청). 1:1·그룹 대화는 그대로 */
-function showUnr(id){return isAdmin||!ROOMS.some(x=>x.id===id)||/^sk_(cso|night|talk)$/.test(id);}
+function showUnr(id){return isAdmin||!ROOMS.some(x=>x.id===id)||/^sk_(cso|night|talk|crm)$/.test(id);}
 function unreadMention(id){return msgs.some(m=>inRoom(m,id)&&isUnread(m,id)&&mentionsMe(m));}
 /* 336: group-sysmex-talk(그룹톡) 팀별 알림 — 글의 팀(slk.tm, 서버 slkTeamRooms_)이 모두 꺼져 있으면 알림·아이콘 숫자에서 뺌, 팀이 없는 글(미지정)은 그대로. 서버 sktOff_ 와 같은 기준 */
 const SKT_TEAMS=[["FS WEST","WEST"],["FS EAST","EAST"],["FS CENTRAL","CENTRAL"],["FS SOUTH","SOUTH"],["FSS Team","FSS"],["FSOM Team","FSOM"]];
@@ -2859,7 +2905,7 @@ const sktMuted=t=>myMute["sk_talk~"+t]===true;
 const sktOff=m=>!!m&&m.room==="sk_talk"&&!!m.slk&&Array.isArray(m.slk.tm)&&m.slk.tm.length>0&&m.slk.tm.every(sktMuted);
 function totalUnread(){return msgs.filter(m=>shown(m)&&showUnr(m.room)&&!isMuted(m.room)&&!sktOff(m)&&!isMine(m)&&m.ts>readFor(m)&&!slkReadElse(m)).length;}   // 알림을 꺼 둔 방은 아이콘 숫자에서 뺌
 const isImgF=f=>/^image\//.test(f&&f.mime||"");
-function previewText(m){if(m.text)return m.text;if(m.file)return isImgF(m.file)?"사진":"파일: "+m.file.name;return "";}
+function previewText(m){if(m.text)return m.text;if(slkImgs(m).length)return "사진";if(m.file)return isImgF(m.file)?"사진":"파일: "+m.file.name;return "";}
 const msgText=m=>m.text+(m.file?" "+m.file.name:"");
 function fmtTime(ts){const d=new Date(ts),t=new Date();if(ymd(d)===ymd(t))return hm(d);const y=new Date(t);y.setDate(t.getDate()-1);if(ymd(d)===ymd(y))return "어제";return (d.getMonth()+1)+"월 "+d.getDate()+"일";}
 let navStats=null,swNavForce=false;
@@ -3279,6 +3325,15 @@ const VOC_LOW_MAX=3,VOC_LOW_PREV=2,VOC_LOW_FROM="2026-11-01";
 const vocLowMax=ts=>{const d=String(ts||"").slice(0,10);return d.length<10||d>=VOC_LOW_FROM?VOC_LOW_MAX:VOC_LOW_PREV;};
 const vocLow=r=>Math.min(+r.q1||5,+r.q2||5,+r.q3||5)<=vocLowMax(r.ts);
 const vocLowTxt=m=>(/^\d{4}-\d{2}$/.test(m||"")?vocLowMax(m+"-01"):VOC_LOW_MAX)+"점 이하";
+/* 349: 점수가 기준보다 높아도 서술형 의견이 부정이면 후속 조치 대상(사용자 요청 「부정적인 서술형 의견도 담기게」).
+   부정 판정은 만족도 시트가 이미 한 분류(서술형응답 「분류」 — 수동 보정 반영)를 그대로 쓴다: voc-dashboard/data.voc[{fsr,ts,cat}].
+   포털에서 따로 낱말로 판정하지 않는다(두 곳 기준이 갈라지지 않게). 시트 lowFollowRows_ 도 같은 분류(VOC_NEG_CATS)로 「저점수조치」 탭에 넣는다 */
+const VOC_NEG_CATS=["개선요청","🚨 심각(즉시조치)","심각"];
+let vocCatMap=null,vocCatSrc=null;
+const vocCat=r=>{const V=vocData&&vocData.voc;if(V!==vocCatSrc){vocCatSrc=V;vocCatMap={};(Array.isArray(V)?V:Object.values(V||{})).forEach(v=>{if(v&&v.ts)vocCatMap[(v.fsr||"")+"|"+v.ts]=String(v.cat||"");});}return (vocCatMap||{})[(r.fsr||"")+"|"+(r.ts||"")]||"";};
+const vocNeg=r=>!!(r&&r.comment&&String(r.comment).trim())&&VOC_NEG_CATS.indexOf(vocCat(r))>=0;
+const vocFollow=r=>vocLow(r)||vocNeg(r);
+const vocFuTxt=m=>vocLowTxt(m)+"·부정 의견";
 const vocKey=r=>{let h=2166136261;const s=[r.fsr,r.org,r.ts].join("|");for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return "v"+(h>>>0).toString(36);};
 let vocFu={};
 
@@ -3319,8 +3374,8 @@ function renderVoc(){
   const teams=["FS WEST","FS EAST","FS CENTRAL","FS SOUTH"].map(t=>[t,S.R.filter(r=>String(r.team||"").toUpperCase()===t)]).filter(x=>x[1].length);
   if(teams.length){box.appendChild(el("h3","hsub","팀별 ("+S.mlabel+")"));const tb=el("div","vocteam");teams.forEach(([t,R])=>{const r=el("div","vtr"+(t===tm?" me":""));r.appendChild(el("span",null,t.replace("FS ","")));const v=S.avgOf(R);const w=el("span","vtbar");const i=el("i");i.style.width=(v==null?0:Math.max(4,v/5*100))+"%";w.appendChild(i);r.appendChild(w);r.appendChild(el("b",null,f(v)));r.appendChild(el("small",null,R.length+"건"));tb.appendChild(r);});box.appendChild(tb);}
   // 저점수(기준은 vocLow)
-  const low=S.R.filter(vocLow);const lead=isAdmin||myLead();
-  const lh=el("div","voclow");lh.appendChild(el("b",null,vocLowTxt(S.m)+" 응답 "+low.length+"건"));
+  const low=S.R.filter(vocFollow);const lead=isAdmin||myLead();
+  const lh=el("div","voclow");lh.appendChild(el("b",null,vocFuTxt(S.m)+" "+low.length+"건"));
   if(lead&&low.length){const done=low.filter(r=>(vocFu[vocKey(r)]||{}).s==="done").length;lh.appendChild(el("span",null," · 조치 완료 "+done+" / "+low.length));const bt=el("button","hmore","확인·조치");bt.onclick=openVocLow;lh.appendChild(bt);}
   else if(low.length)lh.appendChild(el("span",null," · 상세는 팀장·관리자만 볼 수 있어요"));
   box.appendChild(lh);
@@ -3333,14 +3388,16 @@ function openVocLow(){
   const S=vocSummary();if(!S)return;const lead=isAdmin||myLead();if(!lead)return;
   const c=$("pCard");c.textContent="";c.classList.add("wide");
   const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=closeProfile;c.appendChild(x);
-  c.appendChild(el("h3",null,S.mlabel+" "+vocLowTxt(S.m)+" 응답 · 후속 조치"));
-  c.appendChild(el("div","pkhint","사유와 조치 내용을 남기면 팀장·관리자가 함께 보고, 만족도 시트 「저점수조치」에도 옮겨집니다. (만족도 원본 응답은 바꾸지 않음)"));
+  c.appendChild(el("h3",null,S.mlabel+" "+vocFuTxt(S.m)+" · 후속 조치"));
+  c.appendChild(el("div","pkhint",vocLowTxt(S.m)+" 응답과, 점수는 그보다 높아도 서술형 의견이 부정(만족도 시트 분류 개선요청·심각)인 응답입니다. 사유와 조치 내용을 남기면 팀장·관리자가 함께 보고, 만족도 시트 「저점수조치」에도 옮겨집니다. (만족도 원본 응답은 바꾸지 않음)"));
   const myTeam=me?String(me.team||"").toUpperCase():"";
-  const L=S.R.filter(vocLow).filter(r=>isAdmin||isTop(me.team)||!myField()||String(r.team||"").toUpperCase()===myTeam).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
+  const L=S.R.filter(vocFollow).filter(r=>isAdmin||isTop(me.team)||!myField()||String(r.team||"").toUpperCase()===myTeam).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
   const list=el("div","vlist");if(!L.length)list.appendChild(el("p","hp","해당하는 응답이 없습니다."));
   L.forEach(r=>{const k=vocKey(r),fu=vocFu[k]||{};const row=el("div","vrow");
     const h=el("div","vrh");h.appendChild(el("b",null,String(r.org||"")));h.appendChild(el("span",null,[r.fsr,r.team,String(r.ts||"").slice(0,10)].filter(Boolean).join(" · ")));
-    h.appendChild(el("span","vsc","신속 "+(r.q1||"–")+" · 전문 "+(r.q2||"–")+" · 응대 "+(r.q3||"–")));row.appendChild(h);
+    h.appendChild(el("span","vsc","신속 "+(r.q1||"–")+" · 전문 "+(r.q2||"–")+" · 응대 "+(r.q3||"–")));
+    {const tg=el("span","vtag");if(vocLow(r))tg.appendChild(el("span","vtg low",vocLowTxt(String(r.ts||"").slice(0,7))));if(vocNeg(r))tg.appendChild(el("span","vtg neg","부정 의견 · "+vocCat(r).replace(/^🚨\s*/,"").replace(/\(.*\)$/,"")));h.appendChild(tg);}
+    row.appendChild(h);
     if(r.comment&&String(r.comment).trim())row.appendChild(el("p","vcm",String(r.comment).slice(0,400)));
     /* 사유·조치 내용 — 상태 칩 아래. 글자마다 저장하면 쓰기 호출이 폭증하므로 「저장」으로 한 번에. */
     const sid="vfr_"+k,tid="vft_"+k;
@@ -4027,15 +4084,17 @@ const HLINKS={install:["box","설치일정",()=>openApp("install")],work:["calen
   pm:["pmcheck","FS 정기점검 관리",()=>{openUrl(LINKS.pm);track("pm");},"내 담당 거래처 정기점검 관리"],   // 206: Apps Script 웹앱 — 구글 로그인이 필요해 포털 안(iframe) 대신 항상 새 창
   hist:["search","Sysmex Talk 검색",()=>{openApp("hist");track("hist");},"시스멕스톡 2016~ 현장 조치 이력"],
   ts10:["sysgrid","TS-10 Position 구성",()=>{openApp("ts10");track("ts10");},"TS-10 검체 보관 위치 구성 · 고객용 PDF"],   // 313: 같은 출처 ts10.html(한 파일 도구, DB 사용 없음 — 구성은 이 기기에만 저장)
+  crmg:["doc","New CRM 가이드",()=>{openApp("crmg");track("crmg");},"New CRM 사용자 가이드 v3 · 로그인·방문 작업·보고서·부품"],   // 369: 같은 출처 crm-guide.html(368, 정적 페이지)
+  igd:["calendar","설치 일정 안내서",()=>{openApp("igd");track("igd");},"장비 설치·이전 설치 일정 안내 PDF (고객 제공용)"],   // 344: 같은 출처 install-guide.html(한 파일 도구, DB 사용 없음 — 작성 내용은 이 기기에만 저장)
   kc:["wrench","KnowledgeCenter",()=>{openApp("kc");track("kc");},"Service Manual, ECR 정보"],
   pmdb:["doc","Product Manual DB",()=>{openUrl("https://sysmex1.sharepoint.com/sites/shr_randd001");track("pmdb");},"IFU, 인터페이스 자료, 시약 정보"],
   hr:["user","HR System",()=>{openApp("hr");track("hr");},"Sysmex Korea 회사 사이트 · eHR(JaDE)"],
   skr:["globe","SKR SharePoint",()=>{openUrl("https://sysmex1.sharepoint.com/sites/shr_SKR/SitePages/Home.aspx");track("skr");},"Sysmex Korea 회사 사이트 · SharePoint 메인"]};
-const LGRP=[["업무 도구",["install","work","pm","system","voc","kpi","po"],"o"],["기술 자료",["tech","hist","video","kc","pmdb","silmari","ts10"],"b"],["회사 사이트",["hr","skr"],"g"]];
-const HLINKS_DEF=["install","work","pm","system","voc","kpi","po","hist","kc","pmdb","silmari","ts10","hr","skr","saved","org"];
+const LGRP=[["업무 도구",["install","work","igd","pm","system","voc","kpi","po"],"o"],["기술 자료",["tech","hist","video","kc","pmdb","silmari","ts10","crmg"],"b"],["회사 사이트",["hr","skr"],"g"]];
+const HLINKS_DEF=["install","work","igd","pm","system","voc","kpi","po","hist","kc","pmdb","silmari","ts10","crmg","hr","skr","saved","org"];
 let myLinks=null;   // prefs/{나}/links — 쉼표로 이은 키 (없으면 기본)
 // 저장 형식: "켠 키들|끈 키들" (예전 형식은 "켠 키들"만). 저장 뒤에 새로 생긴 기본 바로가기는 켜진 채로 뒤에 붙임
-const LINK_ADDED=["kc","pmdb","hr","skr","po","hist","pm","ts10"];
+const LINK_ADDED=["kc","pmdb","hr","skr","po","hist","pm","ts10","igd","crmg"];
 const poOk=()=>isAdmin||(!!me&&(me.team==="FSS Team"||me.team==="FSOM Team"||isTop(me.team)));
 const partsFirst=()=>isAdmin||(!!me&&(me.team==="FSOM Team"||isTop(me.team)));   // 171: FSOM·관리자·그룹장(부문장)은 부품 검색·발주를 기술지원·서비스 현황보다 위에   // 168: 부품 발주 관리 시스템 = FSS·FSOM(·관리자)   // 2026-11-03 추가 — 예전 형식 목록에도 자동으로 보이게
 const homeLinks=()=>{if(!myLinks)return HLINKS_DEF.slice();const [a,b]=myLinks.split("|"),on=a.split(",").filter(k=>HLINKS[k]);
@@ -4187,7 +4246,9 @@ const APPS={install:{t:"설치일정",ic:"box",u:LINKS.install},work:{t:"근무�
   kc:{t:"KnowledgeCenter",ic:"wrench",u:"https://sysmex.kcenter.usu.com/knowledgecenter/infoboard.do",ext:true,side:true,nofr:true},
   hr:{t:"HR System",ic:"user",u:"https://hr.jadehr.co.kr/",ext:true,side:true,nofr:true},
   edu:{t:"교육 영상",ic:"video",u:"https://sysmex.co.kr/training/video/xn/",ext:true,side:true,nofr:true},
-  ts10:{t:"TS-10 구성",ic:"sysgrid",u:"ts10.html",side:true},   // 313: TS-10 Sample Position 구성 툴(같은 출처, 위 탭에는 열었을 때만)
+  igd:{t:"설치 일정 안내서",ic:"calendar",u:"install-guide.html",side:true},   // 344: 장비 설치·이전 설치 일정 안내 PDF 툴(같은 출처, 위 탭에는 열었을 때만)
+  ts10:{t:"TS-10 구성",ic:"sysgrid",u:"ts10.html",side:true},
+  crmg:{t:"CRM 가이드",ic:"doc",u:"crm-guide.html",side:true},   // 369: New CRM 사용자 가이드(같은 출처, 위 탭에는 열었을 때만)   // 313: TS-10 Sample Position 구성 툴(같은 출처, 위 탭에는 열었을 때만)
   web:{t:"웹 페이지",ic:"globe",u:"",ext:true,side:true}};
 const NOFRAME=/(^|\.)sharepoint\.com$|(^|\.)naver\.com$|(^|\.)kcenter\.usu\.com$|(^|\.)jadehr\.co\.kr$|(^|\.)sysmex\.co\.kr$/;
 function winHosts(){try{return JSON.parse(localStorage.getItem("fstalk-win")||"[]");}catch(e){return [];}}
@@ -4204,7 +4265,8 @@ function appTabsFit(){const t=$("appTabs");if(!t)return;if(!t.dataset.fd){t.data
   const on=t.querySelector(".apptab.on");if(on&&t.scrollWidth>t.clientWidth){t.scrollLeft=Math.max(0,on.offsetLeft-(t.clientWidth-on.offsetWidth)/2);}
   appTabsFade();requestAnimationFrame(appTabsFade);}
 let appKey="",appUrlNext={};
-function openApp(k,url){if(!APPS[k]){openUrl(url||k);return;}const A=APPS[k];if(A.nofr||A.side&&winHosts().includes(siteHost(url||A.u))){openUrl(url||A.u);return;}if(url)appUrlNext[k]=url;go("app-"+k);}
+function openApp(k,url){try{if(k==="silmari"&&silKeyV)silKeyGot(silKeyV);}catch(e){}   /* 374: 실마리가 열쇠를 지웠으면 다시 넣어 줌 */
+  if(!APPS[k]){openUrl(url||k);return;}const A=APPS[k];if(A.nofr||A.side&&winHosts().includes(siteHost(url||A.u))){openUrl(url||A.u);return;}if(url)appUrlNext[k]=url;go("app-"+k);}
 function showApp(){
   const A=APPS[appKey];if(!A)return;if(!A.u&&!appUrlNext[appKey]){go("home");return;}
   $("appTitle").textContent=A.t;const ic=$("appIc");ic.textContent="";ic.appendChild(icEl(A.ic,"",20));
@@ -4219,6 +4281,8 @@ function showApp(){
   if(A.ext){const h=siteHost(f.src||A.u);const b=el("button","appwin","이 사이트는 항상 새 창으로");b.onclick=()=>{const w=winHosts();if(!w.includes(h))w.push(h);try{localStorage.setItem("fstalk-win",JSON.stringify(w));}catch(e){}track("app_win");toast("「"+h+"」은 이제 새 창으로 엽니다 (버전 정보에서 되돌리기)");openUrl(f.src||A.u);go("home");};note.appendChild(b);}
 }
 $("appBack").onclick=()=>{if(history.length>1)history.back();else go("home");};
+/* 343: 휴대폰 대화방·포털 안 앱 머리의 「홈」 — 뒤로와 한 알약(사용자 선택 B안) */
+$("appHome").onclick=()=>go("home");$("homeBtn").onclick=()=>go("home");
 $("appReload").onclick=()=>{const f=$("appFrames").querySelector('iframe[data-k="'+appKey+'"]');if(f){try{f.contentWindow.location.reload();}catch(e){f.src=f.src;}}};
 $("appPop").onclick=()=>{const f=$("appFrames").querySelector('iframe[data-k="'+appKey+'"]');let u=(APPS[appKey]||{}).u;try{u=f.contentWindow.location.href;}catch(e){}openUrl(u);};
 document.querySelectorAll("[data-app]").forEach(a=>a.addEventListener("click",e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();openApp(a.dataset.app);}));
@@ -4457,8 +4521,8 @@ function renderBrief(){try{renderStart();}catch(e){}
   else it("bell",[["확인할 공지·언급 없음"]],()=>openNotiCenter());
   {const n=slkNewCount();if(n)it("headset",[["Slack 새 요청 "],[n+"건",1]],()=>go("req"),"warn");}
   latestPosters().forEach(P=>{if(!posterSeen(P)&&(!P.at||Date.now()-P.at<14*864e5))it("star",[["새 게시물 "],[P.title,1]],()=>openPosterViewer(P));});
-  if((isAdmin||myLead())&&vocData){const vs=vocSummary();if(vs){const all=myRole()==="group"||!myField(),tm=myTeamU(),open=vs.R.filter(vocLow).filter(r=>all||String(r.team||"").toUpperCase()===tm).filter(r=>(vocFu[vocKey(r)]||{}).s!=="done").length;
-    if(open)it("flag",[[vocLowTxt(vs.m)+" 미조치 "],[open+"건",1]],openVocLow,"warn");}}
+  if((isAdmin||myLead())&&vocData){const vs=vocSummary();if(vs){const all=myRole()==="group"||!myField(),tm=myTeamU(),open=vs.R.filter(vocFollow).filter(r=>all||String(r.team||"").toUpperCase()===tm).filter(r=>(vocFu[vocKey(r)]||{}).s!=="done").length;
+    if(open)it("flag",[[vocFuTxt(vs.m)+" 미조치 "],[open+"건",1]],openVocLow,"warn");}}
   {const rt=el("span","hbrt");if(schAt)rt.appendChild(document.createTextNode("일정표 기준 "+new Date(schAt).toTimeString().slice(0,5)+" 갱신"));const rb=el("button","hmore","새로고침");rb.onclick=()=>{schLoad(true);};rt.appendChild(rb);box.appendChild(rt);}
 }
 function renderStats(){
@@ -4486,9 +4550,9 @@ function renderStats(){
   const vs=vocSummary();
   if(role==="staff"){const pn=pendingNotices().length,un=homeUnread();
     tile("megaphone","확인할 공지",String(pn),"안 읽은 대화 "+un+"건",pn?"warn":null,()=>{if(pn)go("room-notice");else{listTab="rooms";isM()?go(""):go(room?"room-"+room:"");}});}
-  else{if(vs){const tm=myTeamU(),all=role==="group"||!myField(),L=vs.R.filter(vocLow).filter(r=>all||String(r.team||"").toUpperCase()===tm),open=L.filter(r=>(vocFu[vocKey(r)]||{}).s!=="done");
-      tile("flag",vocLowTxt(vs.m)+" 미조치",String(open.length),vs.mlabel+" "+vocLowTxt(vs.m)+" "+L.length+"건"+(all?" · FSG":" · 우리 팀"),open.length?"warn":null,openVocLow);}
-    else tile("star",vocLowTxt()+" 미조치","–",vocErr?"만족도 연결 안 됨":"불러오는 중",null,null);}
+  else{if(vs){const tm=myTeamU(),all=role==="group"||!myField(),L=vs.R.filter(vocFollow).filter(r=>all||String(r.team||"").toUpperCase()===tm),open=L.filter(r=>(vocFu[vocKey(r)]||{}).s!=="done");
+      tile("flag",vocFuTxt(vs.m)+" 미조치",String(open.length),vs.mlabel+" "+vocFuTxt(vs.m)+" "+L.length+"건"+(all?" · FSG":" · 우리 팀"),open.length?"warn":null,openVocLow);}
+    else tile("star",vocFuTxt()+" 미조치","–",vocErr?"만족도 연결 안 됨":"불러오는 중",null,null);}
   // 4 — 만족도: 직원 = 나(없으면 팀), 팀장 = 팀, 그룹장 = FSG
   if(vs){const tm=myTeamU();let R=vs.R,lab="FSG";
     if(role==="lead"&&myField()){R=vs.R.filter(r=>String(r.team||"").toUpperCase()===tm);lab=me.team;}
@@ -4534,9 +4598,9 @@ function renderMenuPage(){
   if(isAdmin||myLead())mine.push(["users","팀 현황",()=>go("team"),0,"b"]);
   if(isAdmin)mine.push(["shield","관리",()=>go("admin"),pendingCount||0,"r"]);
   grid("자주 쓰는 것",mine);
-  const tool=k=>{const h=HLINKS[k];return [h[0],h[1],h[2],0,{install:"o",work:"o",silmari:"b",system:"g",voc:"y",kpi:"y",pm:"o",tech:"b",hist:"b",video:"b",kc:"b",pmdb:"b",hr:"g",skr:"g",po:"o",ts10:"b"}[k],h[3]];};
-  grid("업무 도구",["install","work","pm","system","voc"].concat(kpiOk()?["kpi"]:[],poOk()?["po"]:[]).map(tool));
-  grid("기술지원",["tech","hist","video","kc","pmdb","silmari","ts10"].map(tool));
+  const tool=k=>{const h=HLINKS[k];return [h[0],h[1],h[2],0,{install:"o",work:"o",silmari:"b",system:"g",voc:"y",kpi:"y",pm:"o",tech:"b",hist:"b",video:"b",kc:"b",pmdb:"b",hr:"g",skr:"g",po:"o",ts10:"b",igd:"o",crmg:"b"}[k],h[3]];};
+  grid("업무 도구",["install","work","igd","pm","system","voc"].concat(kpiOk()?["kpi"]:[],poOk()?["po"]:[]).map(tool));
+  grid("기술지원",["tech","hist","video","kc","pmdb","silmari","ts10","crmg"].map(tool));
   grid("회사 사이트",["hr","skr"].map(tool));
   b.appendChild(el("div","mnh","앱"));
   const L=el("div","mnlist");const row=(ic,t,sub,fn)=>{const r=el("button","mnrow");r.appendChild(icEl(ic,"",20));const tx=el("span","mnrt");tx.appendChild(el("b",null,t));if(sub)tx.appendChild(el("small",null,sub));r.appendChild(tx);r.appendChild(icEl("chevron","mnchev",18));r.onclick=fn;L.appendChild(r);};
@@ -4588,12 +4652,35 @@ const SLK_ST={new:"새 요청",doing:"처리 중",done:"완료"},slkStL=r=>r.st=
 // 339: Slack 댓글(스레드 답글) — 오래된 것부터. 포털에서 보낸 회신(p)도 포함
 function slkThList(r){return Object.keys((r&&r.th)||{}).map(k=>r.th[k]).filter(t=>t&&t.t).sort((a,b)=>a.at-b.at);}
 // 242: 채널 방(CSO·CS쉐어링)·팀 방 복사본 글에 「✅ 확인」 — 요청의 ack(포털 확인 버튼·Slack ✅ 모두 req.ack)를 같은 Slack 글(ch·ts)로 찾아 표시(확인만, 방문·완료는 표시 안 함 — 전화 처리도 있음)
-function slkReqOf(m){if(!m||!m.slk||!m.slk.ts)return null;const ts=String(m.slk.ts);let hit=null;for(const k in slkReq){const r=slkReq[k];if(r&&String(r.ts)===ts&&(!r.ch||!m.slk.ch||r.ch===m.slk.ch)&&(!hit||Object.keys(r.th||{}).length>Object.keys(hit.th||{}).length))hit=r;}return hit;}
 function slkAckOf(m){if(!m||!m.slk||!m.slk.ts)return null;const ts=String(m.slk.ts);let hit=null;for(const k in slkReq){const r=slkReq[k];if(r&&r.ack&&String(r.ts)===ts&&(!r.ch||!m.slk.ch||r.ch===m.slk.ch)){if(!hit||(r.ack.at||0)<(hit.at||0))hit=r.ack;}}return hit;}
+// 358: Slack 글의 「(첨부 n개 — Slack 에서 보기)」(서버 slkToChan_ 가 붙인 꼬리)를 떼어 「첨부 n개 · Slack에서 보기」 버튼으로 — 누르면 Slack 의 그 글(앱이 있으면 Slack 앱)
+function slkImgs(m){return m&&m.slk&&Array.isArray(m.slk.img)?m.slk.img.filter(x=>x&&x.id&&/^image\//.test(x.mime||"")):[];}   // 359
+function slkThreadEl(m){   // 360: Slack 스레드 답글을 원글 말풍선 아래에 모두 표시
+  const th=m.slk.th,tot=Math.max(+m.slk.thn||0,th.length);
+  const w=el("div","sthr");const hd=el("div","sthrh");hd.appendChild(el("span",null,"댓글 "+tot));
+  const u=slkUrl({ch:m.slk.ch,ts:m.slk.ts});
+  if(u){const a=el("a","sthrl","Slack 스레드 ›");a.href=u;a.target="_blank";a.rel="noopener";a.onclick=e=>{e.preventDefault();e.stopPropagation();openUrl(u);};hd.appendChild(a);}
+  w.appendChild(hd);
+  if(tot>th.length)w.appendChild(el("div","sthrm","앞의 댓글 "+(tot-th.length)+"개는 Slack에서 볼 수 있습니다"));
+  th.forEach(r=>{
+    const row=el("div","sthrr");const top=el("div","sthrn");top.appendChild(el("b",null,r.n||"Slack"));
+    const d=new Date(+r.at||0);top.appendChild(el("span",null,(ymd(d)===ymd(new Date())?"":(d.getMonth()+1)+"/"+d.getDate()+" ")+hm(d)));row.appendChild(top);
+    if(r.t){const tx=el("div","sthrt");tx.appendChild(richText(String(r.t)));row.appendChild(tx);}
+    if(Array.isArray(r.img)&&r.img.length){const g=el("div","sthri");r.img.forEach(im=>{if(im&&im.id)g.appendChild(fileView(Object.assign({mime:"image/jpeg"},im),Object.assign({},m,{name:r.n||m.name,ts:+r.at||m.ts,file:im})));});row.appendChild(g);}
+    w.appendChild(row);
+  });
+  return w;
+}
+function slkAttSplit(m){const t=String(m&&m.text||"");if(!m||!m.slk)return{text:t,n:0};const am=/\s*\(첨부 (\d+)개 — Slack 에서 보기\)\s*$/.exec(t);return am?{text:t.slice(0,am.index),n:+am[1]}:{text:t,n:0};}
+function slkAttEl(m,n){const u=slkUrl({ch:m.slk.ch,ts:m.slk.ts});const lb="첨부 "+n+"개";
+  if(!u){const x=el("div","slkatt off");x.appendChild(icEl("doc","",16));x.appendChild(el("span",null,lb+" · Slack에서만 볼 수 있습니다"));return x;}
+  const a=el("a","slkatt");a.href=u;a.target="_blank";a.rel="noopener";a.title="Slack에서 이 글의 첨부(사진·파일) 보기";a.setAttribute("aria-label",lb+" — Slack에서 보기");
+  a.appendChild(icEl("doc","",16));a.appendChild(el("span",null,lb+" · Slack에서 보기"));a.appendChild(icEl("popout","",14));
+  a.onclick=e=>{e.preventDefault();e.stopPropagation();track("slk_att");openUrl(u);};return a;}
 function slkWatch(){if(slkOn||!me)return;slkOn=true;
-  R("slack/req").orderByChild("at").startAt(Date.now()-21*864e5).on("value",s=>{slkReq=s.val()||{};if(started)try{renderNav();}catch(e){}if(view==="chat"&&room&&started)try{renderMsgs(false);}catch(e){}if(view==="req")renderReqPage();else if(view==="home")try{renderBrief();renderHomeReq();if(schData)renderSch();}catch(e){}if(view==="menu")renderMenuPage();},()=>{});
-  R("slack/meta").on("value",s=>{slkMeta=s.val()||null;if(sysBoxEl&&document.body.contains(sysBoxEl))try{renderSysStatus(sysBoxEl);}catch(e){}if(view==="req")renderReqPage();else if(view==="home")try{renderHomeReq();}catch(e){}},()=>{});
-  if(myKey)R("prefs/"+myKey+"/slkchk").on("value",s=>{slkChk=s.val()||{};if(started)try{renderNav();}catch(e){}if(view==="req")renderReqPage();else if(view==="home")try{renderHomeReq();}catch(e){}},()=>{});}   // 208: 내가 확인한 요청(사람마다)
+  R("slack/req").orderByChild("at").startAt(Date.now()-21*864e5).on("value",s=>{slkReq=s.val()||{};if(started)try{renderNav();}catch(e){}if(view==="chat"&&room&&started)try{renderMsgs(false);}catch(e){}if(view==="req")renderReqPage(true);else if(view==="home")try{renderBrief();renderHomeReq();if(schData)renderSch();}catch(e){}if(view==="menu")renderMenuPage();},()=>{});
+  R("slack/meta").on("value",s=>{const pu=slkMeta&&slkMeta.url;slkMeta=s.val()||null;if((slkMeta&&slkMeta.url)!==pu&&view==="chat"&&room&&started)try{renderMsgs(false);}catch(e){}   /* 358: 첨부 버튼 주소 */if(sysBoxEl&&document.body.contains(sysBoxEl))try{renderSysStatus(sysBoxEl);}catch(e){}if(view==="req")renderReqPage(true);else if(view==="home")try{renderHomeReq();}catch(e){}},()=>{});
+  if(myKey)R("prefs/"+myKey+"/slkchk").on("value",s=>{slkChk=s.val()||{};if(started)try{renderNav();}catch(e){}if(view==="req")renderReqPage(true);else if(view==="home")try{renderHomeReq();}catch(e){}},()=>{});}   // 208: 내가 확인한 요청(사람마다)
 /* 317: 부품 출고 신청 — Slack #group-부품출고신청_seoul 의 신청 글이 서버(slkPartsOne_)를 거쳐 FSOM 팀방 글(pt = 신청 id)로 들어온다.
    상태 new → claim(담당) → ship(출고) → done(완료). 바꾸기는 FSOM 팀·관리자(서버 partsAct_ 가 다시 확인), 바꾸면 서버가 Slack 스레드에 한 줄 쓴다.
    자료 talk/slack/parts/{pt_…} 는 서버만 쓰고 승인된 직원이 읽는다. 엑셀은 고른 기간을 그때 한 번 읽어 부품 한 줄씩 만든다 */
@@ -4810,59 +4897,71 @@ function openSlkPreview(){track("slk_prev");R("slack/cso").once("value").then(s=
   $("pOv").hidden=false;setTimeout(()=>ta.focus(),30);
 }
 function slkDupOf(f){const k=[f.hosp,f.eq,f.req].join("|");return slkList().find(r=>[r.f.hosp,r.f.eq,r.f.req].join("|")===k);}
-function renderReqPage(){
-  const b=$("reqBody");if(!b||!me)return;slkWatch();const fk=slkFocusKey(b);b.textContent="";
+/* 339(06-B 병목 1): keep = 요청·확인 표시·연결 상태 자료만 바뀐 경우 — 목록 상자(.slklist)와 그대로인 요청 줄(sg 가 같은 줄)은 두고 위쪽 칸과 바뀐 줄만 다시 만든다.
+   화면에서 눌러 다시 그릴 때(칩·탭·화면 전환)는 예전처럼 전부 다시 */
+let slkBoxEl=null,slkRowC=null;
+function renderReqPage(keep){
+  const b=$("reqBody");if(!b||!me)return;slkWatch();
+  if(keep===true&&slkRowC&&slkBoxEl&&slkBoxEl.parentNode===b){slkReqDraw(b,true,slkFocusKey(b));return;}
+  const fk=slkFocusKey(b);b.textContent="";slkReqDraw(b,false,fk);
+}
+function slkReqDraw(b,kp,fk){
+  const H=document.createDocumentFragment(),sT0=kp?b.scrollTop:0,rc=new Map(),out=[];
   if(!slkScope)slkScope=slkDefScope();
   const hd=el("div","obhd");const tt=el("div","obt");tt.appendChild(el("h1",null,"Slack 요청"));tt.appendChild(el("span",null,"CSO 평일 · CS쉐어링 야간·휴일"));hd.appendChild(tt);
-  const ad=el("button","btn pri slkadd");ad.appendChild(icEl("plus","",16));ad.appendChild(el("span",null,"Slack 글 붙여넣기"));ad.onclick=openSlkPaste;if(isAdmin)hd.appendChild(ad);b.appendChild(hd);   // 205: 바꾸기(붙여넣기·담당·회신·완료)는 관리자만, 직원은 확인만
+  const ad=el("button","btn pri slkadd");ad.appendChild(icEl("plus","",16));ad.appendChild(el("span",null,"Slack 글 붙여넣기"));ad.onclick=openSlkPaste;if(isAdmin)hd.appendChild(ad);H.appendChild(hd);   // 205: 바꾸기(붙여넣기·담당·회신·완료)는 관리자만, 직원은 확인만
   const cn=el("div","slkcn");const live=slkMeta&&slkMeta.ok&&Date.now()-(slkMeta.at||0)<15*6e4;
   cn.appendChild(el("span","slkdot"+(live?" on":"")));
   cn.appendChild(el("span",null,live?"Slack 자동 연결됨 · "+new Date(slkMeta.at).toTimeString().slice(0,5)+" 확인":isAdmin?"Slack 자동 연결 전 — Slack 글의 ⋮ → 「텍스트 복사」 후 「Slack 글 붙여넣기」":"Slack 자동 연결 전 — 관리자가 올린 요청을 확인할 수 있습니다"));
   if(isAdmin&&slkMeta&&slkMeta.err)cn.appendChild(el("span","slkerr","· 오류: "+String(slkMeta.err).slice(0,100)));   // 212
+  if(isAdmin&&slkMeta&&slkMeta.imgOff)cn.appendChild(el("span","","· 사진은 「Slack에서 보기」로 엽니다 — fs-portal 앱에 files:read 권한이 없음(권한이 생기면 지난 사진까지 자동으로 받음)"));   // 373
   if(isAdmin&&slkMeta&&live)cn.appendChild(el("span","slkevt",slkMeta.evOn?"· Slack 바로 받기 켜짐"+(slkMeta.ev?" (마지막 "+new Date(slkMeta.ev).toTimeString().slice(0,5)+")":"")+" · 빠진 글은 5분마다 확인":slkMeta.ev&&Date.now()-slkMeta.ev<36e5?"· Slack 바로 받기 "+new Date(slkMeta.ev).toTimeString().slice(0,5):"· Slack 바로 받기 없음(1분마다 확인)"));   // 214: 이벤트 수신 확인용
   if(isAdmin){const pv=el("button","hmore","연결 전 미리보기");pv.onclick=openSlkPreview;cn.appendChild(pv);const t=el("button","hmore","연결 시험");t.onclick=slkTest;cn.appendChild(t);const st=el("button","hmore","학술요청 집계");st.onclick=()=>slkAcadStats(28);cn.appendChild(st);}
-  b.appendChild(cn);
+  H.appendChild(cn);
   const all=slkList(),wk=Date.now()-7*864e5;
   const sc=el("div","obchips slkch");(myField()?[["team","우리 팀"]]:[]).concat([["me","내 담당"],["all","전체"]]).forEach(([k,l])=>{const x=el("button","hchip sm"+(slkScope===k?" on":""),l);x.setAttribute("aria-pressed",slkScope===k);x.onclick=()=>{slkScope=k;renderReqPage();};sc.appendChild(x);});
   const inS=all.filter(r=>slkIn(r,slkScope)&&(r.st!=="done"||(r.doneAt||r.at)>wk));
   const sg=el("div","seg slkseg");["all","new","doing","done"].forEach(k=>{const n=k==="all"?inS.length:inS.filter(r=>r.st===k).length;const x=el("button",slkSt===k?"on":null,(k==="all"?"전체":SLK_ST[k])+" "+n);x.setAttribute("aria-pressed",slkSt===k);x.onclick=()=>{slkSt=k;slkStatF="";renderReqPage();};sg.appendChild(x);});
-  const bar=el("div","slkbar");bar.appendChild(sg);bar.appendChild(sc);b.appendChild(bar);
+  const bar=el("div","slkbar");bar.appendChild(sg);bar.appendChild(sc);H.appendChild(bar);
   const S=(isAdmin||myLead()||myRole()==="group")?slkStats(all.filter(r=>slkIn(r,slkScope))):null;if(!S)slkStatF="";
   const SLK_STN={n:"최근 7일 요청",med:"확인까지 걸린 시간 (오래 걸린 순)",over:SLK_LATE_MIN+"분 넘긴 건",open:"지금 미확인",rr:"재요청"};
   if(S){const sb=el("div","slkstat");sb.setAttribute("aria-label","최근 7일 요청 처리 현황 — 칸을 누르면 그 요청만 봅니다");
     const it=(k,lab,v,warn)=>{const d=el("button","slkstk"+(warn?" warn":"")+(slkStatF===k?" on":""));d.type="button";d.setAttribute("aria-pressed",slkStatF===k);d.title=slkStatF===k?"다시 누르면 전체 목록":"누르면 해당 요청 "+S.lists[k].length+"건";
       d.appendChild(el("span",null,lab));d.appendChild(el("b",null,v));d.onclick=()=>{slkStatF=slkStatF===k?"":k;renderReqPage();track("slk_stat");};sb.appendChild(d);};
     it("n","최근 7일 요청",S.n+"건");it("med","확인까지 (중앙값)",slkMinTx(S.med));it("over",SLK_LATE_MIN+"분 넘긴 건",S.over+"건",S.over>0);it("open","지금 미확인",S.open+"건",S.open>0);it("rr","재요청",S.rr+"건");
-    sb.appendChild(el("p","slkstn",(slkScope==="all"?"전체":slkScope==="me"?"내 담당":"우리 팀")+" 기준 · 요청이 올라온 시각부터 첫 ✅ 확인까지 · 붙여넣기 요청 포함 · 칸을 누르면 그 요청만 봅니다"));b.appendChild(sb);}   // 277·299
+    sb.appendChild(el("p","slkstn",(slkScope==="all"?"전체":slkScope==="me"?"내 담당":"우리 팀")+" 기준 · 요청이 올라온 시각부터 첫 ✅ 확인까지 · 붙여넣기 요청 포함 · 칸을 누르면 그 요청만 봅니다"));H.appendChild(sb);}   // 277·299
   const SF=S&&slkStatF?S.lists[slkStatF]:null;
   if(SF){const fb=el("div","slkstatf");fb.appendChild(el("b",null,"「"+SLK_STN[slkStatF]+"」 "+SF.length+"건"));fb.appendChild(el("span",null,"최근 7일 · 상태·출처·유형 거르기와 관계없이 모두"));
-    const x=el("button","hmore","전체 목록으로");x.onclick=()=>{slkStatF="";renderReqPage();};fb.appendChild(x);b.appendChild(fb);}
+    const x=el("button","hmore","전체 목록으로");x.onclick=()=>{slkStatF="";renderReqPage();};fb.appendChild(x);H.appendChild(fb);}
   const LS=slkSt==='all'?inS:inS.filter(r=>r.st===slkSt);
   if(!SF){const sb=el("div","obchips slksrcb");const n=k=>LS.filter(r=>slkSrc(r)===k).length;   // 209: CSO(평일)·CS쉐어링(야간·휴일) 구분
     [["","전체",LS.length],["cso","CSO · 평일",n("cso")],["night","CS쉐어링 · 야간·휴일",n("night")]].concat(n("etc")?[["etc","기타",n("etc")]]:[]).forEach(([k,l,c])=>{
       const x=el("button","hchip sm"+(k?" s-"+k:"")+(slkSrcF===k?" on":""),l+" "+c);x.setAttribute("aria-pressed",slkSrcF===k);x.onclick=()=>{slkSrcF=k;renderReqPage();};sb.appendChild(x);});
-    b.appendChild(sb);}
+    H.appendChild(sb);}
   const L0=LS.filter(r=>!slkSrcF||slkSrc(r)===slkSrcF);
   if(!SF){const kb=el("div","obchips slkkind");const cnt={};L0.forEach(r=>{const k=slkKind(r.f);cnt[k]=(cnt[k]||0)+1;});   // 208: 유형 칩(건수 있는 것만)
     const ch=(k,l,n)=>{const x=el("button","hchip sm"+(slkKindF===k?" on":""),l+(n!=null?" "+n:""));x.setAttribute("aria-pressed",slkKindF===k);x.onclick=()=>{slkKindF=slkKindF===k&&k?"":k;renderReqPage();};kb.appendChild(x);};
     ch("","전체",L0.length);SLK_KIND.map(k=>k[0]).concat(["etc"]).forEach(k=>{if(cnt[k])ch(k,SLK_KN[k],cnt[k]);});
-    if(slkKindF&&!cnt[slkKindF])slkKindF="";b.appendChild(kb);}
+    if(slkKindF&&!cnt[slkKindF])slkKindF="";H.appendChild(kb);}
   const L1=L0.filter(r=>!slkKindF||slkKind(r.f)===slkKindF);
   const unc=L1.filter(r=>!slkChk[slkCk(r)]);
   if(!SF){const cb=el("div","slkchkbar");const u=el("button","hchip sm"+(slkUnchk?" on":""),"확인 안 한 것만 "+unc.length);u.setAttribute("aria-pressed",slkUnchk);u.onclick=()=>{slkUnchk=!slkUnchk;renderReqPage();};cb.appendChild(u);
     if(unc.length){const a=el("button","hmore","보이는 "+unc.length+"건 모두 확인");a.onclick=()=>{slkChkSet(unc.map(slkCk),true);toast(unc.length+"건을 확인으로 표시했습니다.");track("slk_chk");};cb.appendChild(a);}
     if(isAdmin&&L1.length){const a=el("button","hmore slkclean","목록 정리");a.onclick=()=>openSlkClean(L1);cb.appendChild(a);}
-    b.appendChild(cb);}
+    H.appendChild(cb);}
   const L=SF?SF.slice():L1.filter(r=>!slkUnchk||!slkChk[slkCk(r)]).sort((a,c)=>(slkSt==="done"?(c.doneAt||c.at)-(a.doneAt||a.at):slkAtE(c)-slkAtE(a)));
   slkNav=L.map(r=>r.id);   // 상세 창에서 좌우로 밀 때 쓰는 현재 목록 순서
-  const box=el("div","slklist");
+  const box=kp?slkBoxEl:el("div","slklist");
   if(!L.length){const e=el("div","slkempty");
     e.appendChild(el("b",null,SF?"해당하는 요청이 없습니다":slkSt==="all"?"요청이 없습니다":slkSt==="new"?"새 요청이 없습니다":slkSt==="doing"?"처리 중인 요청이 없습니다":"최근 7일 완료한 요청이 없습니다"));
     if(!all.length)e.appendChild(el("span",null,!isAdmin?"요청이 올라오면 여기에서 기관·장비·요청·증상·회신처를 확인할 수 있습니다.":"Slack #handover-cso-fsg · #handover-cssharing-fsg 의 요청 글을 복사해 「Slack 글 붙여넣기」로 넣으면 기관·장비·요청·증상·회신처로 나눠 보여 줍니다."));
     else if(slkUnchk&&L1.length)e.appendChild(el("span",null,"모두 확인했습니다. 「확인 안 한 것만」을 끄면 전체가 보입니다."));
     else if(slkScope!=="all")e.appendChild(el("span",null,"다른 팀 요청은 「전체」에서 볼 수 있어요."));
-    box.appendChild(e);}
-  L.forEach(r=>{const f=r.f,row=el("button","slkrow"),tp=el("span","slktop");
+    out.push(e);}
+  L.forEach(r=>{const f=r.f;
+    const sg=JSON.stringify(r)+"\u0001"+(slkChk[slkCk(r)]?1:0)+(SF?1:0)+"\u0001"+slkWhen(r.at)+"\u0001"+(r.rrAt?slkWhen(r.rrAt):"")+"\u0001"+(slkLate(r)?slkWait(r):"")+"\u0001"+(slkTeam(r)||""),c0=kp?slkRowC.get(r.id):null;
+    if(c0&&c0.sg===sg){rc.set(r.id,c0);out.push(c0.n);return;}
+    const row=el("button","slkrow"),tp=el("span","slktop");
     const it=el("div","slkitem"+(slkChk[slkCk(r)]?" chk":""));const ck=el("button","slkck"+(slkChk[slkCk(r)]?" on":""));ck.setAttribute("aria-pressed",!!slkChk[slkCk(r)]);ck.setAttribute("aria-label",slkChk[slkCk(r)]?"확인함 — 누르면 해제":"확인으로 표시");ck.title=slkChk[slkCk(r)]?"확인함":"확인으로 표시";
     ck.onclick=()=>slkChkSet([slkCk(r)],!slkChk[slkCk(r)]);it.appendChild(ck);it.appendChild(row);
     tp.appendChild(el("span","slkst "+r.st,slkStL(r)));if(slkLate(r)){it.classList.add("late");tp.appendChild(slkLateEl(r));}
@@ -4874,9 +4973,12 @@ function renderReqPage(){
     const q=slkFirst(f.req||f.sym,80);if(q)row.appendChild(el("span","slkq",q));
     const who=r.st==="done"?(r.ackDone&&slkRcv(r)?"접수자 "+r.ack.n:r.doneBy?"완료 "+r.doneBy:"완료"):slkRcv(r)?"접수자 "+r.ack.n:r.who?"담당 "+r.who:r.mention?"@"+r.mention:"담당자 없음";
     const ft=el("span","slkft"+(r.st==="new"&&!r.who&&!r.mention&&!r.ack?" none":""),who);if(r.ack&&r.st!=="done")ft.appendChild(el("b","slkackb"," · ✅ 확인"+(r.ack.n&&!slkRcv(r)?" "+r.ack.n:"")));if(r.mv&&r.st!=="done")ft.appendChild(el("b","slkmv"," · 방문 중"+(r.mv.n?" "+r.mv.n:"")));else if(r.vp&&r.st!=="done")ft.appendChild(el("b","slkmv"," · 방문 예정"+(r.vp.n?" "+r.vp.n:"")));if(SF&&r.ack&&r.ack.at>=r.at)ft.appendChild(el("b","slkwt"," · 확인까지 "+slkMinTx((r.ack.at-r.at)/6e4)));if(slkRrN(r))ft.appendChild(el("b","slkrr"," · 재요청"+(slkRrN(r)>1?" "+slkRrN(r)+"회":"")+" "+slkWhen(r.rrAt)));if(r.fin&&r.st!=="done")ft.appendChild(el("em",null," · 마무리 보고 있음"));if(r.autoFin&&r.st==="done")ft.appendChild(el("em",null," · 현장 「마칩니다」로 완료"));row.appendChild(ft);{const tl=slkThList(r);if(tl.length){const z=tl[tl.length-1];row.appendChild(el("span","slkcm","댓글 "+tl.length+" · "+(z.n||"")+": "+slkFirst(z.t,70)));}}
-    row.onclick=()=>{if(!slkChk[slkCk(r)])slkChkSet([slkCk(r)],true);openSlkReq(r.id);};box.appendChild(it);});   // 208: 열어 보면 확인으로
-  b.appendChild(box);
+    row.onclick=()=>{if(!slkChk[slkCk(r)])slkChkSet([slkCk(r)],true);openSlkReq(r.id);};rc.set(r.id,{sg,n:it});out.push(it);});   // 208: 열어 보면 확인으로
+  if(kp){while(b.firstChild&&b.firstChild!==box)b.firstChild.remove();while(box.nextSibling)box.nextSibling.remove();b.insertBefore(H,box);domSync(box,out);}
+  else{b.appendChild(H);out.forEach(n=>box.appendChild(n));b.appendChild(box);}
+  slkBoxEl=box;slkRowC=rc;
   slkFl(b);
+  if(kp&&b.scrollTop!==sT0)b.scrollTop=sT0;
   if(fk)slkFocusBack(b,fk);
 }
 /* 334 — 휴대폰(820px 이하)에서만: 범위·출처·유형 칩 묶음을 상태 탭 아래 한 줄(.slkfl)로 옮긴다. 「확인 안 한 것만」 칩과 실행 줄(.slkchkbar)은 건드리지 않는다.
@@ -4952,14 +5054,16 @@ function openSlkReq(id){const r0=slkReq[id];if(!r0)return;const r=Object.assign(
   const url=slkUrl(r);if(url){const a=el("button","hmore","Slack에서 열기 ›");a.onclick=()=>openUrl(url);go2.appendChild(a);}
   c.appendChild(go2);
   const th=slkThList(r);
-  if(th.length){c.appendChild(el("div","slkh2","Slack 댓글 "+th.length));const tl=el("div","slkth");th.forEach(t=>{const m=el("div","slkm"+(t.p?" me":""));m.appendChild(el("b",null,(t.n||"")+" · "+slkAgo(t.at)+(t.p&&!slkLive(r)?" · FS Portal 기록":"")));m.appendChild(el("span",null,t.t));tl.appendChild(m);});c.appendChild(tl);}
+  if(th.length){c.appendChild(el("div","slkh2","Slack 댓글 "+th.length));const tl=el("div","slkth");th.forEach(t=>{const m=el("div","slkm"+(t.p?" me":""));m.appendChild(el("b",null,(t.n||"")+" · "+slkAgo(t.at)+(t.p&&!slkLive(r)?" · FS Portal 기록":"")));m.appendChild(el("span",null,t.t));if(t.u){const a=el("button","hmore slkthu","Slack에서 보기 ›");a.onclick=()=>openUrl(t.u);m.appendChild(a);}tl.appendChild(m);});c.appendChild(tl);}
   const og=el("details","slkog");og.appendChild(el("summary",null,"원문 보기"));og.appendChild(el("pre",null,r.t||""));c.appendChild(og);
   const live=slkLive(r),canRe=!r.multi&&isAdmin;
-  if(canRe){const fd=el("div","f");const lb=el("label",null,live?"Slack 스레드에 회신":"회신 문구 (복사해서 Slack 스레드에 붙여 넣기)");const ta=el("textarea","slkre");ta.id="slkRe";ta.rows=3;ta.maxLength=1500;ta.placeholder="예) 내일 오전 방문 예정입니다. 고객께 연락드렸습니다.";lb.htmlFor="slkRe";fd.appendChild(lb);fd.appendChild(ta);c.appendChild(fd);}
+  if(canRe){const fd=el("div","f");const lb=el("label",null,live?"Slack 스레드에 회신":"회신 문구 (복사해서 Slack 스레드에 붙여 넣기)");const ta=el("textarea","slkre");ta.id="slkRe";ta.rows=3;ta.maxLength=1500;ta.placeholder="예) 내일 오전 방문 예정입니다. 고객께 연락드렸습니다.";lb.htmlFor="slkRe";fd.appendChild(lb);fd.appendChild(ta);
+    if(live){const cl=el("label","slkbc");const cb=el("input");cb.type="checkbox";cb.id="slkBc";cl.appendChild(cb);cl.appendChild(document.createTextNode(" 채널에도 보내기"));cl.appendChild(el("small",null,"스레드를 따로 열어 보지 않는 사람(CSO·CS쉐어링 워크플로 글을 올린 사람 등)도 채널에서 보게"));fd.appendChild(cl);}
+    const er=el("p","slkreerr");er.id="slkReErr";er.setAttribute("role","alert");er.hidden=true;fd.appendChild(er);c.appendChild(fd);}
   const bt=el("div","lebtns wrap slkbt");const B=(t,cls,fn)=>{const x=el("button","btn"+(cls?" "+cls:""),t);x.onclick=fn;bt.appendChild(x);return x;};
   const txt=()=>{const t=$("slkRe");return t?t.value.trim():"";};
   if(canRe)B(live?"회신 보내기":"회신 복사",null,async()=>{const t=txt();if(!t){toast("회신 내용을 적어 주세요.");$("slkRe").focus();return;}
-    if(live){if(await slkDo(id,"reply",t))openSlkReq(id);return;}
+    if(live){const bcx=$("slkBc"),er=$("slkReErr");if(await slkDo(id,"reply",t,{bc:!!(bcx&&bcx.checked),quiet:true}))openSlkReq(id);else if(er){er.textContent=slkDo.err||"Slack에 보내지 못했습니다.";er.hidden=false;}return;}
     await copyText(t);await slkDo(id,"reply",t);if(url)openUrl(url);else toast("복사했습니다 — Slack 원래 글의 스레드에 붙여 넣으세요.");openSlkReq(id);});
   const ackB=()=>{if(r.st!=="done"&&!r.ack&&slkCanAck(r)){const x=B("✅ 확인 (V)","pri",async()=>{if(await slkDo(id,"ack",txt()))openSlkReq(id);});x.title="Slack 원래 글에 ✅ 를 달고 스레드에 「확인」을 남깁니다";}};
   if(!isAdmin){ackB();c.appendChild(el("p","hp slknote",r.multi?"✅ 확인은 누구나 할 수 있습니다(여러 요청이 묶인 글이라 FS Portal에만 표시). 담당·완료 표시는 관리자가 합니다.":"✅ 확인은 누구나 할 수 있습니다(Slack 원래 글에 ✅ 가 달립니다). 담당·회신·완료 표시는 관리자가 합니다."));if(bt.children.length)c.appendChild(bt);$("pOv").hidden=false;return;}
@@ -5000,13 +5104,13 @@ function openSlkClean(L){if(!isAdmin)return;const c=$("pCard");c.textContent="";
   const n=el("button","btn","취소");n.onclick=closeProfile;bt.appendChild(n);c.appendChild(bt);
   c.appendChild(el("p","hp","완료로 정리하면 「완료」 탭에 7일 동안 남고 기록이 유지됩니다. 삭제한 요청은 Slack 에서 다시 가져오지 않습니다."));
   $("pOv").hidden=false;}
-async function slkDo(id,op,text){const r=slkReq[id];if(!r||!me)return false;if(!isAdmin&&!(op==="ack"&&slkCanAck(r))){toast("관리자만 바꿀 수 있습니다.");return false;}track(op==="ack"?"slk_ack":"slk_act");
+async function slkDo(id,op,text,opt){slkDo.err="";const r=slkReq[id];if(!r||!me)return false;if(!isAdmin&&!(op==="ack"&&slkCanAck(r))){toast("관리자만 바꿀 수 있습니다.");return false;}track(op==="ack"?"slk_ack":"slk_act");
   if(slkAct(r)){try{const idToken=await auth.currentUser.getIdToken();
-      const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"slack",idToken,op,id,text})});
-      const j=await res.json().catch(()=>null);if(!j||!j.ok){toast((j&&j.err)||"Slack에 보내지 못했습니다.");return false;}
+      const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"slack",idToken,op,id,text,bc:!!(opt&&opt.bc)})});
+      const j=await res.json().catch(()=>null);if(!j||!j.ok){slkDo.err=(j&&j.err)||"Slack에 보내지 못했습니다.";if(!(opt&&opt.quiet))toast(slkDo.err);return false;}
       if(r.multi){toast({claim:"담당으로 표시했습니다.",ack:"확인으로 표시했습니다.",done:"완료로 표시했습니다.",reopen:"다시 열었습니다."}[op]||"바꿨습니다.");return true;}
       toast({claim:"담당으로 표시하고 Slack 스레드에 알렸습니다.",ack:"✅ 확인을 Slack 원래 글에 달았습니다.",reply:"Slack 스레드에 보냈습니다.",done:"완료로 표시했습니다(Slack에는 남기지 않음).",reopen:"다시 열었습니다."}[op]);return true;}
-    catch(e){toast("연결하지 못했습니다.");return false;}}
+    catch(e){slkDo.err="연결하지 못했습니다 — 인터넷 연결을 확인하고 다시 보내 주세요.";if(!(opt&&opt.quiet))toast(slkDo.err);return false;}}
   if(r.kind!=="paste"){toast("Slack 연결이 끊겨 지금은 바꿀 수 없습니다.");return false;}
   if(op==="ack"&&!isAdmin){toast("붙여 넣은 요청은 관리자만 바꿀 수 있습니다.");return false;}
   const now=Date.now(),p={};
@@ -5374,7 +5478,7 @@ async function openScan(){
 }
 /* ===== 사용 현황(관리자용) — 기기마다 기능별 「하루 한 번」만 숫자 +1. 이름·uid·시각 등 개인 기록은 남기지 않음 =====
    talk/usage/{날짜}/{기능} = 그날 그 기능을 쓴 기기 수. 규칙이 +1만 허용 */
-const TRK={skt_team:"그룹톡 팀별 알림",ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
+const TRK={sil_key:"실마리 열쇠 올리기",push_open:"알림 눌러서 열기",inst_chrome:"안드로이드 Chrome 으로 열기",inst_prompt:"앱 설치 버튼",crmg:"New CRM 가이드 열기",room_xls:"대화방 엑셀로 받기",room_faq:"대화방 FAQ 받기",slk_att:"Slack 첨부 보기",push_on:"알림 켜기 성공",push_fail:"알림 켜기 실패",push_diag:"알림 점검",igd:"설치 일정 안내서 열기",slk_raudit:"Slack 댓글 판정 점검(관리자)",skt_team:"그룹톡 팀별 알림",ios_prep:"아이폰 홈 화면 앱 연결 준비",poster_kpi:"서비스 KPI 게시물 보기",poster_up_kpi:"서비스 KPI 게시물 올리기",ts10:"TS-10 Position 구성 툴",room_cfg:"대화방 관리(관리자)",slk_stat:"Slack 요청 현황 칸 보기",slk_stats:"학술요청 집계(관리자)",slk_acadfld:"학술요청 분야 정하기(관리자)",sil_check:"실마리 연결 점검",av_zoom:"프로필 사진 크게 보기",home_inst:"홈 설치일정 버튼",home_work:"홈 근무일정 버튼",room_alarm:"대화 알림 설정",slk_send:"Slack 채널 방에서 보내기",slk_ack:"Slack 요청 ✅ 확인",slk_chk:"Slack 요청 모두 확인",slk_clean:"Slack 요청 목록 정리",pm:"FS 정기점검 관리",room_find:"대화방 안 찾기",v_req:"Slack 요청함",slk_prev:"Slack 연결 전 미리보기",slk_v:"Slack 요청 상세",slk_paste:"Slack 글 붙여넣기",slk_act:"Slack 요청 처리",hist:"Sysmex Talk 검색",map:"길찾기",board_file:"기술정보 파일 올리기",board_dl:"기술정보 파일 받기",ver:"버전 정보",parts:"부품 검색",parts_v:"부품 상세",parts_up:"부품 자료 올리기",po:"부품 발주 시스템",kpi_up:"KPI CRM 올리기",adm_conv:"대화 열람(관리자)",kc:"KnowledgeCenter",pmdb:"Product Manual DB",hr:"HR System",skr:"SKR SharePoint",v_home:"홈",v_org:"조직도",v_chat:"대화방",v_tech:"기술정보 검색",v_team:"팀 현황",v_search:"통합 검색",v_saved:"저장한 글",v_app:"FS Portal 안 앱",
   open:"앱 열기(기기)",search:"검색 실행",scan:"바코드 스캔",sil:"실마리 상세",sch_add:"일정 등록",dm:"1:1 대화 시작",call:"조직도 전화",guide:"사용 안내"};
 function track(f){
   try{if(!me||me.status!=="approved"||!/^[a-z0-9_]{1,24}$/.test(f))return;const d=ymd(new Date()),k="fstalk-trk-"+d;
@@ -5461,8 +5565,8 @@ function openGuide(mode){track("guide");
   const tour=mode==="tour";
   c.appendChild(el("h3",null,tour?"FS Portal 1분 둘러보기":GUIDE_NEW.t));
   const L=el("div","gdl");(tour?GUIDE_TOUR:GUIDE_NEW.items).forEach(([ic2,t,d])=>{const r=el("div","gdi");r.appendChild(icEl(ic2,"gdic",22));const m=el("div");m.appendChild(el("b",null,t));m.appendChild(el("small",null,d));r.appendChild(m);L.appendChild(r);});c.appendChild(L);
-  if(tour&&!isStandalone()&&(isIOS||isAndroid)){const ins=el("div","gdins");ins.appendChild(el("b",null,"홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요"));
-    ins.appendChild(el("small",null,isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」 → 추가":"크롬 오른쪽 위 ⋮ → 「앱 설치」 또는 「홈 화면에 추가」"));c.appendChild(ins);}
+  if(tour&&!isStandalone()&&(isIOS||isAndroid)){const ins=el("div","gdins");ins.appendChild(el("b",null,isAndroid?AND_HD:"홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요"));
+    ins.appendChild(el("small",null,isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」 → 추가":AND_INST));c.appendChild(ins);}
   const row=el("div","gdrow");if(tour){const nb=el("button","btn","새 기능 보기");nb.onclick=()=>openGuide("new");row.appendChild(nb);}
   const ok=el("button","btn pri","시작하기");if(!tour)ok.textContent="확인";ok.onclick=done;row.appendChild(ok);c.appendChild(row);
   $("pOv").hidden=false;
@@ -5497,7 +5601,7 @@ function openCoach(){track("guide");
     tip.textContent="";
     const dots=el("div","cdots");S.forEach((_,k)=>dots.appendChild(el("i",k===i?"on":"")));tip.appendChild(dots);
     tip.appendChild(el("b",null,t));tip.appendChild(el("p",null,d));
-    if(i===S.length-1&&isM()&&!isStandalone()&&(isIOS||isAndroid)){const ins=el("div","cins");ins.appendChild(el("b",null,"홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요"));ins.appendChild(el("small",null,isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」 → 추가":"크롬 오른쪽 위 ⋮ → 「앱 설치」 또는 「홈 화면에 추가」"));tip.appendChild(ins);}
+    if(i===S.length-1&&isM()&&!isStandalone()&&(isIOS||isAndroid)){const ins=el("div","cins");ins.appendChild(el("b",null,isAndroid?AND_HD:"홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요"));ins.appendChild(el("small",null,isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」 → 추가":AND_INST));tip.appendChild(ins);}
     const row=el("div","crow");
     if(i<S.length-1){const sk=el("button","btn ghost","건너뛰기");sk.onclick=finish;row.appendChild(sk);}
     else{const nw=el("button","btn ghost","새 기능 보기");nw.onclick=()=>{finish();openGuide("new");};row.appendChild(nw);}
@@ -5694,11 +5798,11 @@ function renderTeamPage(){
   const h3=el("div","tsech");h3.appendChild(icEl("star","",18));h3.appendChild(el("b",null,"고객 만족도"));b.appendChild(h3);const c3=el("section","tsec");b.appendChild(c3);
   const vs=vocSummary();
   if(!vs)c3.appendChild(el("div","hsoon",vocErr?"만족도에 연결하지 못했습니다":"불러오는 중…"));
-  else{const R=vs.R.filter(r=>String(r.team||"").toUpperCase()===TU),low=R.filter(vocLow),open=low.filter(r=>(vocFu[vocKey(r)]||{}).s!=="done");
+  else{const R=vs.R.filter(r=>String(r.team||"").toUpperCase()===TU),low=R.filter(vocFollow),open=low.filter(r=>(vocFu[vocKey(r)]||{}).s!=="done");
     const g=el("div","kpig");const tile=(l,v,sub)=>{const x=el("div","kpit");x.appendChild(el("small",null,l));x.appendChild(el("b",null,v));if(sub)x.appendChild(el("span","kgoal",sub));g.appendChild(x);};
-    tile(vs.mlabel+" 팀 평균",R.length?vs.avgOf(R).toFixed(2):"–",R.length+"건 · FSG "+(vs.avg==null?"–":vs.avg.toFixed(2)));tile(vocLowTxt(vs.m),String(low.length),"미조치 "+open.length+"건");
+    tile(vs.mlabel+" 팀 평균",R.length?vs.avgOf(R).toFixed(2):"–",R.length+"건 · FSG "+(vs.avg==null?"–":vs.avg.toFixed(2)));tile(vocFuTxt(vs.m),String(low.length),"미조치 "+open.length+"건");
     const by={};R.forEach(r=>{(by[r.fsr]=by[r.fsr]||[]).push(r);});const top=Object.entries(by).sort((a,b)=>b[1].length-a[1].length);tile("응답 받은 팀원",String(top.length)+"명",top.slice(0,3).map(([n,a])=>n+" "+a.length).join(" · "));
-    c3.appendChild(g);if(low.length){const bt=el("button","btn",vocLowTxt(vs.m)+" 확인·조치");bt.onclick=openVocLow;c3.appendChild(bt);}}
+    c3.appendChild(g);if(low.length){const bt=el("button","btn",vocFuTxt(vs.m)+" 확인·조치");bt.onclick=openVocLow;c3.appendChild(bt);}}
   // 3. 팀원 KPI
   const h4=el("div","tsech");h4.appendChild(icEl("chart","",18));h4.appendChild(el("b",null,"팀원 KPI"));b.appendChild(h4);const c4=el("section","tsec");b.appendChild(c4);
   const all=kpiAll?Object.values(kpiAll).filter(r=>r&&r.name&&(String(r.team||"").toUpperCase()===TU||String(r.grp||"").toUpperCase()===TU)).sort((a,b)=>(b.score||0)-(a.score||0)):[];
@@ -5765,6 +5869,7 @@ function renderTechPage(){
     const sm=el("button","hchip sm","실마리 앱에서 찾기");sm.onclick=()=>openApp("silmari",LINKS.silmari+(techQ?"#/q/"+encodeURIComponent(techQ):""));row.appendChild(sm);
     const hs=el("button","hchip sm","Sysmex Talk에서 찾기");hs.title="시스멕스톡 2016~ 현장 조치 이력";hs.onclick=()=>{track("hist");openApp("hist","hist.html"+(techQ?"#q="+encodeURIComponent(techQ):""));};row.insertBefore(hs,row.firstChild);
     const t10=el("button","hchip sm","TS-10 Position 구성 툴");t10.title="TS-10 검체 보관 위치 구성 · 고객용 PDF";t10.onclick=()=>HLINKS.ts10[2]();row.appendChild(t10);
+    const cg=el("button","hchip sm","New CRM 가이드");cg.title="New CRM 사용자 가이드 v3";cg.onclick=()=>HLINKS.crmg[2]();row.appendChild(cg);
     bx.appendChild(row);};
   drawChips();drawRes();navFooter(b);
   if(keep||!isTouch()){setTimeout(()=>{const n=$("tq");if(n&&view==="tech"){n.focus();n.setSelectionRange(n.value.length,n.value.length);}},30);}
@@ -5863,6 +5968,7 @@ function renderInfo(){
     if(myMute._all){const mb=el("button","btn","🔕 전체 알림 꺼짐 — 켜기");mb.style.marginTop="10px";mb.onclick=()=>setMute("_all",false);h.appendChild(el("br"));h.appendChild(mb);}
     else{const muted=isMuted(room);const mb=el("button","btn",muted?"🔕 이 방 알림 꺼짐":"🔔 이 방 알림 켜짐");mb.style.marginTop="10px";mb.onclick=()=>setMute(room,!muted);h.appendChild(el("br"));h.appendChild(mb);}
   }
+  if(!isPriv(room)){const xb=el("button","btn","엑셀·FAQ 받기");xb.style.marginTop="10px";xb.onclick=()=>openRoomExport(room);h.appendChild(el("br"));h.appendChild(xb);}
   box.appendChild(h);
   const l=el("div","il");l.appendChild(el("div","lgrp","참여자 "+mem.length+"명"));
   mem.sort(byTeamLead).forEach(p=>{
@@ -5890,7 +5996,7 @@ document.addEventListener("click",e=>{if(infoOpen&&!$("info").contains(e.target)
 function navCur(){document.querySelectorAll("#tabbar button,.rail button,.rail a.rlink").forEach(c=>{if(c.classList.contains("on"))c.setAttribute("aria-current","page");else c.removeAttribute("aria-current");});}
 function showView(){
   ["chatView","searchView","savedView","settingsView","adminView","homeView","appView","orgView","techView","teamView","menuView","reqView"].forEach(v=>$(v).classList.toggle("on",v===view+"View"));
-  $("app").classList.toggle("v-home",view==="home"||view==="app"||view==="org"||view==="tech"||view==="team"||view==="menu"||view==="req");$("app").classList.toggle("v-app",view==="app");
+  $("app").classList.toggle("v-home",view==="home"||view==="app"||view==="org"||view==="tech"||view==="team"||view==="menu"||view==="req");$("app").classList.toggle("v-app",view==="app");$("app").classList.toggle("v-room",view==="chat"&&!!room);
   document.querySelectorAll("[data-app]").forEach(a=>a.classList.toggle("on",view==="app"&&a.dataset.app===appKey));$("rTalk").classList.toggle("on",view==="app"&&appKey==="hist");
   $("rTech").classList.toggle("on",view==="tech");navCur();
   if(view==="app")showApp();
@@ -5902,7 +6008,7 @@ function showView(){
   if(view==="chat"&&!room){$("title").textContent="FS Portal";$("desc").textContent="왼쪽에서 대화방을 고르세요";$("infoBtn").hidden=true;const b=$("msgs");b.textContent="";const e=el("div","empty");e.appendChild(icEl("chat","emptyic",44));e.appendChild(el("b",null,"대화방을 선택하세요"));e.appendChild(el("span",null,"왼쪽 목록에서 방을 고르거나 ＋ 새 방으로 대화를 시작하세요."));b.appendChild(e);}
   else if(view==="chat"){const r=getRoom(room);if(!r){room="";showView();return;}
     if(isTouch()&&!(()=>{try{return localStorage.getItem("fstalk-tip-lp");}catch(e){return 1;}})()){setTimeout(()=>{if(view!=="chat"||!room||(isM()&&mList)||!document.querySelector("#msgs .bubble"))return;   // 대화방을 실제로 보고 있을 때만 한 번
-      try{localStorage.setItem("fstalk-tip-lp","1");}catch(e){}toast("메시지를 길게 누르면 답장·반응·저장 메뉴가 열려요");},900);}ta.appendChild(roomAv(room,"s"));$("title").textContent=r.name;const n=roomMembers(room).length;$("desc").textContent=r.dm?r.desc:r.group?n+"명 · "+r.desc.replace(/^그룹 대화 · /,""):(n?n+"명 · ":"")+r.desc;renderMsgs(true);if(!(isM()&&mList))markSeen();}
+      try{localStorage.setItem("fstalk-tip-lp","1");}catch(e){}toast("메시지를 길게 누르면 답장·반응·저장 메뉴가 열려요");},900);}ta.appendChild(roomAv(room,"s"));$("title").textContent=r.name;const n=roomMembers(room).length;$("desc").textContent=r.dm?r.desc:r.group?n+"명 · "+r.desc.replace(/^그룹 대화 · /,""):(n?n+"명 · ":"")+r.desc;if(!(isM()&&mList)){renderMsgs(true);markSeen();}}   // 339(06-B 병목 3): 휴대폰에서 대화 목록만 보일 때는 가려진 방을 그리지 않는다(방에 들어가면 이 줄이 다시 그림)
   else if(view==="search"){$("title").textContent="대화 검색";$("desc").textContent="모든 방의 대화를 찾습니다";renderSearch();}
   else if(view==="settings"){$("title").textContent="설정";$("desc").textContent="내 정보 · 알림 · 화면 · 보안 · 앱 정보";renderSettings();}
   else if(view==="req"){$("title").textContent="Slack 요청";$("desc").textContent="";renderReqPage();}
@@ -6042,10 +6148,13 @@ const RENDER_STEP=60,renderN={room:"",n:60};   // 처음엔 최근 60개(카톡�
 const pending=new Set();   // 아직 서버에 저장 확인이 안 된 내 메시지
 let newBelow=0,lastRenderRoom="",lastRenderIds=new Set(),lastRenderMax=0,dividerScroll=false;
 /* 212: 210 의 「대화 · Slack」 탭은 사용자 지시 「두 개로 나누지 말고 Slack 표시가 되게」로 없앰 — 한 흐름에 시간순, Slack 글은 말풍선 왼쪽 선·바탕·「Slack」 표시 */
-function renderMsgs(scroll){
+let msgRowC={room:"",m:null,env:[]};
+function renderMsgs(scroll,keep){
   const box=$("msgs"),atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
   const prevTop=box.scrollTop;
-  box.textContent="";
+  /* 339: keep = 새 글·읽음·반응만 바뀐 경우 — 같은 방·찾기 이동 아님·실마리/일정/명단 자료 그대로일 때만 글 줄을 다시 쓴다(sg 가 같은 줄). 아니면 예전처럼 전부 다시 */
+  const env=[silIdx,schData,rosterVer,isTouch()],kp=keep===true&&!jumpId&&msgRowC.room===room&&!!msgRowC.m&&msgRowC.env.every((x,i)=>x===env[i]),oc=kp?msgRowC.m:null,nc=new Map(),out=[];
+  const flush=()=>{if(kp)domSync(box,out);else{box.textContent="";out.forEach(n=>box.appendChild(n));}msgRowC={room,m:nc,env};};
   const full=msgs.filter(m=>inRoom(m,room));
   if(renderN.room!==room){renderN.room=room;renderN.n=RENDER_STEP;}
   // 화면에는 최근 renderN.n 개만 그림 (많으면 「이전 대화 더 보기」로 늘림) — 큰 방에서도 버벅이지 않게
@@ -6055,22 +6164,25 @@ function renderMsgs(scroll){
   if(lastRenderRoom!==room){newBelow=0;lastRenderIds=new Set(list.map(m=>m.id));lastRenderRoom=room;lastRenderMax=list.length?list[list.length-1].ts:0;}
   else{let add=0;list.forEach(m=>{if(!lastRenderIds.has(m.id)){lastRenderIds.add(m.id);if(!isMine(m)&&m.ts>lastRenderMax)add++;}});if(list.length)lastRenderMax=Math.max(lastRenderMax,list[list.length-1].ts);if(!scroll&&!atBottom)newBelow+=add;}   // 204: 위로 펼쳐 그린 예전 글(찾기 이동·이전 대화 더 보기)은 「새 메시지」로 세지 않음
   const eu=entryUnread[room],divTs=eu&&eu.n?eu.since:0;let divPut=false;
-  if(full.length>list.length){const mb=el("button","btn morebtn","이전 대화 더 보기");mb.onclick=()=>{const box2=$("msgs"),h0=box2.scrollHeight,t0=box2.scrollTop;renderN.n+=RENDER_STEP;renderMsgs(false);box2.scrollTop=box2.scrollHeight-h0+t0;};box.appendChild(mb);
+  if(full.length>list.length){const mb=el("button","btn morebtn","이전 대화 더 보기");mb.onclick=()=>{const box2=$("msgs"),h0=box2.scrollHeight,t0=box2.scrollTop;renderN.n+=RENDER_STEP;renderMsgs(false);box2.scrollTop=box2.scrollHeight-h0+t0;};out.push(mb);
     if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&mb.isConnected&&box.scrollTop<box.scrollHeight-box.clientHeight-40){io.disconnect();mb.click();}},{root:box,rootMargin:"300px 0px 0px 0px"});setTimeout(()=>{if(mb.isConnected)io.observe(mb);},400);}}   // 위로 올리면 버튼을 누르지 않아도 이전 대화가 이어서
-  else if(moreRooms(room).length){const mb=el("button","btn morebtn","이전 대화 더 보기");mb.style.alignSelf="center";mb.style.margin="4px 0 8px";mb.onclick=()=>{mb.disabled=true;mb.textContent="불러오는 중…";loadOlderFor(room);};box.appendChild(mb);}
+  else if(moreRooms(room).length){const mb=el("button","btn morebtn","이전 대화 더 보기");mb.style.alignSelf="center";mb.style.margin="4px 0 8px";mb.onclick=()=>{mb.disabled=true;mb.textContent="불러오는 중…";loadOlderFor(room);};out.push(mb);}
   if(!list.length){const e=el("div","empty");e.appendChild(icEl("chat","emptyic",40));e.appendChild(el("b",null,"아직 대화가 없습니다"));e.appendChild(el("span",null,"첫 메시지를 남겨 보세요."));
     if(!$("composer").hidden){const tips=el("div","etips");tips.appendChild(el("small",null,"이렇게도 쓸 수 있어요"));
       [["@이름","사람 부르기 — 그 사람에게 알림",()=>{input.value="@";input.focus();}],["/휴가 11/3","근무일정에 바로 등록",()=>{input.value="/휴가 ";input.focus();}],["사진·파일","＋ 버튼으로 보내기",()=>$("attachBtn").click()]].forEach(([k,t,fn])=>{const c=el("button","etip");c.appendChild(el("b",null,k));c.appendChild(el("span",null,t));c.onclick=fn;tips.appendChild(c);});e.appendChild(tips);}
-    box.appendChild(e);return;}
+    out.push(e);flush();return;}
   const same=(a,b)=>a&&b&&a.author===b.author&&(a.author!=="slack"||(a.name||"")===(b.name||""))&&a.room===b.room&&ymd(new Date(a.ts))===ymd(new Date(b.ts))&&Math.abs(b.ts-a.ts)<120000&&hm(new Date(a.ts))===hm(new Date(b.ts));
   let lastDay="";
   list.forEach((m,i)=>{
     const d=new Date(m.ts),day=ymd(d);
-    if(day!==lastDay){box.appendChild(el("div","day",d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 "+"일월화수목금토"[d.getDay()]+"요일"));lastDay=day;}
-    if(divTs&&!divPut&&m.ts>divTs&&!isMine(m)){divPut=true;const dv=el("div","unreadline");dv.id="unreadLine";dv.appendChild(el("span",null,"여기부터 안 읽은 글"));box.appendChild(dv);}
+    if(day!==lastDay){const dk="d:"+day,dn=(oc&&oc.get(dk))||el("div","day",d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 "+"일월화수목금토"[d.getDay()]+"요일");nc.set(dk,dn);out.push(dn);lastDay=day;}
+    if(divTs&&!divPut&&m.ts>divTs&&!isMine(m)){divPut=true;const dv=el("div","unreadline");dv.id="unreadLine";dv.appendChild(el("span",null,"여기부터 안 읽은 글"));out.push(dv);}
     const prev=list[i-1],next=list[i+1];
     const cont=same(prev,m)&&ymd(new Date(prev.ts))===day,lastOfGroup=!same(m,next);
     const mine=isMine(m);
+    const ro0=m.re?byId.get(m.re.id):null,pd=pending.has(m.id);
+    const sg=[cont?1:0,lastOfGroup?1:0,mine?1:0,pd?"p":unreadPeople(m),saved[m.id]?1:0,m.text,m.ts,m.name,m.author,m.edited,m.room,m.tn?1:0,m.pt||"",m.file?JSON.stringify(m.file):"",m.re?JSON.stringify(m.re):"",ro0?ro0.name+"\u0002"+previewText(ro0):"",m.slk?JSON.stringify(m.slk):"",JSON.stringify(reactMap(m))].join("\u0001");
+    const c0=oc&&oc.get(m.id);if(c0&&c0.sg===sg){c0.n.classList.remove("hl");nc.set(m.id,c0);out.push(c0.n);return;}
     const row=el("div","row"+(mine?" mine":"")+(cont?" cont":""));row.id="m-"+m.id;
     if(!mine){const avs=el("div","avs");if(!cont){const a=personAv(m.name,"s");a.classList.add("clickable");a.onclick=()=>openProfileByName(m.name);avs.appendChild(a);}row.appendChild(avs);}
     const col=el("div","col");
@@ -6081,11 +6193,13 @@ function renderMsgs(scroll){
       col.appendChild(who);
     }
     const line=el("div","line");
-    const b=el("div","bubble"+(m.file?" media"+(!m.text&&!m.re?" only":""):"")+(m.slk?" slkb":""));
+    const sim=slkImgs(m),b=el("div","bubble"+(m.file||sim.length?" media"+(!m.text&&!m.re?" only":""):"")+(m.slk?" slkb":""));
     if(m.re){const ro=byId.get(m.re.id),qd=el("div","quote");   // 원글을 불러왔으면 원글의 이름·내용으로 (답장에 적힌 인용은 고쳐 쓸 수 있으므로)
       qd.appendChild(el("b",null,"↪ "+(ro?ro.name:m.re.name)));qd.appendChild(el("span",null,String(ro?previewText(ro):(m.re.text||"")).replace(/\s+/g," ").slice(0,120)));qd.onclick=ev=>{ev.stopPropagation();jumpTo(m.re.id);};b.appendChild(qd);}
     if(m.file)b.appendChild(fileView(m.file,m));
-    if(m.text){const tx=el("div","tx");tx.appendChild(richText(m.text,jumpId===m.id?jumpTerms:null));b.appendChild(tx);}
+    sim.forEach(im=>b.appendChild(fileView(im,Object.assign({},m,{file:im}))));   // 359: Slack 글 사진(드라이브로 옮겨 온 것)
+    {const sa=slkAttSplit(m);if(sa.text){const tx=el("div","tx");tx.appendChild(richText(sa.text,jumpId===m.id?jumpTerms:null));b.appendChild(tx);}if(sa.n)b.appendChild(slkAttEl(m,sa.n));}
+    if(m.slk&&Array.isArray(m.slk.th)&&m.slk.th.length)b.appendChild(slkThreadEl(m));   // 360: Slack 스레드 답글(댓글)   // 358: Slack 첨부는 누르면 Slack 그 글로
     bindMsgMenu(b,m);
     line.appendChild(b);
     if(!isTouch()){
@@ -6107,15 +6221,15 @@ function renderMsgs(scroll){
     if(rx.length){const rw=el("div","reacts");const mineR=myReact(m);rx.forEach(([c,n])=>{const k=el("button","rc"+(mineR===c?" on":""),REACT_EMO[c]+" "+n);k.title=reactWho(m,c);k.onclick=()=>setReact(m,c);rw.appendChild(k);});col.appendChild(rw);}
     if(m.slk&&m.slk.out){const so=el("div","slkout");const cn=m.slk.cn||"group-sysmex-talk";const sn=/cssharing/.test(cn)?"CS쉐어링":/cso/.test(cn)?"CSO":"Talk";so.appendChild(el("span",null,(mine?"✓ Slack "+sn+" 채널로 보냄":"FS Portal에서 Slack "+sn+" 채널로 보냄")));const su=slkUrl({ch:m.slk.ch,ts:m.slk.ts});if(su){const sa=el("a",null,"Slack에서 보기 ›");sa.href=su;sa.target="_blank";sa.rel="noopener";sa.onclick=e=>{e.preventDefault();e.stopPropagation();openUrl(su);};so.appendChild(sa);}so.title="FS Portal에서 쓴 글 — Slack #"+cn+" 채널에 「이름 (FS Portal)」로 올라갔습니다";col.appendChild(so);}   // 256: 포털에서 Slack 으로 보낸 글 표시
     if(m.pt){ptWatch();col.appendChild(ptCard(m.pt));}
-    if(m.slk){slkWatch();const ak=slkAckOf(m);if(ak){const ae=el("div","slkroomack","✅ 확인"+(ak.n?" · "+ak.n:"")+(ak.at?" · "+hm(new Date(ak.at)):""));col.appendChild(ae);}
-      const rq=slkReqOf(m),tl=rq?slkThList(rq):[];if(tl.length){const dd=el("details","slkroomth");const z=tl[tl.length-1];dd.appendChild(el("summary",null,"댓글 "+tl.length+" · "+(z.n||"")+": "+slkFirst(z.t,60)));tl.forEach(t=>{const q=el("div","slkm"+(t.p?" me":""));q.appendChild(el("b",null,(t.n||"")+" · "+slkAgo(t.at)));q.appendChild(el("span",null,t.t));dd.appendChild(q);});col.appendChild(dd);}}   // 339
+    if(m.slk){slkWatch();const ak=slkAckOf(m);if(ak){const ae=el("div","slkroomack","✅ 확인"+(ak.n?" · "+ak.n:"")+(ak.at?" · "+hm(new Date(ak.at)):""));col.appendChild(ae);}}
     if(m.tn)col.classList.add("tnmsg");
     if(isNoticeMsg(m)&&!pending.has(m.id)&&m.ts>Date.now()-ACK_DAYS*864e5)col.appendChild(ackBar(m,mine));
     if(silIdx){const sc=silChips(m);if(sc)col.appendChild(sc);}
     if(schData){const cc=schChips(m);if(cc)col.appendChild(cc);else{const sg=schSuggest(m);if(sg)col.appendChild(sg);}}
     row.appendChild(col);
-    box.appendChild(row);
+    nc.set(m.id,{sg,n:row});out.push(row);
   });
+  flush();
   if(jumpId){const e=document.getElementById("m-"+jumpId);if(e){e.scrollIntoView({block:"center"});e.classList.add("hl");}jumpId=null;}
   else if(dividerScroll&&$("unreadLine")){dividerScroll=false;$("unreadLine").scrollIntoView({block:"start"});box.scrollTop=Math.max(0,box.scrollTop-8);}
   else if(scroll||atBottom){box.scrollTop=box.scrollHeight;newBelow=0;}
@@ -6285,6 +6399,7 @@ function drawChMore(){const c=$("pCard"),act=document.activeElement,keep=act&&c.
   if(!$("favBtn").hidden)row("fav",fav?"starFill":"star","즐겨찾기",fav?"즐겨찾기에 있음 — 누르면 빼기":"누르면 즐겨찾기에 추가",toggleFav,fav?"켬":"끔",fav);
   if(!$("muteBtn").hidden)row("mute",on?"bell":"bellOff","이 방 알림",on?"켜짐 — 누르면 끄기":"꺼짐 — 누르면 켜기",()=>setMute(room,!isMuted(room)),on?"켬":"끔",on).classList.toggle("off",!on);
   if(!$("aiBtn").hidden)row("ai","sparkles","AI 요약","이 방 대화를 요약합니다",()=>{chMoreOn=false;openSummary();});
+  if(!isPriv(room))row("xls","download","엑셀·FAQ 받기","글 원문은 엑셀, 문의 정리는 Word(FAQ)로",()=>openRoomExport(room));
   c.appendChild(box);
   if(keep){const b=box.querySelector('[data-k="'+keep+'"]');if(b)try{b.focus({preventScroll:true});}catch(e){}}}
 function openChMore(){if(!room)return;chMoreOn=true;drawChMore();$("pOv").hidden=false;}
@@ -6302,17 +6417,34 @@ function openSummary(){
   c.appendChild(el("div","tm2",roomName(r)+" · 어디까지 요약할까요?"));
   const opts=el("div","aiopts");
   const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-  [[unr?"들어오기 전 안 읽은 글 ("+unr+"개)":"안 읽은 글 (없음)","unread",!unr],["오늘 대화","today",false],["최근 50개","r50",false],["최근 150개","r150",false]].forEach(([lab,k,dis])=>{
+  [[unr?"들어오기 전 안 읽은 글 ("+unr+"개)":"안 읽은 글 (없음)","unread",!unr],["오늘 대화","today",false]].forEach(([lab,k,dis])=>{
     const b=el("button","btn",lab);b.disabled=dis;b.onclick=()=>runSummary(r,k==="unread"?{since:eu.n?eu.since:(readFor({room:r})||myRead(r)),limit:300}:k==="today"?{since:today-1,limit:300}:{since:0,limit:k==="r50"?50:150});opts.appendChild(b);
   });
   c.appendChild(opts);
+  {  // 367: 기간 직접 지정(사용자 요청 「요약은 날짜로 지정해서」) — 시작일 0시 ~ 종료일 끝(이 기기 시간)
+    const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    const rd=el("div","aird");const a=document.createElement("input"),b=document.createElement("input");
+    a.type=b.type="date";a.id="aiFrom";b.id="aiTo";a.setAttribute("aria-label","요약 시작일");b.setAttribute("aria-label","요약 종료일");
+    const t0=new Date(today);a.value=ymd(new Date(t0.getTime()-6*864e5));b.value=ymd(t0);a.max=b.max=ymd(t0);
+    const go=el("button","btn","이 기간 요약");
+    go.onclick=()=>{
+      if(!a.value||!b.value){toast("시작일과 종료일을 고르세요.");return;}
+      const s=new Date(a.value+"T00:00:00").getTime(),e=new Date(b.value+"T00:00:00").getTime()+864e5-1;
+      if(s>e){toast("시작일이 종료일보다 늦습니다.");return;}
+      runSummary(r,{since:s-1,until:e,limit:600,label:a.value.slice(5).replace("-","/")+(a.value===b.value?"":" ~ "+b.value.slice(5).replace("-","/"))});
+    };
+    rd.appendChild(el("span",null,"기간"));rd.appendChild(a);rd.appendChild(el("span",null,"~"));rd.appendChild(b);rd.appendChild(go);
+    c.appendChild(rd);
+  }
   const out=el("div","aiout");out.id="aiOut";c.appendChild(out);
-  c.appendChild(el("div","aifoot","AI 요약은 틀릴 수 있으니 중요한 내용은 원문을 확인하세요 · Groq(보낸 내용 학습 안 함)로 처리"));
+  c.appendChild(el("div","aifoot","AI 요약은 틀릴 수 있으니 중요한 내용은 원문을 확인하세요"));
   $("pOv").hidden=false;
 }
+const AI_MODEL_NAME={"claude-haiku-5-5":"Claude Haiku 5.5","claude-sonnet-5-5":"Claude Sonnet 5.5","claude-opus-5-5":"Claude Opus 5.5","openai/gpt-oss-120b":"Groq gpt-oss-120b","openai/gpt-oss-20b":"Groq gpt-oss-20b"};
+const aiModelName=m=>AI_MODEL_NAME[m]||m||"";
 async function runSummary(r,opt){
   const out=$("aiOut");if(!out)return;out.textContent="";out.appendChild(el("div","aiwait","✨ 요약하는 중… (10초 안팎)"));
-  [...document.querySelectorAll(".aiopts .btn")].forEach(b=>b.disabled=true);
+  [...document.querySelectorAll(".aiopts .btn,.aird .btn")].forEach(b=>b.disabled=true);
   try{
     const idToken=await auth.currentUser.getIdToken();
     const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({type:"summary",idToken,room:r},opt))});
@@ -6320,8 +6452,8 @@ async function runSummary(r,opt){
     out.textContent="";
     if(!j)throw new Error("알림 발송기 응답 없음");
     if(!j.ok)throw new Error(j.ver?(j.err||"알 수 없음"):"Apps Script를 새 버전(v9)으로 배포해 주세요");
-    if(!j.count){out.appendChild(el("div","aiwait","요약할 대화가 없습니다."));return;}
-    out.appendChild(el("div","aimeta","대화 "+j.count+"건 요약"+(j.total>j.count?" (앞부분 "+(j.total-j.count)+"건은 길어서 제외)":"")));
+    if(!j.count){out.appendChild(el("div","aiwait",(opt.label?opt.label+" 기간에 ":"")+"요약할 대화가 없습니다."));return;}
+    out.appendChild(el("div","aimeta",(opt.label?opt.label+" · ":"")+"대화 "+j.count+"건 요약"+(j.total>j.count?" (앞부분 "+(j.total-j.count)+"건은 길어서 제외)":"")+(j.model?" · "+aiModelName(j.model):"")));
     const body=el("div","aibody");body.textContent=j.summary;out.appendChild(body);
     const acts=el("div","aiacts");
     const cp=el("button","btn","📋 복사");cp.onclick=()=>copyText("["+roomName(r)+" AI 요약]\n"+j.summary);acts.appendChild(cp);
@@ -6330,7 +6462,7 @@ async function runSummary(r,opt){
     if(r!=="all")acts.appendChild(sh);
     out.appendChild(acts);
   }catch(e){out.textContent="";const d=el("div","aiwait","요약하지 못했습니다: "+e.message);d.style.color="var(--bad)";out.appendChild(d);}
-  [...document.querySelectorAll(".aiopts .btn")].forEach(b=>{b.disabled=/없음\)$/.test(b.textContent);});
+  [...document.querySelectorAll(".aiopts .btn,.aird .btn")].forEach(b=>{b.disabled=/없음\)$/.test(b.textContent);});
 }
 $("aiBtn").onclick=openSummary;
 $("popBtn").onclick=()=>{
@@ -6754,7 +6886,7 @@ $("composer").addEventListener("submit",async e=>{
   if(isSk(room)){   // 224: Slack 채널 방 → 서버가 Slack 으로 보내고 포털 채널 방·팀 방에 저장
     const r=room,sb=$("sendBtn");input.value="";input.style.height="auto";replyTo=null;renderCbar();$("mbox").hidden=true;mcands=[];syncSend();if(sb)sb.disabled=true;toast("Slack으로 보내는 중…");
     try{const idToken=await auth.currentUser.getIdToken();const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"slackSend",idToken,room:r,text:t})});
-      const j=await res.json();if(!j.ok)throw new Error(j.err||"전송 실패");track("slk_send");const cr=(j.rooms||[]).filter(x=>x!==r).map(roomName).filter(Boolean);toast("Slack #"+(({sk_cso:"handover-cso-fsg",sk_night:"handover-cssharing-fsg",sk_talk:"group-sysmex-talk"})[r]||roomName(r))+"(으)로 보냈습니다"+(cr.length?" · "+cr.join("·")+" 방에도 표시":""));}
+      const j=await res.json();if(!j.ok)throw new Error(j.err||"전송 실패");track("slk_send");const cr=(j.rooms||[]).filter(x=>x!==r).map(roomName).filter(Boolean);toast("Slack #"+(({sk_cso:"handover-cso-fsg",sk_night:"handover-cssharing-fsg",sk_talk:"group-sysmex-talk",sk_crm:"new-crm-fs-오류-개선"})[r]||roomName(r))+"(으)로 보냈습니다"+(cr.length?" · "+cr.join("·")+" 방에도 표시":""));}
     catch(err){if(!input.value)input.value=t;syncSend();toast("Slack으로 보내지 못했습니다: "+(err.message||err));}
     return;
   }
@@ -6768,7 +6900,7 @@ $("composer").addEventListener("submit",async e=>{
   try{await ref.set(data);pending.delete(ref.key);schedule();afterSend(r,ref.key);}
   catch(err){pending.delete(ref.key);input.value=t;replyTo=rt;renderCbar();syncSend();toast("전송 실패: "+(err.code||err.message));}
 });
-function setPlaceholder(){if(isSk(room)){const r=getRoom(room);input.placeholder="Slack #"+(r&&r.ch||"")+" 로 보냅니다 · 글만";return;}input.placeholder=isTouch()?"메시지 · 「/」로 일정 등록":window.innerWidth<=1100?"메시지 입력 · 「/」로 일정 바로 등록":"메시지 입력 · Enter 전송 · @이름 알림 · 「/」 입력하면 일정 바로 등록 (/휴가 11/3, /설치 11/10 병원 장비)";}
+function setPlaceholder(){if(isSk(room)){const r=getRoom(room);const cn=r&&r.ch||"",cw=[...cn].reduce((a,c)=>a+(c.charCodeAt(0)>0x2fff?2:1),0);input.placeholder=cw>18?"Slack 채널로 보냅니다 · 글만":"Slack #"+cn+" 로 보냅니다 · 글만";return;}input.placeholder=isTouch()?"메시지 · 「/」로 일정 등록":window.innerWidth<=1100?"메시지 입력 · 「/」로 일정 바로 등록":"메시지 입력 · Enter 전송 · @이름 알림 · 「/」 입력하면 일정 바로 등록 (/휴가 11/3, /설치 11/10 병원 장비)";}
 setPlaceholder();window.matchMedia("(max-width:820px)").addEventListener("change",setPlaceholder);window.matchMedia("(max-width:1100px)").addEventListener("change",setPlaceholder);
 
 /* ---------- 검색 ---------- */
@@ -6936,7 +7068,30 @@ async function silUnlock(pw){
   try{await silOpen(key,silB64(a.verify).buffer);}catch(e){return false;}
   const raw=await crypto.subtle.exportKey("raw",key);
   try{localStorage.setItem(SIL_KEY,JSON.stringify({k:silToB64(raw),until:Date.now()+30*864e5,salt:a.salt}));}catch(e){}
-  silKey=key;silErr="";silP=null;return true;
+  silKey=key;silErr="";silP=null;setTimeout(silKeyPublish,0);return true;
+}
+/* 374: 실마리 열쇠를 포털이 나눠 줌(사용자 결정 2026-12-18 「비밀번호 없이, 포털에서만」) — 관리자가 포털에서 비밀번호를 한 번 넣으면
+   그 열쇠(비밀번호가 아니라 풀린 키)를 talk/silkey 에(규칙: 승인된 직원만 읽기·관리자만 쓰기), 직원 기기는 받아서 실마리와 같은 자리(sysmex-ts-key)에 넣음.
+   실마리 앱은 포털 밖에서 열면 「FS Portal에서 열어 주세요」만 보이고 비밀번호 칸이 없다. 비밀번호를 바꾸면(salt 가 바뀜) 관리자가 포털에서 한 번 다시 넣는다. */
+var silKeyV=null;   // var: 목(동기 콜백)·이른 호출에서도 TDZ 없이
+function silKeyGot(v){
+  silKeyV=v&&typeof v.k==="string"&&typeof v.s==="string"?v:null;
+  if(silKeyV){
+    let st=null;try{st=JSON.parse(localStorage.getItem(SIL_KEY)||"null");}catch(e){}
+    const fresh=!st||st.k!==silKeyV.k||st.salt!==silKeyV.s;
+    if(fresh||!st.until||st.until-Date.now()<25*864e5){try{localStorage.setItem(SIL_KEY,JSON.stringify({k:silKeyV.k,until:Date.now()+30*864e5,salt:silKeyV.s,by:"portal"}));}catch(e){}}
+    if(fresh){silKey=null;silIdx=null;silP=null;silErr="";silRetry();}
+  }
+  if(isAdmin&&!silKeyGot.tried){silKeyGot.tried=true;setTimeout(silKeyPublish,6000);}
+  try{silStatus();}catch(e){}
+}
+async function silKeyPublish(){   // 관리자 기기만 — 이 기기에 맞는 열쇠가 있고(검증 통과) 올라간 값과 다를 때만 씀
+  if(!isAdmin)return false;
+  try{const a=await silGetAuth();const k=await silRecall();if(!k)return false;
+    try{await silOpen(k,silB64(a.verify).buffer);}catch(e){return false;}
+    const raw=silToB64(await crypto.subtle.exportKey("raw",k));
+    if(silKeyV&&silKeyV.k===raw&&silKeyV.s===a.salt)return false;
+    await R("silkey").set({k:raw,s:a.salt,at:firebase.database.ServerValue.TIMESTAMP});track("sil_key");return true;}catch(e){return false;}
 }
 function silLoad(){                                    // 검색용 목록(에러 이름·코드·장비) — 한 번 풀면 이 화면에서 계속 씀
   if(silIdx)return Promise.resolve(silIdx);
@@ -6965,7 +7120,10 @@ function silLoad(){                                    // 검색용 목록(에�
 function silStatus(){                                  // 포털 홈: 이 기기(브라우저)에 실마리가 연결됐는지 보여 줌 — PC는 따로 한 번 풀어야 함
   const st=$("hsilst");if(!st)return;st.textContent="";
   if(silIdx){st.className="hsilst ok";st.appendChild(el("span",null,"이 기기에 연결됨 · 대화 속 에러·부품번호에 실마리 버튼이 붙습니다"));return;}
-  if(silErr==="locked"||(!silKey&&!silP&&silChecked)){st.className="hsilst off";st.appendChild(el("span",null,"이 기기는 아직 실마리 연결 전입니다"));const ub=el("button","btn pri","연결하기");ub.onclick=openSilUnlock;st.appendChild(ub);return;}
+  if(silErr==="locked"||(!silKey&&!silP&&silChecked)){st.className="hsilst off";
+    if(isAdmin){st.appendChild(el("span",null,silKeyV?"이 기기는 아직 실마리 연결 전입니다":"실마리 열쇠가 아직 없습니다 — 비밀번호를 한 번 넣으면 승인된 직원 모두 비밀번호 없이 열립니다"));const ub=el("button","btn pri","연결하기");ub.onclick=openSilUnlock;st.appendChild(ub);}
+    else st.appendChild(el("span",null,silKeyV?"실마리 연결 중…":"실마리 준비 중입니다 — 관리자가 열쇠를 올리면 자동으로 연결됩니다"));
+    return;}
   if(silErr){st.className="hsilst off";st.appendChild(el("span",null,"실마리를 불러오지 못했습니다"));const rb=el("button","btn","다시 시도");rb.onclick=()=>{silErr="";silLoad().catch(()=>{});silStatus();};st.appendChild(rb);return;}
   st.className="hsilst";st.appendChild(el("span",null,"실마리 연결 중…"));
 }
@@ -7006,7 +7164,10 @@ function renderSil(q){
   const hd=el("div","silhd");hd.appendChild(icEl("wrench","",16));hd.appendChild(el("b",null,"실마리"));
   const all=el("button","sillink","실마리에서 「"+q.slice(0,20)+"」 찾기 ›");all.onclick=()=>silOpenUrl(SIL_BASE+"#/q/"+encodeURIComponent(q));hd.appendChild(all);box.appendChild(hd);
   if(!silIdx){
-    if(silErr==="locked"){const lk=el("div","sillock");lk.appendChild(el("span",null,"에러 조치도 함께 보려면 실마리 비밀번호를 이 기기에 한 번 넣어 주세요. (30일 기억)"));const ub=el("button","btn pri","잠금 풀기");ub.onclick=openSilUnlock;lk.appendChild(ub);box.appendChild(lk);}
+    if(silErr==="locked"){const lk=el("div","sillock");
+      if(isAdmin){lk.appendChild(el("span",null,"실마리 비밀번호를 한 번 넣으면 승인된 직원 모두 비밀번호 없이 열립니다."));const ub=el("button","btn pri","잠금 풀기");ub.onclick=openSilUnlock;lk.appendChild(ub);}
+      else lk.appendChild(el("span",null,"실마리 준비 중입니다 — 관리자가 열쇠를 올리면 자동으로 연결됩니다."));
+      box.appendChild(lk);}
     else if(silErr){box.appendChild(el("div","more","실마리를 불러오지 못했습니다: "+silErr));}
     else{box.appendChild(el("div","more","실마리 불러오는 중…"));silLoad().catch(()=>{});}
     return;
@@ -7020,8 +7181,13 @@ function renderSil(q){
 function openSilUnlock(){
   const c=$("pCard");c.textContent="";c.classList.remove("wide");
   const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=closeProfile;c.appendChild(x);
+  if(!isAdmin){   // 374: 직원은 비밀번호를 넣지 않는다 — 관리자가 올린 열쇠를 자동으로 받음
+    c.appendChild(el("h3",null,"실마리 연결"));
+    c.appendChild(el("div","pkhint",silKeyV?"실마리 열쇠를 받았습니다. 잠시 뒤 자동으로 연결됩니다.":"실마리는 비밀번호 없이 FS Portal에서 열립니다. 관리자가 열쇠를 올리면 이 기기도 자동으로 연결됩니다."));
+    const rb=el("button","btn pri","다시 확인");rb.onclick=()=>{closeProfile();silErr="";silRetry();};c.appendChild(rb);
+    $("pOv").hidden=false;return;}
   c.appendChild(el("h3",null,"실마리 잠금 풀기"));
-  c.appendChild(el("div","pkhint","실마리 앱에 넣는 것과 같은 비밀번호입니다. 이 기기에만 30일 동안 기억하고 서버로 보내지 않습니다."));
+  c.appendChild(el("div","pkhint","관리자용 — 실마리 비밀번호를 한 번 넣으면 풀린 열쇠(비밀번호 아님)가 FS Portal에 저장되어 승인된 직원 모두 비밀번호 없이 실마리를 엽니다. 비밀번호를 바꾸면 여기서 한 번 다시 넣어 주세요."));
   const f=el("div","f");const inp=el("input");inp.type="password";inp.id="silPw";inp.autocomplete="current-password";inp.placeholder="실마리 비밀번호";f.appendChild(inp);c.appendChild(f);
   const ok=el("button","btn pri","잠금 풀기");c.appendChild(ok);
   const go1=async()=>{if(!inp.value)return;ok.disabled=true;ok.textContent="확인 중…";
@@ -7107,6 +7273,50 @@ function silMatchesOld(text){
   return out;
 }
 /* 278: 관리자 「실마리 연결 점검」 — 불러온 글 최근 300건에서 예전 규칙과 지금 규칙의 칩이 달라진 글만 보여 줌(아무것도 저장하지 않음) */
+// 340: Slack 댓글 판정 점검(관리자) — 서버 339 의 댓글 판단(slkReplyKind_)과 같은 글자. tests/slack_reply_audit.js 가 일치 확인
+const slkReplyKindC=(function(){
+const PT_ASK_RE = /(\?|？|(?:나요|까요|니까|는지|인가요|었나|았나|했나|됐나|냐)\s*[~.!ㅠㅜ]*$)/;
+const SLK_ACKTXT_RE = /(확인\s*(?:했|하였|함|합니다|완료|드렸|됐|되었)|접수\s*(?:했|하였|함|합니다|완료|됐|되었)|(?:통화|전화|연락|안내|회신|답변)\s*(?:을\s*|를\s*)?(?:완료|했|하였|드렸|드림|해\s*드렸|됨|됐|되었))/;
+const SLK_DONETXT_RE = /((?:전화|유선|통화|원격)\s*(?:로|으로)?\s*(?:상\s*)?(?:처리|조치|해결|안내|종료|마무리|완료)|(?:처리|조치|점검|수리|방문|작업)\s*(?:을\s*|를\s*|이\s*|가\s*)?(?:완료|종료|마무리|끝)|해결\s*(?:했|하였|됨|됐|되었|완료|됩니다)|종료\s*(?:했|하였|합니다|함|됨|됐|되었|처리|입니다)?\s*[.!~]*$|마무리\s*(?:했|하였|함|됨|됐|되었|합니다|완료))/;
+const SLK_PLANTXT_RE = /(방문\s*(?:예정|하겠|드리겠|할\s*예정|일정|가겠|갑니다|하려|합니다|진행\s*예정)|(?:내일|모레|오늘|오전|오후|금일|명일|\d+\s*일|\d+\s*\/\s*\d+|[월화수목금토일]요일)[^.!?\n]{0,12}(?:방문|출동|가겠|갑니다)|출동\s*(?:예정|하겠))/;
+const SLK_PLANNOT_RE = /(방문\s*(?:예정|일정)\s*(?:이었|였|취소|없)|방문\s*(?:안|불필요|필요\s*없|하지\s*않|없이|취소)|방문하지)/;
+function slkReplyKind_(t){
+  const ss = (String(t||'').match(/[^\n.!?？。]+[.!?？。]*/g) || []).map(function(s){ return s.trim(); }).filter(function(s){ return s && !PT_ASK_RE.test(s); });
+  if(ss.some(function(s){ return SLK_PLANTXT_RE.test(s) && !SLK_PLANNOT_RE.test(s) && !/부탁|주세요|주시|바랍니다|요청\s*드/.test(s); })) return 'plan';
+  if(ss.some(function(s){ return SLK_DONETXT_RE.test(s) && !SLK_ACKNOT_RE.test(s); })) return 'done';
+  return slkReplyAck_(t) ? 'ack' : '';
+}
+const SLK_ACKBARE_RE = /^(?:넵|네|예|넹)?\s*,?\s*확인(?:요|입니다)?\s*[.!~]*$/;
+const SLK_ACKNOT_RE = /(미\s*확인|확인\s*(?:이\s*|을\s*)?(?:안|못|불가|필요|중|요청|부탁|바랍|해\s*주|해주|좀|후)|(?:안|못)\s*(?:했|하였|됐|됩|되|함|돼)|아직|담당\s*(?:아님|아닙|아니)|오\s*접수|잘못|부탁|주세요|주시|바랍니다|요청\s*드)/;
+function slkReplyAck_(t){
+  return (String(t||'').match(/[^\n.!?？。]+[.!?？。]*/g) || []).some(function(s){
+    s = s.trim(); if(!s || PT_ASK_RE.test(s) || SLK_ACKNOT_RE.test(s)) return false;
+    return SLK_ACKTXT_RE.test(s) || SLK_ACKBARE_RE.test(s);
+  });
+}
+return slkReplyKind_;})();
+const SLK_RK_L={plan:"방문 예정",done:"종료",ack:"확인","":"판단 없음"};
+function slkRosterHas(n){return !!n&&Object.keys(roster||{}).some(t=>roster[t]&&Object.prototype.hasOwnProperty.call(roster[t],n));}
+function openReplyAudit(){track("slk_raudit");slkWatch();
+  const c=$("pCard");c.textContent="";c.classList.remove("drawer");c.classList.add("wide");
+  c.appendChild(el("h2",null,"Slack 댓글 판정 점검"));
+  c.appendChild(el("p","nthint","요청함에 들어온 최근 21일 요청의 Slack 댓글을, 다음 버전(339)의 판단 규칙으로 미리 판정해 봅니다. 저장하지 않고 요청 상태도 바꾸지 않습니다. 「표현 복사」는 이름·병원 이름을 가린 댓글 글만 복사합니다."));
+  let f="all";const seg=el("div","chips");const box=el("div");c.appendChild(seg);c.appendChild(box);
+  const rows=[];Object.keys(slkReq||{}).forEach(id=>{const r=slkReq[id];if(!r||!r.th)return;Object.keys(r.th).forEach(k=>{const t=r.th[k];if(!t||!t.t)return;const eng=t.n&&t.n!==r.by&&slkRosterHas(t.n);rows.push({r,t,eng,k:eng?slkReplyKindC(t.t):"-"});});});
+  rows.sort((a,b)=>(b.t.at||0)-(a.t.at||0));
+  const mask=(s,r)=>{let x=String(s||"");const h=r.f&&r.f.hosp;if(h&&h.length>=2)x=x.split(h).join("○○병원");Object.keys(roster||{}).forEach(tm=>Object.keys(roster[tm]||{}).forEach(n=>{if(n&&n.length>=2)x=x.split(n).join("○○○");}));return x.replace(/\b0\d{1,2}[-. ]?\d{3,4}[-. ]?\d{4}\b/g,"(전화)");};
+  const F=[["all","전체"],["plan","방문 예정"],["done","종료"],["ack","확인"],["","판단 없음"],["-","엔지니어 아님"]];
+  const draw=()=>{seg.textContent="";F.forEach(([k,l])=>{const n=k==="all"?rows.filter(x=>x.eng).length:rows.filter(x=>x.k===k).length;const b=el("button","chip"+(f===k?" on":""),l+" "+n);b.setAttribute("aria-pressed",f===k?"true":"false");b.onclick=()=>{f=k;draw();};seg.appendChild(b);});
+    box.textContent="";const L=rows.filter(x=>f==="all"?x.eng:x.k===f);
+    if(!rows.length){box.appendChild(el("p",null,"아직 받은 Slack 댓글이 없습니다. 요청함을 한 번 연 뒤 다시 열어 주세요."));return;}
+    if(!L.length){box.appendChild(el("p",null,"해당하는 댓글이 없습니다."));return;}
+    L.slice(0,200).forEach(x=>{const it=el("div","silck");it.style.display="block";it.appendChild(el("div","silckh",(SLK_RK_L[x.k]||"엔지니어 아님")+" · "+(x.t.n||"")+" · "+slkWhen(x.t.at)+" · "+((x.r.f&&x.r.f.hosp)||"")));{const tt=el("div","silckt",x.t.t.length>200?x.t.t.slice(0,200)+"…":x.t.t);tt.style.marginTop="4px";it.appendChild(tt);}box.appendChild(it);});
+    if(L.length>200)box.appendChild(el("p","nthint","외 "+(L.length-200)+"건"));};
+  draw();
+  const bt=el("div","silckb");const cp=el("button","btn pri","표현 복사");cp.onclick=()=>{const L=rows.filter(x=>x.eng);const tx=L.map(x=>"["+(SLK_RK_L[x.k]||"")+"] "+mask(x.t.t,x.r).replace(/\s+/g," ").slice(0,200)).join("\n");(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>toast("엔지니어 댓글 "+L.length+"건을 복사했습니다 — 이름·병원 이름은 가렸습니다")).catch(()=>toast("복사하지 못했습니다"));};bt.appendChild(cp);
+  const cb=el("button","btn","닫기");cb.onclick=closeProfile;bt.appendChild(cb);c.appendChild(bt);
+  $("pOv").hidden=false;
+}
 function silCheckLab(ms){const a=(ms||[]).map(r=>r.d+" · "+String(r.t||""));if(ms&&ms.more)a.push("모두 보기 「"+ms.more.q+"」");(ms&&ms.parts||[]).forEach(p=>a.push("부품 "+p.q.toUpperCase()));return a;}
 function openSilCheck(){track("sil_check");
   const c=$("pCard");c.textContent="";c.classList.remove("drawer");c.classList.add("wide");
@@ -7208,6 +7418,135 @@ async function loadPushMap(){
     const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"pushStatus",idToken})});
     const j=await res.json().catch(()=>null);if(j&&j.ok&&j.push){pushMap=j.push;if(view==="admin")renderAdmin();}}catch(e){}
 }
+/* 361·362: 대화방 「엑셀로 받기」(방 정보·휴대폰 더 보기, 그 방을 볼 수 있는 사람 누구나) — 방 글 + Slack 스레드 댓글을 시트 둘로(저장·전송 없음, 이 기기에서 파일로) */
+function roomExportName(id){const c=ROOM_CFG[id]||{},b=ROOMS.find(r=>r.id===id);return c.n||(b?b.name:id);}
+function openRoomExport(id){if(!id||isPriv(id))return;chMoreOn=false;
+  const c=$("pCard");c.textContent="";c.classList.remove("wide","drawer");
+  const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=closeProfile;c.appendChild(x);
+  c.appendChild(el("h3",null,"대화 내려받기"));c.appendChild(el("div","tm2",roomExportName(id)));
+  c.appendChild(el("p","hp","엑셀: 글·Slack 댓글 원문(이름 포함, 사내용)"));
+  c.appendChild(el("p","hp","FAQ(Word): AI가 사용법·오류·개선 요청·권한으로 나눠 정리(이름 없음, 사진 포함)"));
+  const box=el("div","rxbar");
+  const pl=el("label",null,"기간");pl.htmlFor="rxDays";const ps=el("select");ps.id="rxDays";
+  [["30","최근 30일"],["90","최근 90일"],["365","최근 1년"],["0","전체"]].forEach(([v,l])=>{const o=el("option",null,l);o.value=v;ps.appendChild(o);});ps.value="0";
+  const go=el("button","btn","엑셀 받기");const fq=el("button","btn pri","FAQ 받기 (Word)");const st=el("span","rxst");st.setAttribute("role","status");
+  go.onclick=async()=>{go.disabled=fq.disabled=true;st.textContent="불러오는 중…";
+    try{const n=await roomExport(id,+ps.value);st.textContent=n?("엑셀: 글 "+n.m+"개 · 댓글 "+n.r+"개 받음"):"이 기간에는 글이 없습니다";}
+    catch(e){st.textContent="받지 못했습니다 — "+(e&&e.message||e);}
+    go.disabled=fq.disabled=false;};
+  fq.onclick=async()=>{go.disabled=fq.disabled=true;st.textContent="AI 정리 준비 중…";
+    try{const n=await roomFaq(id,+ps.value,t=>{st.textContent=t;});st.textContent=n?("FAQ: 항목 "+n.n+"개 · 사진 "+n.img+"장 받음"):"이 기간에는 글이 없습니다";}
+    catch(e){st.textContent="FAQ를 만들지 못했습니다 — "+(e&&e.message||e);}
+    go.disabled=fq.disabled=false;};
+  [pl,ps,go,fq].forEach(y=>box.appendChild(y));c.appendChild(box);c.appendChild(st);
+  c.appendChild(el("p","hp rxnote","FAQ는 글이 많으면 몇 분 걸립니다. 창을 닫지 말고 기다려 주세요."));
+  $("pOv").hidden=false;}
+function rxDt(t){const d=new Date(+t||0),z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes());}
+async function roomExport(room,days){track("room_xls");
+  const since=days?Date.now()-days*864e5:0;
+  let q=R("msgs/"+room).orderByChild("ts");if(since)q=q.startAt(since);
+  const [XL,sn]=await Promise.all([loadXlsx(),q.once("value")]);
+  const all=[];sn.forEach(c=>{const v=c.val();if(v&&typeof v==="object"&&v.ts)all.push(v);});
+  all.sort((a,b)=>(+a.ts)-(+b.ts));
+  if(!all.length)return null;
+  const rows=[["번호","날짜·시각","이름","출처","글","사진","첨부(Slack)","파일","댓글 수","Slack 링크"]];
+  const reps=[["원글 번호","원글 날짜·시각","원글 이름","원글 (앞부분)","댓글 이름","댓글 날짜·시각","댓글"]];
+  all.forEach((m,i)=>{const no=i+1,sp=slkAttSplit(m),s=m.slk||null;
+    const img=s&&Array.isArray(s.img)?s.img.length:0,th=s&&Array.isArray(s.th)?s.th:[],thn=s?(+s.thn||th.length):0;
+    const link=s&&s.ch&&s.ts?slkUrl({ch:s.ch,ts:s.ts}):"";
+    rows.push([no,rxDt(m.ts),m.name||"",s?"Slack":"FS Portal",sp.text,img||"",sp.n||"",m.file&&m.file.name?m.file.name:"",thn||"",link]);
+    const head=sp.text.replace(/\s+/g," ").slice(0,60);
+    th.forEach(r=>reps.push([no,rxDt(m.ts),m.name||"",head,r.n||"",rxDt(r.at||(+r.ts*1000)),String(r.t||"")]));
+    if(thn>th.length)reps.push([no,rxDt(m.ts),m.name||"",head,"","","(앞의 댓글 "+(thn-th.length)+"개는 Slack에서 보기)"]);});
+  const wb=XL.utils.book_new();
+  const w1=XL.utils.aoa_to_sheet(rows);w1["!cols"]=[6,16,10,9,70,6,10,18,8,40].map(w=>({wch:w}));XL.utils.book_append_sheet(wb,w1,"글");
+  const w2=XL.utils.aoa_to_sheet(reps);w2["!cols"]=[8,16,10,40,10,16,70].map(w=>({wch:w}));XL.utils.book_append_sheet(wb,w2,"댓글");
+  const d=s0=>rxDt(s0).slice(0,10).replace(/-/g,"");
+  const fname=("FS Portal_"+roomExportName(room)+"_"+d(all[0].ts)+"-"+d(all[all.length-1].ts)+".xlsx").replace(/[\\/:*?"<>|]/g,"_");
+  XL.writeFile(wb,fname);
+  return{m:all.length,r:reps.length-1};}
+/* 363: 대화방 「FAQ 받기 (Word)」 — 서버(roomFaq, Groq)가 묶음마다 유형별 질문·답을 만들고, 화면이 Word 로 묶음(사진은 roomImgs 로 받아 넣음) */
+let docxP=null;
+function loadDocx(){if(window.docx)return Promise.resolve(window.docx);if(docxP)return docxP;
+  docxP=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js";sc.onload=()=>res(window.docx);sc.onerror=()=>{docxP=null;rej(new Error("Word 만들기 도구를 불러오지 못했습니다"));};document.head.appendChild(sc);});return docxP;}
+async function notifyPost(body){const idToken=await auth.currentUser.getIdToken();
+  const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({idToken},body))});
+  const j=await res.json().catch(()=>null);if(!j)throw new Error("서버 응답 없음");return j;}
+const FAQ_TYPES=[["사용법","1. 사용법 질문","방법을 물은 질문과 답"],["오류","2. 오류","시스템이 잘못 동작한 것"],["개선","3. 개선 요청","동작은 하지만 바꿔 달라는 요청"],["권한","4. 권한·규칙","FS가 정해서 요청해야 하는 것"]];
+const FAQ_ST_COLOR={"해결":"2E7D32","임시 방법":"B26A00","확인 중":"005BAC","답 없음":"C62F34"};
+async function faqImgBytes(b64,mime){   // 사진을 Word 에 넣기 좋게 줄여 JPEG 로(가로 최대 560px)
+  const bin=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0));
+  const bm=await createImageBitmap(new Blob([bin],{type:mime||"image/jpeg"}));
+  const k=Math.min(1,560/bm.width,560/bm.height),w=Math.max(1,Math.round(bm.width*k)),h=Math.max(1,Math.round(bm.height*k));
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,w,h);cx.drawImage(bm,0,0,w,h);
+  const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.85));
+  return {data:new Uint8Array(await blob.arrayBuffer()),w,h};}
+async function roomFaq(room,days,prog){track("room_faq");
+  if(!NOTIFY_URL)throw new Error("서버 주소가 없습니다");
+  const since=days?Date.now()-days*864e5:0,items=[];
+  let parts=1,posts=0;
+  for(let p=0;p<parts;p++){
+    let j=null;
+    for(let tr=0;tr<8;tr++){
+      prog("AI 정리 중 "+(p+1)+"/"+parts+" 묶음…");
+      j=await notifyPost({type:"roomFaq",room,since,part:p});
+      if(j.ok||!j.busy)break;
+      const w=Math.max(3,+j.retry||20);
+      for(let s=w;s>0;s--){prog("AI 사용량 대기 "+s+"초… ("+(p+1)+"/"+parts+" 묶음)");await new Promise(r=>setTimeout(r,1000));}
+    }
+    if(!j||!j.ok)throw new Error(j&&j.err||"AI 정리 실패");
+    parts=j.parts;posts=j.posts;if(!parts)return null;
+    (j.items||[]).forEach(x=>items.push(x));
+  }
+  if(!items.length)throw new Error("정리할 문의를 찾지 못했습니다");
+  // 사진 받기(한 항목 3장, 모두 40장까지)
+  const want=[];items.forEach(it=>(it.img||[]).slice(0,3).forEach(x=>{if(want.length<40&&!want.includes(x.id))want.push(x.id);}));
+  const pics=new Map();
+  for(let i=0;i<want.length;i+=8){prog("사진 받는 중 "+Math.min(want.length,i+8)+"/"+want.length+"…");
+    try{const j=await notifyPost({type:"roomImgs",room,since,ids:want.slice(i,i+8)});
+      for(const x of (j&&j.imgs)||[]){try{pics.set(x.id,await faqImgBytes(x.b64,x.mime));}catch(e){}}}catch(e){}}
+  prog("Word 만드는 중…");
+  const D=await loadDocx();
+  const F="Malgun Gothic",T=(t,o)=>new D.TextRun(Object.assign({text:String(t??""),font:F},o||{}));
+  const P=(runs,o)=>new D.Paragraph(Object.assign({children:Array.isArray(runs)?runs:[runs]},o||{}));
+  const name=roomExportName(room),d0=items.reduce((a,x)=>x.at&&(!a||x.at<a)?x.at:a,0),d1=items.reduce((a,x)=>x.at>a?x.at:a,0);
+  const ymd=t=>rxDt(t).slice(0,10);
+  const kids=[];
+  kids.push(P(T(name+" 자주 묻는 질문 (FAQ)",{bold:true,size:36,color:"005BAC"}),{spacing:{after:120}}));
+  kids.push(P(T((d0?ymd(d0)+" ~ "+ymd(d1)+" · ":"")+"글 "+posts+"개에서 정리 · 만든 날 "+ymd(Date.now()),{size:18,color:"666666"}),{spacing:{after:120}}));
+  kids.push(P(T("AI가 Slack 글과 댓글을 정리한 초안입니다. 답은 댓글에 있던 내용만 옮겼고, 정확한 내용은 원문(엑셀·Slack)을 확인하세요.",{size:18,color:"666666"}),{spacing:{after:240}}));
+  const cnt=t=>items.filter(x=>x.type===t).length;
+  const bd={style:D.BorderStyle.SINGLE,size:4,color:"DDDDDD"},borders={top:bd,bottom:bd,left:bd,right:bd};
+  const cell=(t,o)=>new D.TableCell({borders,width:{size:o&&o.w||3000,type:D.WidthType.DXA},shading:o&&o.h?{type:D.ShadingType.CLEAR,color:"auto",fill:"EAF2FB"}:undefined,margins:{top:60,bottom:60,left:100,right:100},children:[P(T(t,{bold:!!(o&&o.h),size:19}))]});
+  kids.push(new D.Table({width:{size:9000,type:D.WidthType.DXA},columnWidths:[2400,5100,1500],rows:[new D.TableRow({children:[cell("유형",{h:1,w:2400}),cell("뜻",{h:1,w:5100}),cell("건수",{h:1,w:1500})]})]
+    .concat(FAQ_TYPES.filter(([t])=>cnt(t)).map(([t,h,dsc])=>new D.TableRow({children:[cell(h.replace(/^\d+\. /,""),{w:2400}),cell(dsc,{w:5100}),cell(String(cnt(t)),{w:1500})]})))}));
+  let nImg=0;
+  for(const [t,h] of FAQ_TYPES){const L=items.filter(x=>x.type===t);if(!L.length)continue;
+    kids.push(P(T(h,{bold:true,size:28,color:"005BAC"}),{spacing:{before:360,after:120},keepNext:true}));
+    const topics=[...new Set(L.map(x=>x.topic||"기타"))];
+    for(const tp of topics){
+      if(topics.length>1)kids.push(P(T(tp,{bold:true,size:23}),{spacing:{before:200,after:80},keepNext:true}));
+      for(const it of L.filter(x=>(x.topic||"기타")===tp)){
+        kids.push(P([T("Q. ",{bold:true,color:"005BAC"}),T(it.q,{bold:true}),T("   ["+it.status+"]",{size:18,bold:true,color:FAQ_ST_COLOR[it.status]||"666666"})],{spacing:{before:160,after:40},keepNext:true}));
+        kids.push(P([T("A. ",{bold:true,color:"666666"}),T(it.a||"아직 답이 없습니다.",{color:it.a?undefined:"999999"})],{spacing:{after:60}}));
+        const ims=(it.img||[]).slice(0,3).map(x=>pics.get(x.id)).filter(Boolean);
+        if(ims.length){nImg+=ims.length;kids.push(P(ims.flatMap((im,i)=>{const k=Math.min(1,250/im.w,250/im.h);const r=[new D.ImageRun({data:im.data,transformation:{width:Math.round(im.w*k),height:Math.round(im.h*k)}})];if(i<ims.length-1)r.push(T("  "));return r;}),{spacing:{after:60}}));}
+        const more=(it.img||[]).length-ims.length;
+        const meta=[T((it.at?"원글 "+ymd(it.at):"")+(more>0?" · 사진 "+more+"장은 Slack에서":""),{size:16,color:"888888"})];
+        const lk=(it.links||[])[0],u=lk?slkUrl(lk):"";
+        if(u)meta.push(T("  ",{size:16}),new D.ExternalHyperlink({link:u,children:[T("Slack에서 보기",{size:16,color:"005BAC",underline:{}})]}));
+        kids.push(P(meta,{spacing:{after:120}}));
+      }
+    }
+  }
+  const doc=new D.Document({creator:"FS Portal",title:name+" FAQ",styles:{default:{document:{run:{font:F,size:21}}}},
+    sections:[{properties:{page:{margin:{top:1000,bottom:1000,left:1100,right:1100}}},children:kids}]});
+  const blob=await D.Packer.toBlob(doc);
+  const d=t=>ymd(t||Date.now()).replace(/-/g,"");
+  const fname=("FS Portal_"+name+"_FAQ_"+d(d0)+"-"+d(d1)+".docx").replace(/[\\/:*?"<>|]/g,"_");
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+  return{n:items.length,img:nImg};}
 /* 312: 관리 화면 「대화방 관리」 — 목록(이름·볼 수 있는 팀·숨김) + 설정 창 */
 function roomTeamsOf(id){const c=ROOM_CFG[id];if(c&&c.t)return Object.keys(c.t).filter(t=>c.t[t]===true);const sc=ROOM_SCOPE[id];return sc?[sc[0]]:[];}
 const roomTeamLabel=ts=>ts.map(t=>(ROOM_TEAMS.find(x=>x[0]===t)||[t,t])[1]).join(" · ")||"없음";
@@ -7352,6 +7691,9 @@ function renderAdmin(){
   body.appendChild(el("div","sec","실마리 연결 점검"));
   body.appendChild(el("div","nthint","이 기기에 불러온 최근 대화·Slack 글에 붙는 실마리 칩을 예전 규칙과 지금 규칙으로 비교합니다(저장하지 않음)."));
   {const scb=el("button","btn","실마리 연결 점검 열기");scb.onclick=openSilCheck;body.appendChild(scb);}
+  body.appendChild(el("div","sec","Slack 댓글 판정 점검"));
+  body.appendChild(el("div","nthint","요청 글에 달린 엔지니어 댓글이 「방문 예정·종료·확인·판단 없음」 중 어디로 판정되는지 미리 봅니다(저장·상태 변경 없음)."));
+  {const rab=el("button","btn","댓글 판정 점검 열기");rab.onclick=openReplyAudit;body.appendChild(rab);}
   body.appendChild(el("div","sec","시스템 상태"));const sb=el("div","sysbox");body.appendChild(sb);renderSysStatus(sb);
   body.appendChild(el("div","sec","사용 현황 (최근 14일)"));const ub=el("div");body.appendChild(ub);renderUsage(ub);
 }
@@ -7360,6 +7702,12 @@ function renderAdmin(){
 const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const isAndroid=/Android/.test(navigator.userAgent);
+/* 371: 안드로이드는 Chrome 「홈 화면에 추가」 → 「설치」로 만든 앱이 알림을 잘 받음(사용자 확인 12/17). 「바로가기 만들기」·삼성 인터넷·앱 안 브라우저는 안내만 */
+const AND_HD="알림을 받으려면 Chrome 으로 앱을 설치해 주세요";
+const AND_INST="Chrome 메뉴 ⋮(점 세 개 — 오른쪽 위나 아래) → 「홈 화면에 추가」 → 「설치」 (「바로가기 만들기」 말고)";
+function andChrome(){const u=navigator.userAgent;return /Chrome\//.test(u)&&!/SamsungBrowser|KAKAOTALK|NAVER|; wv\)|EdgA|OPR\/|Whale|FBAN|FBAV|Instagram|Line\//i.test(u);}
+const portalUrl=()=>location.origin+location.pathname.replace(/[^/]*$/,"");
+const andChromeIntent=()=>"intent://"+location.host+location.pathname.replace(/[^/]*$/,"")+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(portalUrl())+";end";
 let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;renderInstall();});
 window.addEventListener("appinstalled",()=>{deferredInstall=null;renderInstall();toast("홈 화면에 설치했습니다.");});
@@ -7371,7 +7719,7 @@ function renderInstall(){
   if(!isIOS&&!isAndroid&&!deferredInstall)return;
   const c=el("div","inst"+(instOpen?"":" mini"));
   const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=e=>{e.stopPropagation();try{localStorage.setItem("fstalk-inst-hide",String(Date.now()+7*864e5));}catch(err){}renderInstall();};c.appendChild(x);
-  const hd=el("b");hd.appendChild(icEl("download","",16));hd.appendChild(document.createTextNode(" 홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요"));c.appendChild(hd);
+  const hd=el("b");hd.appendChild(icEl("download","",16));hd.appendChild(document.createTextNode(" "+(isAndroid?AND_HD:"홈 화면에 설치하면 앱처럼 쓰고 알림도 받아요")));c.appendChild(hd);
   if(!instOpen){const mo=el("span","instmore","방법 보기 ›");c.appendChild(mo);c.onclick=()=>{instOpen=true;renderInstall();};box.appendChild(c);return;}
   if(isIOS){
     c.appendChild(document.createTextNode("앱처럼 전체 화면으로 열리고, 다음 단계에서 알림도 받을 수 있어요."));
@@ -7379,20 +7727,44 @@ function renderInstall(){
     const ol=el("ol");(ok?["아래 「홈 화면 앱 연결 준비」를 누르세요 (연결 코드가 복사돼요)","Safari 공유(□↑) → 「홈 화면에 추가」 → 「추가」","홈 화면의 FS Portal 아이콘으로 열면 승인 없이 바로 연결돼요"]:["Safari 주소창 옆 ⋯ 버튼(또는 공유 □↑)을 누르세요","「공유」 → 「홈 화면에 추가」 → 「추가」를 누르세요","홈 화면의 FS Portal 아이콘으로 여세요"]).forEach(t=>ol.appendChild(el("li",null,t)));c.appendChild(ol);
     if(ok)c.appendChild(iosPrepBox());
     if(!/Safari/.test(navigator.userAgent)||/CriOS|FxiOS|EdgiOS|NAVER|KAKAOTALK/.test(navigator.userAgent))c.appendChild(el("div",null,"※ 지금 브라우저에서 안 되면 Safari로 이 주소를 열어 주세요."));
-  }else if(deferredInstall){
-    c.appendChild(document.createTextNode("앱처럼 바로 열고, 다음 단계에서 알림도 받을 수 있어요."));c.appendChild(el("br"));
-    const b=el("button","btn pri","앱 설치");b.onclick=async()=>{const d=deferredInstall;deferredInstall=null;d.prompt();try{await d.userChoice;}catch(e){}renderInstall();};c.appendChild(b);
+  }else if(isAndroid&&!andChrome()){
+    c.appendChild(document.createTextNode("지금은 "+pushBrowser()+" 화면이에요. 여기서 설치하면 알림이 오지 않을 수 있으니 Chrome 으로 열어서 설치해 주세요."));
+    const bt=el("div","instbt");
+    const a=el("a","btn pri","Chrome 으로 열기");a.href=andChromeIntent();a.onclick=()=>track("inst_chrome");bt.appendChild(a);
+    const cp=el("button","btn","주소 복사");cp.type="button";cp.onclick=async()=>{try{await navigator.clipboard.writeText(portalUrl());toast("주소를 복사했습니다. Chrome 주소창에 붙여 넣으세요.");}catch(e){toast(portalUrl());}};bt.appendChild(cp);
+    c.appendChild(bt);
   }else{
-    c.appendChild(document.createTextNode("Chrome 오른쪽 위 메뉴(⋮) → 「홈 화면에 추가」 또는 「앱 설치」를 누르세요."));
+    if(isAndroid){
+      const ol=el("ol");["Chrome 메뉴 ⋮(점 세 개 — 오른쪽 위나 아래) → 「홈 화면에 추가」","「설치」를 고르세요 — 「바로가기 만들기」는 브라우저 창으로 열려 알림이 잘 오지 않아요","홈 화면의 FS Portal 아이콘으로 열고 알림을 「허용」하세요"].forEach(t=>ol.appendChild(el("li",null,t)));c.appendChild(ol);
+    }else if(deferredInstall)c.appendChild(document.createTextNode("앱처럼 바로 열고, 다음 단계에서 알림도 받을 수 있어요."));
+    if(deferredInstall){const b=el("button","btn pri",isAndroid?"여기서 바로 설치":"앱 설치");b.onclick=async()=>{track("inst_prompt");const d=deferredInstall;deferredInstall=null;d.prompt();try{await d.userChoice;}catch(e){}renderInstall();};c.appendChild(b);}
+    else if(!isAndroid)c.appendChild(document.createTextNode("Chrome 오른쪽 위 메뉴(⋮) → 「홈 화면에 추가」 또는 「앱 설치」를 누르세요."));
   }
   box.appendChild(c);
 }
+/* 371: 알림을 누르면 그 글·요청으로 (사용자 요청 「알림을 누르면 해당 대화나 요청 위치로」) */
+let noteSeq=0;
+function noteWait(test,done,fail){const my=++noteSeq;let n=0;const t=()=>{if(my!==noteSeq)return;let v=null;try{v=test();}catch(e){}if(v)return done(v);if(++n>50)return fail&&fail();setTimeout(t,200);};t();}
+function openNote(rm,m,rq){
+  const ok=x=>typeof x==="string"&&/^[\w-]{1,80}$/.test(x);track("push_open");
+  if(rm==="_req"){go("req");if(ok(rq))noteWait(()=>slkReq&&slkReq[rq],()=>{try{openSlkReq(rq);}catch(e){}},()=>toast("요청을 찾지 못했어요 — 이미 정리된 요청일 수 있습니다."));return;}
+  if(!ok(m)){go("room-"+rm);return;}
+  go("room-"+rm);
+  // 방을 연 뒤(첫 그리기·맨 아래로 내리기가 끝난 뒤) 그 글로 — 아직 안 받은 글이면 받아질 때까지 기다림
+  const focusMsg=()=>{if(view!=="chat"||room!==rm)return;let e=document.getElementById("m-"+m);
+    if(!e){jumpId=m;jumpTerms=null;renderMsgs(false);e=document.getElementById("m-"+m);}
+    if(e){e.scrollIntoView({block:"center"});e.classList.remove("hl");void e.offsetWidth;e.classList.add("hl");}};
+  noteWait(()=>view==="chat"&&room===rm&&byId.get(m),()=>setTimeout(()=>{focusMsg();setTimeout(()=>{const e=document.getElementById("m-"+m),c=$("msgs");if(e&&c){const r=e.getBoundingClientRect(),q=c.getBoundingClientRect();if(r.bottom<q.top||r.top>q.bottom)focusMsg();}},700);},350),
+    ()=>toast("알림의 글을 찾지 못했어요 — 오래된 글이면 「이전 대화 더 보기」로 불러와 주세요."));
+}
 if("serviceWorker" in navigator&&window.isSecureContext){
-  /* 238: 알림을 누르면 그 방으로 — 서비스워커가 누른 방을 알려 주거나(열려 있을 때) 기록해 둠(새로 열릴 때) */
+  /* 238: 알림을 누르면 그 방으로 — 서비스워커가 누른 방을 알려 주거나(열려 있을 때) 기록해 둠(새로 열릴 때)
+   * 371: 방만이 아니라 그 글(m)·그 요청(req)까지 — 글은 불러올 때까지 잠깐 기다렸다가 그 자리로 이동·강조, 요청은 상세 창 */
+  const NID=/^[\w-]{1,80}$/;
   const openNoteRoom=async()=>{try{if(!started||!window.caches)return;const c=await caches.open("fstalk-meta"),r=await c.match("./openroom");if(!r)return;await c.delete("./openroom");
-    const [id,t]=(await r.text()).split("|");if(/^[\w-]+$/.test(id)&&Date.now()-(+t||0)<90000)go(id==="_req"?"req":"room-"+id);}catch(e){}};
+    const [id,t,m,rq]=(await r.text()).split("|");if(NID.test(id)&&Date.now()-(+t||0)<90000)openNote(id,m,rq);}catch(e){}};
   window.openNoteRoom=openNoteRoom;
-  navigator.serviceWorker.addEventListener("message",e=>{const d=e.data;if(d&&d.fsOpenRoom&&/^[\w-]+$/.test(d.fsOpenRoom)){if(started){go(d.fsOpenRoom==="_req"?"req":"room-"+d.fsOpenRoom);try{caches.open("fstalk-meta").then(c=>c.delete("./openroom"));}catch(x){}}}});
+  navigator.serviceWorker.addEventListener("message",e=>{const d=e.data;if(d&&d.fsOpenRoom&&NID.test(d.fsOpenRoom)){if(started){openNote(d.fsOpenRoom,d.m,d.req);try{caches.open("fstalk-meta").then(c=>c.delete("./openroom"));}catch(x){}}}});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(openNoteRoom,300);});
   window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{});});
 }
@@ -7569,21 +7941,75 @@ try{if(firebase.messaging&&firebase.messaging.isSupported())messaging=firebase.m
 const pushSupported=()=>!!messaging&&"Notification" in window&&"serviceWorker" in navigator&&window.isSecureContext;
 const pushOn=()=>pushSupported()&&Notification.permission==="granted"&&!!pushToken;
 function tokenKey(t){let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return "t"+(h>>>0).toString(36)+t.length;}
-async function getSwReg(){return navigator.serviceWorker.getRegistration("./").then(r=>r||navigator.serviceWorker.register("./sw.js",{scope:"./"})).then(()=>navigator.serviceWorker.ready);}
+/* 351: 단계마다 시간 제한 — 안드로이드에서 「알림 켜기」가 눌린 채 반응이 없던 것(어느 단계에서 멈추는지 「알림 점검」에 남김) */
+let pushStep="";
+const withTO=(p,ms,what)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(Object.assign(new Error(what+" — "+Math.round(ms/1000)+"초 안에 응답 없음"),{code:"timeout"})),ms))]);
+async function getSwReg(){
+  pushStep="서비스 워커 등록";
+  let r=await withTO(navigator.serviceWorker.getRegistration("./"),8000,"서비스 워커 찾기");
+  if(!r)r=await withTO(navigator.serviceWorker.register("./sw.js",{scope:"./"}),15000,"서비스 워커 등록");
+  if(r.active)return r;
+  pushStep="서비스 워커 켜기";
+  const w=r.installing||r.waiting;
+  if(w)await withTO(new Promise(res=>{const f=()=>{if(w.state==="activated"||r.active){w.removeEventListener("statechange",f);res();}};w.addEventListener("statechange",f);f();}),15000,"서비스 워커 켜기("+w.state+")");
+  if(r.active)return r;
+  return withTO(navigator.serviceWorker.ready,8000,"서비스 워커 준비");
+}
 async function saveToken(){
   const reg=await getSwReg();
-  const t=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+  pushStep="알림 토큰 받기";
+  const t=await withTO(messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg}),20000,"알림 토큰 받기");
   if(!t)throw new Error("토큰 없음");
   pushToken=t;
-  await R("tokens/"+uid+"/"+tokenKey(t)).set({token:t,ts:firebase.database.ServerValue.TIMESTAMP,ua:navigator.userAgent.slice(0,180)});
+  pushStep="토큰 저장";
+  await withTO(R("tokens/"+uid+"/"+tokenKey(t)).set({token:t,ts:firebase.database.ServerValue.TIMESTAMP,ua:navigator.userAgent.slice(0,180)}),15000,"토큰 저장");
+  pushStep="";
 }
-async function enablePush(){
+let pushErr="";   // 350: 알림 연결 실패 이유 — 「알림 점검」 창에 그대로 보임(토스트는 놓치기 쉬움)
+/* 352: 어디서 눌러도 연결 중 표시 — 눌린 버튼 잠금 + 끝날 때까지 안내, 두 번 실행 막기 */
+let pushBusy=false;
+async function enablePush(btn){
+  if(pushBusy){toast("휴대폰 알림 연결 중이에요… 잠시만 기다려 주세요.");return false;}
+  const b=(btn&&btn.nodeType===1)?btn:(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("button,.srow,[role=button]"));
+  pushBusy=true;const t0=b&&b.tagName==="BUTTON"&&!b.classList.contains("switch")?b.textContent:null;
+  if(b){b.setAttribute("aria-busy","true");if(b.tagName==="BUTTON")b.disabled=true;if(t0!==null)b.textContent="연결 중…";}
+  const te=$("toast");te.textContent="휴대폰 알림 연결 중… (최대 1분)";te.classList.add("on");clearTimeout(toast._t);
+  try{return await enablePush0();}finally{pushBusy=false;if(b){b.removeAttribute("aria-busy");if(b.tagName==="BUTTON")b.disabled=false;if(t0!==null&&b.isConnected)b.textContent=t0;}if(te.textContent.startsWith("휴대폰 알림 연결 중"))te.classList.remove("on");}
+}
+async function enablePush0(){
   try{
-    const perm=await Notification.requestPermission();
-    if(perm!=="granted"){toast(perm==="denied"?"알림이 차단돼 있어요. 휴대폰 설정에서 FS Portal 알림을 허용해 주세요.":"알림 허용을 누르지 않았어요.");renderPushCard();return;}
-    await saveToken();toast("이 기기에서 알림을 받습니다.");
-  }catch(e){toast("알림 설정 실패: "+(e.code||e.message));}
-  renderPushCard();renderInfo();
+    pushStep="알림 권한 묻기";
+    const perm=await withTO(Promise.resolve(Notification.requestPermission()),30000,"알림 권한 묻기");
+    if(perm!=="granted"){pushErr=perm==="denied"?"알림 권한 차단(denied)":"알림 허용을 누르지 않음";track("push_fail");renderPushCard();renderAllBell();openPushDiag();return false;}
+    await saveToken();pushErr="";toast("이 기기에서 알림을 받습니다.");track("push_on");
+  }catch(e){pushErr=(pushStep?"["+pushStep+"] ":"")+String((e&&(e.code||e.name))||"")+" "+String((e&&e.message)||e||"");track("push_fail");renderPushCard();renderAllBell();openPushDiag();return false;}
+  renderPushCard();renderInfo();renderAllBell();try{syncAlarmMarks();}catch(e){}
+  return true;
+}
+/* 350: 알림 점검 — 안드로이드에서 「알림 켜기」를 눌러도 반응이 없던 문제(사용자 신고) 원인 확인용. 저장 없음 */
+function pushBrowser(){const u=navigator.userAgent;
+  return /KAKAOTALK/i.test(u)?"카카오톡 안 브라우저":/NAVER\(|NAVER\//.test(u)?"네이버 앱 안 브라우저":/SamsungBrowser/.test(u)?"삼성 인터넷":/; wv\)/.test(u)?"앱 안 브라우저(WebView)":/EdgA|Edg\//.test(u)?"Edge":/CriOS|Chrome\//.test(u)?"Chrome":/Safari\//.test(u)?"Safari":"기타";}
+async function openPushDiag(){
+  const c=$("pCard");c.textContent="";c.classList.remove("drawer");
+  const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=closeProfile;c.appendChild(x);
+  c.appendChild(el("h3",null,"알림 점검"));
+  const perm="Notification" in window?Notification.permission:"없음";
+  let swOk="확인 중";try{const r=await withTO(navigator.serviceWorker.getRegistration("./"),5000,"서비스 워커 찾기");
+    if(!r)swOk="없음";else{const p=[];if(r.active)p.push("켜짐");if(r.installing)p.push("설치 중("+r.installing.state+")");if(r.waiting)p.push("대기 중");if(!p.length)p.push("등록만 됨");p.push(navigator.serviceWorker.controller?"화면 연결됨":"화면 연결 안 됨");swOk=p.join(" · ");}}catch(e){swOk="오류: "+(e.message||e);}
+  const rows=[["브라우저",pushBrowser()+(isStandalone()?" · 홈 화면 앱":" · 브라우저 창")],["알림 지원",pushSupported()?"지원":"지원 안 함"],
+    ["알림 권한",{granted:"허용",denied:"차단",default:"아직 안 물어봄"}[perm]||perm],["서비스 워커",swOk],["알림 연결",pushOn()?"연결됨":"안 됨"],["마지막 오류",pushErr||"없음"]];
+  const tb=el("div","pdiag");rows.forEach(([k,v])=>{const r=el("div","pdr");r.appendChild(el("span",null,k));r.appendChild(el("b",null,v));tb.appendChild(r);});c.appendChild(tb);
+  let tip="";
+  if(!pushSupported())tip="이 브라우저는 휴대폰 알림을 받을 수 없어요. 안드로이드는 Chrome 으로 FS Portal 을 열고 ⋮ → 「홈 화면에 추가」 → 「설치」로 만든 앱에서 알림을 켜 주세요(「바로가기 만들기」 말고).";
+  else if(perm==="denied")tip="FS Portal 알림이 차단돼 있어요. Chrome 에서 FS Portal 을 열고 주소창 왼쪽 아이콘 → 권한 → 알림 → 허용, 또는 휴대폰 설정 → 애플리케이션 → Chrome(FS Portal) → 알림 → 허용 뒤 앱을 완전히 닫았다 다시 여세요.";
+  else if(!pushOn())tip="권한은 있지만 알림 연결이 안 됐어요. 아래 「다시 연결」을 눌러 보고, 그래도 안 되면 이 화면을 캡처해 관리자에게 보내 주세요.";
+  else tip="알림이 연결돼 있어요. 「시험 알림」이 안 뜨면 휴대폰의 방해 금지·절전 모드, Chrome 앱 알림 설정을 확인하세요.";
+  c.appendChild(el("p","hp",tip));
+  if(isAndroid&&(!andChrome()||!isStandalone()))c.appendChild(el("p","hp","※ 안드로이드는 "+AND_INST+"로 만든 앱이 알림을 가장 잘 받아요."+(andChrome()?"":" 지금은 "+pushBrowser()+"라 Chrome 으로 다시 설치하는 것을 권해요.")));
+  const bt=el("div","pdbt");
+  if(pushSupported()&&perm!=="denied"){const b=el("button","btn pri",pushOn()?"다시 연결":"알림 켜기 · 다시 연결");b.onclick=async()=>{b.disabled=true;b.textContent="연결 중…";let ok=false;try{ok=await enablePush();}finally{b.disabled=false;}if(ok&&!$("pOv").hidden&&$("pCard").querySelector(".pdiag"))openPushDiag();};bt.appendChild(b);}
+  if(perm==="granted"){const b=el("button","btn","이 기기에 시험 알림");b.onclick=async()=>{try{const r=await getSwReg();await r.showNotification("FS Portal 시험 알림",{body:"이 알림이 보이면 휴대폰 알림 표시는 정상입니다.",icon:"icons/icon-192-p2.png",tag:"fs-test"});toast("시험 알림을 보냈어요.");}catch(e){toast("시험 알림 실패: "+(e.message||e));}};bt.appendChild(b);}
+  c.appendChild(bt);$("pOv").hidden=false;track("push_diag");
 }
 async function refreshPush(){
   if(!pushSupported()||Notification.permission!=="granted"){renderPushCard();return;}
@@ -7606,7 +8032,7 @@ function renderAllBell(){
 $("newRoomBtn").onclick=()=>openGroupCreate();
 $("meHead").onclick=()=>go("settings");
 $("allBell").onclick=async()=>{
-  if(!pushOn()){await enablePush();renderAllBell();return;}
+  if(!pushOn()){await enablePush($("allBell"));renderAllBell();return;}
   openRoomAlarms();return;   // 226: 전체·방별 알림 한 화면에서
   const off=!myMute._all;
   if(off&&!confirm("이 기기에서 모든 대화방 알림을 끌까요?\n(멘션·1:1 알림도 오지 않습니다. 다시 누르면 켜집니다)"))return;
@@ -7630,8 +8056,12 @@ function drawRoomAlarms(){
   const sw=(on,label,sub,fn,id)=>{const r=el("div","ralrow");const t=el("div","ralt");t.appendChild(el("b",null,label));if(sub)t.appendChild(el("small",null,sub));r.appendChild(t);
     const b=el("button","switch"+(on?" on":""));b.type="button";b.setAttribute("role","switch");b.setAttribute("aria-checked",on?"true":"false");b.setAttribute("aria-label",label+" 알림");if(id)b.dataset.room=id;b.onclick=fn;r.appendChild(b);return r;};
   const a=alarmSummary(),push=pushOn();
-  const top=sw(!a.all,"이 기기 전체 알림",a.all?"모든 대화방 알림이 꺼져 있습니다 (멘션·1:1 포함)":!push?"휴대폰 알림은 아직 안 켬 — 켜면 이 기기로 알림이 옵니다":"끄면 아래 방 설정과 상관없이 이 기기에 알림이 오지 않습니다",async()=>{
-    if(!push&&!a.all){await enablePush();renderAllBell();syncAlarmMarks();return;}
+  // 354: 휴대폰 알림이 연결되지 않은 기기는 스위치를 꺼짐으로 보이고 「누르면 연결」을 알린다(초록인데 알림이 안 오던 혼동)
+  const top=sw(!a.all&&push,!push&&!a.all?"휴대폰 알림 켜기":"이 기기 전체 알림",a.all?"모든 대화방 알림이 꺼져 있습니다 (멘션·1:1 포함)":!push?"아직 연결 안 됨 · 눌러서 연결":"끄면 아래 방 설정과 상관없이 이 기기에 알림이 오지 않습니다",async()=>{
+    if(!push&&!a.all){const sb=top.querySelector(".switch"),sm=top.querySelector("small");sb.disabled=true;sb.setAttribute("aria-busy","true");if(sm)sm.textContent="휴대폰 알림 연결 중… (최대 1분)";
+      let ok=false;try{ok=await enablePush();}finally{sb.disabled=false;sb.removeAttribute("aria-busy");}
+      if(!ok&&sm&&sm.isConnected)sm.textContent="연결 못 함 · 다시 눌러 보세요";
+      renderAllBell();syncAlarmMarks();if(ok&&ralOpen&&!$("pOv").hidden&&$("pCard").querySelector(".ralrow"))drawRoomAlarms();return;}
     if(!a.all&&!confirm("이 기기에서 모든 대화방 알림을 끌까요?\n(멘션·1:1 알림도 오지 않습니다)"))return;await setMute("_all",!a.all);});
   top.classList.add("raltop");c.appendChild(top);
   c.appendChild(el("p","hp","방마다 켜고 끌 수 있어요. 끈 방은 앱 아이콘 숫자에서 빠지고 알림이 오지 않습니다(@멘션은 옵니다). 처음 설정은 우리 팀·전체공지·FS·Slack 채널 켬, 다른 팀·사무소 방 끔입니다."));
@@ -7667,7 +8097,7 @@ function renderPushCard(){
   const c=el("div","inst");
   c.appendChild(el("b",null,"🔔 새 메시지 알림 받기"));
   if(Notification.permission==="denied"){c.appendChild(document.createTextNode("알림이 차단돼 있어요. 휴대폰(또는 브라우저) 설정 → 알림에서 FS Portal을 허용한 뒤 다시 열어 주세요."));}
-  else{c.appendChild(document.createTextNode("앱을 닫아 둬도 새 메시지가 오면 알려 드려요."));c.appendChild(el("br"));const b=el("button","btn pri","알림 켜기");b.onclick=enablePush;c.appendChild(b);}
+  else{c.appendChild(document.createTextNode("앱을 닫아 둬도 새 메시지가 오면 알려 드려요."));c.appendChild(el("br"));const b=el("button","btn pri","알림 켜기");b.onclick=()=>enablePush(b);c.appendChild(b);}
   box.appendChild(c);
 }
 async function notifyRegister(){
@@ -7722,7 +8152,7 @@ if(messaging){
     try{
       const reg=await getSwReg();
       await reg.showNotification(n.title||"FS Portal",{body:n.body||"",icon:"icons/icon-192.png",badge:"icons/icon-192.png",
-        tag:r?"room-"+r:"fstalk-admin",renotify:true,requireInteraction:adminNote||r==="notice",vibrate:r==="notice"?[200,100,200,100,500]:undefined,data:{url:location.pathname+(r?"#room-"+encodeURIComponent(r):"#admin")}});
+        tag:r?"room-"+r+(p.data&&p.data.m?"-"+p.data.m:""):"fstalk-admin",renotify:true,requireInteraction:adminNote||r==="notice",vibrate:r==="notice"?[200,100,200,100,500]:undefined,data:{url:location.pathname+(r?"#room-"+encodeURIComponent(r):"#admin"),room:r||undefined,m:(p.data&&p.data.m)||undefined,req:(p.data&&p.data.req)||undefined}});
     }catch(e){if(n.title)toast((n.title||"")+" — "+(n.body||"").slice(0,40));}
   });
 }
@@ -7858,7 +8288,7 @@ function setRow(parent,icon,title,sub,onClick,right,cls){
 }
 function setSec(body,title){const sec=el("section","ssec");sec.appendChild(el("h4",null,title));const card=el("div","scard");sec.appendChild(card);body.appendChild(sec);return card;}
 /* 169: 버전 정보 — 지금 버전 + 최근 바뀐 것(사용자에게 보이는 것만) + 새 버전 확인 */
-const VLOG=[["12/4","Slack 요청 — CSO가 이미 완료한 글(「<완료 : 이름>」 양식)은 요청함에 넣지 않습니다(FS 팀으로 넘긴 글은 그대로)."],["12/3","이달의 게시물에 「서비스 KPI(FS 그룹 서비스 현황)」 추가 — 고객만족도와 따로 올리고, 홈 「더 보기」에 종류마다 최신 한 장씩 보입니다."],["12/2","TS-10 Position 구성 툴 — 메뉴 「기술지원」·바로가기 「기술 자료」·기술 화면 「외부 자료」에서 엽니다. Tray 8개와 Buffer area 에 항목을 배치하고 고객용 PDF 로 저장합니다(구성은 이 기기에만 저장)."],["12/1","대화방 관리(관리자) — 관리 화면에서 방 이름·설명, 볼 수 있는 팀을 바꾸고, 새 방을 만들거나 숨길 수 있습니다(숨겨도 글은 남음)."],["12/1","사무소 대화방: CENTRAL 은 대전·광주, SOUTH 는 부산·대구 방을 팀원 모두 볼 수 있습니다(다른 사무소 방 알림은 처음엔 꺼져 있어 방에서 켤 수 있음)."],["11/23","실마리 바로가기를 「업무 도구」에서 「기술 자료」로 옮겼습니다(홈 바로가기·전체 메뉴)."],["11/19","Slack 요청함: 사진·파일이 붙은 요청 글과 예전 요청을 공유한 「재인입」 글도 자동으로 들어옵니다. 병원 이름이 조금 다르게 적힌 같은 병원 요청(예: ○○병원 / 인천○○병원)은 장비·담당 팀이 같으면 확인(✅)을 함께 반영합니다"],["11/19","붙여 넣은 Slack 요청도 원래 글과 자동으로 연결됩니다. Slack 원래 글에 확인(✅·✔)을 달면 요청함에 반영됩니다(같은 병원·장비, 붙여 넣기 전 24시간 안의 글)"],["11/18","KPI 대시보드를 모든 직원이 볼 수 있습니다(업무 도구 → KPI 대시보드). 직원 화면에는 팀·사무소 단위 현황만 나오고 개인별 자료는 들어 있지 않습니다. FSS Team·FSOM Team·팀장·그룹장·부문장은 코드 입력 없이 전체 화면이 열립니다"],["11/16","CS쉐어링 아침 묶음 인계(N차 인계사항)는 요청함에 넣지 않습니다. 같은 병원·장비의 기존 요청에는 「인계 요약에도 포함」으로 표시하고, 원문은 Slack CS쉐어링 채널 방에서 봅니다"],["11/16","CS쉐어링 야간 묶음 인계 — Slack 스레드 답글에 병원 이름을 적으면 그 건이 「확인」됩니다(예: 「시화병원 확인」)"],["11/12","3점 이하 응답 — 조치 상태와 함께 사유·조치 내용을 남깁니다(팀장·관리자). 남긴 내용은 만족도 시트 「저점수조치」로 자동으로 옮겨집니다"],["11/12","고객 만족도 — 이번 달(진행 중) 응답과 3점 이하도 바로 보이게(방문 건수가 아직 없는 달이 빠지던 것), 설문 반영 시각 표시"],["11/12","PC 설치 앱 아이콘·이름 바뀜 알림 — 아이콘 파일 주소를 새로 해 크롬·엣지가 새 아이콘을 알아보게(안 바뀌면 앱 지우고 다시 설치)"],["11/12","Slack 글 — CSO·CS쉐어링 채널 방에서 읽었거나 요청함에서 확인한 글은 팀·사무소방에서도 읽음(반대도)"],["11/12","실마리 칩 — 글에 적은 장비의 에러만, 축(X·Y·Z) 구분, 「WC 1 Err」 같은 띄어 쓴 이름·줄임말도 연결, 실마리에 없는 장비면 붙이지 않음"],["11/12","Slack 요청 — 30분 넘게 아무도 ✅ 확인하지 않은 새 요청은 빨간 「n분째 미확인」, 요청함에 최근 7일 확인까지 걸린 시간(팀장·관리자)"],["11/12","휴대폰 홈 — 접기 버튼을 제목 옆으로, 좁은 화면 글자 잘림 정리"],["11/12","홈 카드 접기 — 카드 제목 오른쪽 화살표로 접고 펴기(이 기기에 기억)"],["11/12","디자인 — PC 왼쪽 메뉴를 떠 있는 짙은 남색 판으로, 홈 맨 위 Slack 요청을 진한 파랑 카드로"],["11/11","부품 재고는 테스트 버전 표시, Slack 요청 상세의 「확인으로 완료 처리」 안내 문구 삭제"],["11/11","Slack 요청 — ✅ 확인한 사람은 「담당」이 아니라 「접수자」로 표시"],["11/11","화면 테마 「시스템 설정 따름」 — 아이폰 앱을 다시 열 때 낮·밤 모드를 다시 확인(아침에 다크가 남던 것)"],["11/11","대화 목록 위 「검색」 칸 삭제(방 이름만 찾던 칸 — 글 내용은 메뉴 「검색」·방 안 돋보기로)"],["11/11","Slack 요청 — ✅ 확인하면 「확인 완료」(처리 중에는 현장 이동 글이 있는 방문 중 건만), 확인 뒤 이동 글을 쓰면 다시 방문 중"],["11/11","관리 화면에 「시스템 상태」 — 지금 연결 수·서버 오늘 사용량·Slack 가져오기 상태를 한도와 함께"],["11/11","프로필 창에서 사진을 누르면 크게 보기"],["11/11","안정성 — 앱을 열 때 받는 양 줄이기: 프로필 사진은 기기에 저장해 바뀐 것만, Slack 채널 방은 최근 150개·다른 방 300개(위로 올리면 더), 반응·읽음은 내 방 것만"],["11/11","안정성 — Slack 바로 받기(이벤트)가 켜져 있으면 서버의 매분 확인을 5분마다로 줄여 하루 사용 한도 절약"],["11/11","대화방 — Slack 글이 같은 분에 올라오면 다른 사람 글도 앞사람 이름 아래로 묶여 보이던 것 수정(보낸 사람 이름이 다르면 따로 표시)"],["11/11","대화 속 일정 칩 — 글쓴이가 그 일정의 담당자가 아니면 「참고」로 표시, Slack 「이동합니다」 글은 담당·확인한 사람일 때만 요청을 방문 중으로 바꿈(이전설치·서비스 대기 같은 다른 용건은 제외, 경로변경 시 앞선 방문 중 해제)"],["11/11","안정성 — 화면에 안 보이는 창은 5분 뒤 연결을 쉬었다가 다시 열면 바로 이어짐(동시 접속 수 절약), Sysmex Talk 검색은 자료를 다 받으면 연결을 닫음"],["11/11","Slack 채널 방에서 보낸 글 아래 「✓ Slack … 채널로 보냄 · Slack에서 보기」 표시, 보낸 뒤 어느 방에 같이 표시됐는지 알림"],["11/11","홈 첫 화면 다듬기 — 작은 휴대폰에서 프로필 잘림 수정, Slack 요청 줄에 요청 내용, 검색 안내 글자 잘림 수정, 더 보기 2열"],["11/10","아이폰 홈 화면 앱 — 대화방·Sysmex Talk 검색·설정 등 맨 위 줄도 아래로(상단 흐림 피하기)"],["11/10","설치일정·근무일정 바로 열기 — 홈 「오늘의 업무」 위 버튼 두 개, PC 왼쪽 「설치」「근무」"],["11/10","로딩 화면 물결 막대, 화면 문구의 「포털」도 「FS Portal」로"],["11/10","이름 「FS Portal」·새 아이콘 — 홈 화면에 추가해 둔 앱은 지우고 다시 추가하면 새 아이콘으로"],["11/10","Slack 요청 — 여러 요청이 한 글에 묶인 야간 인계(CS쉐어링)도 담당·확인·완료 가능(「연결이 끊겨」 오류 수정)"],["11/10","처음 접속 화면 — 가운데 정렬, 막대 대신 스켈레톤"],["11/10","CSO·CS쉐어링 채널 방 — 요청이 확인(✅)되면 그 글 아래에 「✅ 확인 · 이름」 표시"],["11/10","Slack 요청 상세에서 왼쪽으로 밀면 다음 요청, 오른쪽으로 밀면 이전 요청"],["11/10","CS쉐어링(주말·야간) 요청 — 서울·경기·강원·제주·인천은 EAST·WEST·FSS, 대전·광주는 CENTRAL, 부산·대구는 SOUTH에 표시(담당자 멘션이 우선)"],["11/9","Slack 글도 알림 — 알림을 켠 팀 방·Slack 채널 방에 Slack 글이 오면 울림(같은 글은 한 번)"],["11/9","알림 처음 설정 — 우리 팀·전체공지·FS·Slack 채널 켬, 다른 팀·사무소 방 끔"],["11/9","CS 방 없앰 — CSO·CS쉐어링 글은 Slack 채널 방에서"],["11/9","전체방 없앰 — FS·CS·전체공지·팀방·Slack 채널 방으로"],["11/9","Slack 요청 — 「FS WEST 로 전달」처럼 다시 넘긴 요청도 받기, 같은 날 재요청은 「재요청」 표시(완료였으면 다시 새 요청)"],["11/9","「대화 알림」 — 홈 위쪽·대화 목록에서 전체·방별 알림 한 번에 켜고 끄기, 꺼져 있으면 「대화」 아이콘에 표시"],["11/9","대화방 위 아이콘 아래 이름 표시·「알림」 바로 켜고 끄기, Slack 채널 방은 기본 알림 꺼짐(내 팀 글은 팀 방에서 알림)"],["11/9","Slack 채널 방 3개(CSO 요청·CS쉐어링 요청·group-sysmex-talk) — 여기서 쓴 글은 Slack 으로, 채널 글은 해당 팀 방에도"],["11/9","PC 왼쪽 「Talk」 = Sysmex Talk 검색, 통합 검색에 「Sysmex Talk에서 찾기」"],["11/9","「수리이력 검색」 이름을 「Sysmex Talk 검색」으로"],["11/9","홈 정리 — 검색 한 줄·오늘 근무 숫자 먼저·나머지는 「더 보기」, PC 왼쪽 메뉴 정리(업무 앱·메뉴), 처음 쓰는 분 둘러보기 새로"],["11/9","Slack 요청 홈 맨 위·✅ 확인 양쪽 표시·현장 「이동/마칩니다」로 상태 자동 반영"],["11/6","Slack 요청함 — CSO 기술요청·야간 접수 글을 붙여 넣으면 기관·장비·요청으로 나눠 담당·회신·완료 관리 (메뉴 「Slack 요청」)"],["11/5","수리이력 검색 2차 개선 — 주제별 탐색·적용 조건 해제·연관 대화 묶어 보기·대화 복사"],["11/5","홈에 수리이력 검색 카드 — 실마리 바로 아래에서 바로 검색"],["11/5","수리이력 검색 — 시스멕스톡 2016~2026 현장 이력(약 38만 건)을 장비·유형·기간·작성자로 검색"],["11/3","팀방·사무소방은 그 팀·사무소 사람과 관리자만"],["11/3","기술정보 첨부 보기·실마리 즐겨찾기 FS Portal 안에서 열기 (KnowledgeCenter·HR·교육 영상·SharePoint는 새 창)"],["11/3","/휴가 11/5 오전 같은 대화 명령 인식 오류 수정"],["11/3","기술정보에 파일 올리기·받기 (10MB 이하)"],["11/3","부품 발주 관리 시스템 FS Portal 안에서 열기"],["11/3","부품 검색(홈) — CRM 부품재고·입출 기준, 사무소별 재고·최근 1년 출고·교체 부품, 같은 부품의 신규·중고를 한 줄에"],["11/3","부품 발주 관리 시스템 바로가기(FSS·FSOM)"],["11/3","기술정보: 누르면 정보를 먼저 보고 「열기」, ECR·FCA 번호, 직원 누구나 등록(고치기는 본인·관리자)"],
+const VLOG=[["12/18","실마리를 비밀번호 없이 — FS Portal 안에서는 실마리가 바로 열립니다(관리자가 한 번 연결하면 승인된 직원 모두). 실마리 주소를 따로 열면 「FS Portal에서 열어 주세요」 안내가 나옵니다."],["12/17","알림을 누르면 그 글로 — 대화 알림은 그 방의 해당 글 자리로 이동해 강조하고, 「아무도 확인 안 한 요청」 알림은 그 요청 상세를 엽니다."],["12/17","안드로이드 설치 안내 — Chrome ⋮ → 「홈 화면에 추가」 → 「설치」로 만든 앱이 알림을 잘 받습니다(「바로가기 만들기」 말고). 삼성 인터넷 등에서 열면 「Chrome 으로 열기」 버튼."],["12/17","New CRM 사용자 가이드 — 메뉴 「기술지원」·바로가기 「기술 자료」·기술 화면 「외부 자료」에서 엽니다(로그인·방문 작업·보고서·하루 마감·부품·오류 제보)."],["12/17","Slack 지난 사진 — Slack 앱에 사진 읽기 권한이 생기면, 그동안 「첨부 n개」로만 보이던 Slack 채널 방 글과 댓글의 사진을 조금씩 다시 받아 대화와 FAQ에 보여 줍니다."],["12/17","대화방 「FAQ 받기 (Word)」 — 같은 창에서 AI가 문의를 사용법·오류·개선 요청·권한으로 나누고 질문·답을 정리한 Word 파일을 받습니다(Slack 사진 포함, 이름 없음)."],["12/17","대화방 「엑셀로 받기」 — 방 정보(ⓘ)나 휴대폰 「더 보기」에서 그 방의 글과 Slack 댓글을 엑셀로 받습니다."],["12/8","설치 일정 안내서 — 메뉴 「업무 도구」·바로가기 「업무 도구」에서 엽니다. 신규 설치·이전 설치 작업 시간표와 고객 준비사항을 입력하면 고객에게 드릴 A4 PDF 로 저장합니다(작성 내용은 이 기기에만 저장)."],["12/4","Slack 요청 — CSO가 이미 완료한 글(「<완료 : 이름>」 양식)은 요청함에 넣지 않습니다(FS 팀으로 넘긴 글은 그대로)."],["12/3","이달의 게시물에 「서비스 KPI(FS 그룹 서비스 현황)」 추가 — 고객만족도와 따로 올리고, 홈 「더 보기」에 종류마다 최신 한 장씩 보입니다."],["12/2","TS-10 Position 구성 툴 — 메뉴 「기술지원」·바로가기 「기술 자료」·기술 화면 「외부 자료」에서 엽니다. Tray 8개와 Buffer area 에 항목을 배치하고 고객용 PDF 로 저장합니다(구성은 이 기기에만 저장)."],["12/1","대화방 관리(관리자) — 관리 화면에서 방 이름·설명, 볼 수 있는 팀을 바꾸고, 새 방을 만들거나 숨길 수 있습니다(숨겨도 글은 남음)."],["12/1","사무소 대화방: CENTRAL 은 대전·광주, SOUTH 는 부산·대구 방을 팀원 모두 볼 수 있습니다(다른 사무소 방 알림은 처음엔 꺼져 있어 방에서 켤 수 있음)."],["11/23","실마리 바로가기를 「업무 도구」에서 「기술 자료」로 옮겼습니다(홈 바로가기·전체 메뉴)."],["11/19","Slack 요청함: 사진·파일이 붙은 요청 글과 예전 요청을 공유한 「재인입」 글도 자동으로 들어옵니다. 병원 이름이 조금 다르게 적힌 같은 병원 요청(예: ○○병원 / 인천○○병원)은 장비·담당 팀이 같으면 확인(✅)을 함께 반영합니다"],["11/19","붙여 넣은 Slack 요청도 원래 글과 자동으로 연결됩니다. Slack 원래 글에 확인(✅·✔)을 달면 요청함에 반영됩니다(같은 병원·장비, 붙여 넣기 전 24시간 안의 글)"],["11/18","KPI 대시보드를 모든 직원이 볼 수 있습니다(업무 도구 → KPI 대시보드). 직원 화면에는 팀·사무소 단위 현황만 나오고 개인별 자료는 들어 있지 않습니다. FSS Team·FSOM Team·팀장·그룹장·부문장은 코드 입력 없이 전체 화면이 열립니다"],["11/16","CS쉐어링 아침 묶음 인계(N차 인계사항)는 요청함에 넣지 않습니다. 같은 병원·장비의 기존 요청에는 「인계 요약에도 포함」으로 표시하고, 원문은 Slack CS쉐어링 채널 방에서 봅니다"],["11/16","CS쉐어링 야간 묶음 인계 — Slack 스레드 답글에 병원 이름을 적으면 그 건이 「확인」됩니다(예: 「시화병원 확인」)"],["11/12","3점 이하 응답 — 조치 상태와 함께 사유·조치 내용을 남깁니다(팀장·관리자). 남긴 내용은 만족도 시트 「저점수조치」로 자동으로 옮겨집니다"],["11/12","고객 만족도 — 이번 달(진행 중) 응답과 3점 이하도 바로 보이게(방문 건수가 아직 없는 달이 빠지던 것), 설문 반영 시각 표시"],["11/12","PC 설치 앱 아이콘·이름 바뀜 알림 — 아이콘 파일 주소를 새로 해 크롬·엣지가 새 아이콘을 알아보게(안 바뀌면 앱 지우고 다시 설치)"],["11/12","Slack 글 — CSO·CS쉐어링 채널 방에서 읽었거나 요청함에서 확인한 글은 팀·사무소방에서도 읽음(반대도)"],["11/12","실마리 칩 — 글에 적은 장비의 에러만, 축(X·Y·Z) 구분, 「WC 1 Err」 같은 띄어 쓴 이름·줄임말도 연결, 실마리에 없는 장비면 붙이지 않음"],["11/12","Slack 요청 — 30분 넘게 아무도 ✅ 확인하지 않은 새 요청은 빨간 「n분째 미확인」, 요청함에 최근 7일 확인까지 걸린 시간(팀장·관리자)"],["11/12","휴대폰 홈 — 접기 버튼을 제목 옆으로, 좁은 화면 글자 잘림 정리"],["11/12","홈 카드 접기 — 카드 제목 오른쪽 화살표로 접고 펴기(이 기기에 기억)"],["11/12","디자인 — PC 왼쪽 메뉴를 떠 있는 짙은 남색 판으로, 홈 맨 위 Slack 요청을 진한 파랑 카드로"],["11/11","부품 재고는 테스트 버전 표시, Slack 요청 상세의 「확인으로 완료 처리」 안내 문구 삭제"],["11/11","Slack 요청 — ✅ 확인한 사람은 「담당」이 아니라 「접수자」로 표시"],["11/11","화면 테마 「시스템 설정 따름」 — 아이폰 앱을 다시 열 때 낮·밤 모드를 다시 확인(아침에 다크가 남던 것)"],["11/11","대화 목록 위 「검색」 칸 삭제(방 이름만 찾던 칸 — 글 내용은 메뉴 「검색」·방 안 돋보기로)"],["11/11","Slack 요청 — ✅ 확인하면 「확인 완료」(처리 중에는 현장 이동 글이 있는 방문 중 건만), 확인 뒤 이동 글을 쓰면 다시 방문 중"],["11/11","관리 화면에 「시스템 상태」 — 지금 연결 수·서버 오늘 사용량·Slack 가져오기 상태를 한도와 함께"],["11/11","프로필 창에서 사진을 누르면 크게 보기"],["11/11","안정성 — 앱을 열 때 받는 양 줄이기: 프로필 사진은 기기에 저장해 바뀐 것만, Slack 채널 방은 최근 150개·다른 방 300개(위로 올리면 더), 반응·읽음은 내 방 것만"],["11/11","안정성 — Slack 바로 받기(이벤트)가 켜져 있으면 서버의 매분 확인을 5분마다로 줄여 하루 사용 한도 절약"],["11/11","대화방 — Slack 글이 같은 분에 올라오면 다른 사람 글도 앞사람 이름 아래로 묶여 보이던 것 수정(보낸 사람 이름이 다르면 따로 표시)"],["11/11","대화 속 일정 칩 — 글쓴이가 그 일정의 담당자가 아니면 「참고」로 표시, Slack 「이동합니다」 글은 담당·확인한 사람일 때만 요청을 방문 중으로 바꿈(이전설치·서비스 대기 같은 다른 용건은 제외, 경로변경 시 앞선 방문 중 해제)"],["11/11","안정성 — 화면에 안 보이는 창은 5분 뒤 연결을 쉬었다가 다시 열면 바로 이어짐(동시 접속 수 절약), Sysmex Talk 검색은 자료를 다 받으면 연결을 닫음"],["11/11","Slack 채널 방에서 보낸 글 아래 「✓ Slack … 채널로 보냄 · Slack에서 보기」 표시, 보낸 뒤 어느 방에 같이 표시됐는지 알림"],["11/11","홈 첫 화면 다듬기 — 작은 휴대폰에서 프로필 잘림 수정, Slack 요청 줄에 요청 내용, 검색 안내 글자 잘림 수정, 더 보기 2열"],["11/10","아이폰 홈 화면 앱 — 대화방·Sysmex Talk 검색·설정 등 맨 위 줄도 아래로(상단 흐림 피하기)"],["11/10","설치일정·근무일정 바로 열기 — 홈 「오늘의 업무」 위 버튼 두 개, PC 왼쪽 「설치」「근무」"],["11/10","로딩 화면 물결 막대, 화면 문구의 「포털」도 「FS Portal」로"],["11/10","이름 「FS Portal」·새 아이콘 — 홈 화면에 추가해 둔 앱은 지우고 다시 추가하면 새 아이콘으로"],["11/10","Slack 요청 — 여러 요청이 한 글에 묶인 야간 인계(CS쉐어링)도 담당·확인·완료 가능(「연결이 끊겨」 오류 수정)"],["11/10","처음 접속 화면 — 가운데 정렬, 막대 대신 스켈레톤"],["11/10","CSO·CS쉐어링 채널 방 — 요청이 확인(✅)되면 그 글 아래에 「✅ 확인 · 이름」 표시"],["11/10","Slack 요청 상세에서 왼쪽으로 밀면 다음 요청, 오른쪽으로 밀면 이전 요청"],["11/10","CS쉐어링(주말·야간) 요청 — 서울·경기·강원·제주·인천은 EAST·WEST·FSS, 대전·광주는 CENTRAL, 부산·대구는 SOUTH에 표시(담당자 멘션이 우선)"],["11/9","Slack 글도 알림 — 알림을 켠 팀 방·Slack 채널 방에 Slack 글이 오면 울림(같은 글은 한 번)"],["11/9","알림 처음 설정 — 우리 팀·전체공지·FS·Slack 채널 켬, 다른 팀·사무소 방 끔"],["11/9","CS 방 없앰 — CSO·CS쉐어링 글은 Slack 채널 방에서"],["11/9","전체방 없앰 — FS·CS·전체공지·팀방·Slack 채널 방으로"],["11/9","Slack 요청 — 「FS WEST 로 전달」처럼 다시 넘긴 요청도 받기, 같은 날 재요청은 「재요청」 표시(완료였으면 다시 새 요청)"],["11/9","「대화 알림」 — 홈 위쪽·대화 목록에서 전체·방별 알림 한 번에 켜고 끄기, 꺼져 있으면 「대화」 아이콘에 표시"],["11/9","대화방 위 아이콘 아래 이름 표시·「알림」 바로 켜고 끄기, Slack 채널 방은 기본 알림 꺼짐(내 팀 글은 팀 방에서 알림)"],["11/9","Slack 채널 방 3개(CSO 요청·CS쉐어링 요청·group-sysmex-talk) — 여기서 쓴 글은 Slack 으로, 채널 글은 해당 팀 방에도"],["11/9","PC 왼쪽 「Talk」 = Sysmex Talk 검색, 통합 검색에 「Sysmex Talk에서 찾기」"],["11/9","「수리이력 검색」 이름을 「Sysmex Talk 검색」으로"],["11/9","홈 정리 — 검색 한 줄·오늘 근무 숫자 먼저·나머지는 「더 보기」, PC 왼쪽 메뉴 정리(업무 앱·메뉴), 처음 쓰는 분 둘러보기 새로"],["11/9","Slack 요청 홈 맨 위·✅ 확인 양쪽 표시·현장 「이동/마칩니다」로 상태 자동 반영"],["11/6","Slack 요청함 — CSO 기술요청·야간 접수 글을 붙여 넣으면 기관·장비·요청으로 나눠 담당·회신·완료 관리 (메뉴 「Slack 요청」)"],["11/5","수리이력 검색 2차 개선 — 주제별 탐색·적용 조건 해제·연관 대화 묶어 보기·대화 복사"],["11/5","홈에 수리이력 검색 카드 — 실마리 바로 아래에서 바로 검색"],["11/5","수리이력 검색 — 시스멕스톡 2016~2026 현장 이력(약 38만 건)을 장비·유형·기간·작성자로 검색"],["11/3","팀방·사무소방은 그 팀·사무소 사람과 관리자만"],["11/3","기술정보 첨부 보기·실마리 즐겨찾기 FS Portal 안에서 열기 (KnowledgeCenter·HR·교육 영상·SharePoint는 새 창)"],["11/3","/휴가 11/5 오전 같은 대화 명령 인식 오류 수정"],["11/3","기술정보에 파일 올리기·받기 (10MB 이하)"],["11/3","부품 발주 관리 시스템 FS Portal 안에서 열기"],["11/3","부품 검색(홈) — CRM 부품재고·입출 기준, 사무소별 재고·최근 1년 출고·교체 부품, 같은 부품의 신규·중고를 한 줄에"],["11/3","부품 발주 관리 시스템 바로가기(FSS·FSOM)"],["11/3","기술정보: 누르면 정보를 먼저 보고 「열기」, ECR·FCA 번호, 직원 누구나 등록(고치기는 본인·관리자)"],
   ["11/3","대화 입력창 「/」로 일정 바로 등록 안내"],["11/3","팀방·사무소방은 해당 인원만 보기"],["11/3","홈 오늘의 업무: 우리 팀 먼저, 길면 더보기"],["11/3","조직도 체계도(고객접점부문 → FSG → 팀)"],["11/3","바로가기 묶음 정리·회사 사이트·KnowledgeCenter·Product Manual DB"],
   ["11/3","고객만족도 월간 게시물·접속 시 팝업"],["10/31","휴대폰 홈 오늘 중심·탭 밀기 개선·길찾기 수정"]];
 function openVersion(){
@@ -7889,7 +8319,7 @@ function renderSettings(){
   // 알림
   c=setSec(wrap,"알림");
   if(!pushSupported()||(isIOS&&!isStandalone()))setRow(c,"bellOff","이 기기에서는 알림을 받을 수 없어요",isIOS?"iPhone은 홈 화면에 설치한 FS Portal에서 알림을 켤 수 있어요":"알림을 지원하지 않는 브라우저예요");
-  else if(!pushOn())setRow(c,"bell","새 메시지 알림 받기",Notification.permission==="denied"?"알림이 차단돼 있어요 — 기기·브라우저 설정에서 FS Portal 알림을 허용하세요":"이 기기에서 알림을 켭니다",Notification.permission==="denied"?null:()=>enablePush().then(renderSettings));
+  else if(!pushOn())setRow(c,"bell","새 메시지 알림 받기",Notification.permission==="denied"?"알림이 차단돼 있어요 — 눌러서 허용 방법 보기":"이 기기에서 알림을 켭니다",Notification.permission==="denied"?()=>openPushDiag():()=>enablePush().then(renderSettings));
   else{
     const sw=el("button","switch"+(myMute._all?"":" on"));sw.setAttribute("role","switch");sw.setAttribute("aria-checked",myMute._all?"false":"true");sw.onclick=async e=>{e.stopPropagation();await setMute("_all",!myMute._all);renderSettings();};
     setRow(c,myMute._all?"bellOff":"bell","이 기기 알림",myMute._all?"모든 대화방 알림이 꺼져 있어요":"방별로 끄려면 대화방 ☰ 정보에서",null,sw);
@@ -7897,6 +8327,7 @@ function renderSettings(){
     dw.onclick=async e=>{e.stopPropagation();try{await R("prefs/"+myKey+"/digest").set(!myDigest);}catch(er){toast("저장 실패: "+(er.code||er.message));}};
     setRow(c,"calendar","아침 일정 브리핑",myDigest?"매일 아침 7시대에 오늘 내 일정·우리 팀 설치·휴가, 내일 일정을 한 줄로 알려 드려요 (휴가인 날·주말 빈 날 제외)":"꺼짐",null,dw);
   }
+  if(!(isIOS&&!isStandalone()))setRow(c,"bell","알림 점검","알림이 안 올 때 — 권한·연결 상태 확인, 시험 알림",()=>openPushDiag());
   // 화면
   c=setSec(wrap,"화면");
   const fseg=el("div","seg");[["m","보통"],["l","크게"],["xl","아주 크게"]].forEach(([k,l])=>{const b=el("button",fsz===k?"on":"",l);b.setAttribute("aria-pressed",fsz===k?"true":"false");b.onclick=()=>{fsz=k;try{localStorage.setItem("fstalk-fs",k);}catch(e){}applyFs();renderSettings();};fseg.appendChild(b);});

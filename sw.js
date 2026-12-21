@@ -3,12 +3,23 @@
  *  이 처리기는 Firebase 보다 먼저 등록해야 먼저 불림. 누른 방을 기록(앱이 새로 열릴 때 읽음)하고 열려 있는 창에도 알림 */
 self.addEventListener("notificationclick", e => {
   try {
-    const d = e.notification.data || {}, f = d.FCM_MSG || d;
-    const room = String((f.data && f.data.room) || d.room || "");
+    const d = e.notification.data || {}, f = d.FCM_MSG || d, fd = (f && f.data) || {};
+    const room = String(fd.room || d.room || "");
     if (!/^[\w-]+$/.test(room)) return;
-    e.waitUntil(caches.open("fstalk-meta").then(c => c.put("./openroom", new Response(room + "|" + Date.now())))
+    // 371: 그 글(m)·그 요청(req)까지 기록·전달 — 앱이 방을 연 뒤 그 자리로 이동
+    const ok = x => typeof x === "string" && /^[\w-]{1,80}$/.test(x);
+    const m = ok(fd.m) ? fd.m : ok(d.m) ? d.m : "", req = ok(fd.req) ? fd.req : ok(d.req) ? d.req : "";
+    const own = !d.FCM_MSG;   // 앱이 직접 띄운 알림(창이 열려 있을 때) — Firebase 가 처리하지 않으므로 여기서 닫고 창을 앞으로
+    if (own) e.notification.close();
+    e.waitUntil(caches.open("fstalk-meta").then(c => c.put("./openroom", new Response(room + "|" + Date.now() + "|" + m + "|" + req)))
       .then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true }))
-      .then(list => list.forEach(c => c.postMessage({ fsOpenRoom: room }))).catch(() => {}));
+      .then(list => {
+        list.forEach(c => c.postMessage({ fsOpenRoom: room, m: m, req: req }));
+        if (!own) return;
+        const c = list.find(x => "focus" in x);
+        if (c) return c.focus();
+        return self.clients.openWindow(new URL("./" + (room === "_req" ? "#req" : "#room-" + encodeURIComponent(room)), self.registration.scope).href);
+      }).catch(() => {}));
   } catch (err) {}
 });
 importScripts("https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js");
@@ -24,7 +35,7 @@ firebase.initializeApp({
 });
 firebase.messaging(); // 앱이 꺼져 있을 때 온 알림을 표시하고, 누르면 해당 방을 엶
 
-const CACHE = "fstalk-v8";   // v8: 아이콘 파일 주소 -p2 (279 — PC 설치 앱 아이콘 갱신), v7: 아이콘 F·이름 FS Portal (245)
+const CACHE = "fstalk-v9";   // v9: 알림을 누르면 그 글·요청으로 (371)   // v8: 아이콘 파일 주소 -p2 (279 — PC 설치 앱 아이콘 갱신), v7: 아이콘 F·이름 FS Portal (245)
 //   // v6: 현장 오프라인(실마리 데이터·웹폰트 저장)
 const DATA = "fstalk-data";   // 실마리 암호화 데이터(열어 본 것만) — 버전이 바뀌어도 유지
 const META = "fstalk-meta";   // 앱 아이콘 숫자(안 읽은 수) 보관 — 캐시 정리 때 지우지 않음
@@ -46,7 +57,7 @@ self.addEventListener("push", e => {
 // 앱이 직접 띄운 알림(창이 열려 있을 때)을 누르면 그 방으로 — FCM이 띄운 알림은 Firebase가 처리
 self.addEventListener("notificationclick", e => {
   const url = e.notification.data && e.notification.data.url;
-  if (!url) return;
+  if (!url || e.notification.data.room) return;   // 371: 방 알림은 위 처리기가 맡음
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
     const target = new URL(url, self.registration.scope).href;
