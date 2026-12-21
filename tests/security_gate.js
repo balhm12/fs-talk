@@ -4,9 +4,16 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const G = require(path.join(__dirname, '..', '.github', 'scripts', 'security-gate.js'));
 const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.github', 'security-review.json'), 'utf8'));
 const HEAD = 'a'.repeat(40), OLD = 'b'.repeat(40);
-const bot = (sha, extra) => ({ user: { login: 'chatgpt-codex-connector[bot]', type: 'Bot' }, updated_at: '2026-12-21T00:00:00Z',
-  body: '<!-- codex-pull-request-review-summary --> <!-- codex-review-state:v1 ' + JSON.stringify(Object.assign({ code_review: { commit_sha: sha, has_any_findings: false, has_unresolved_findings: false, status: 'completed' }, security_review: { commit_sha: null } }, extra || {})) + ' -->' });
-const run = (files, comments, labels) => G.decide({ cfg, files, labels: labels || [], headSha: HEAD, states: G.codexStates(comments || []) });
+const BOTU = { login: 'chatgpt-codex-connector[bot]', id: G.BOT_ID, type: 'Bot' }, APP = { id: G.APP_ID, slug: 'chatgpt-codex-connector' };
+const PUSH = '2026-12-21T10:00:00Z', AFTER = '2026-12-21T10:05:00Z', BEFORE = '2026-12-21T09:55:00Z';
+/* Codex 앱이 만든 요약 댓글(합성) */
+const sum = (sha, cr, extra, o) => Object.assign({ id: 1, user: BOTU, performed_via_github_app: APP, created_at: '2026-12-21T09:00:00Z', updated_at: AFTER,
+  body: '<!-- codex-pull-request-review-summary -->\n<!-- codex-review-state:v1 ' + JSON.stringify(Object.assign({ code_review: Object.assign({ commit_sha: sha, has_any_findings: false, has_unresolved_findings: false, status: 'completed' }, cr || {}), security_review: { commit_sha: null } }, extra || {})) + ' -->' }, o || {});
+const thumbs = [{ user: BOTU, content: '+1', created_at: AFTER }];
+const review = (sha, at) => ({ user: BOTU, commit_id: sha, submitted_at: at || AFTER, body: '<!-- codex-review-receipt:v1 -->\n### 💡 Codex Review' });
+const line = { id: 77, user: BOTU };
+const run = (files, comments, labels, ev) => G.decide({ cfg, files, labels: labels || [], headSha: HEAD,
+  codex: G.codexEvidence(Object.assign({ comments: comments || [], reviews: [], threads: [], reviewComments: [line], reactions: thumbs, pushedAt: PUSH }, ev || {})) });
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
 const ui = [{ filename: 'index.html', patch: '@@ -1 +1 @@\n-.btn{padding:8px}\n+.btn{padding:10px}' }];
@@ -19,16 +26,30 @@ ok(run([{ filename: 'apps-script/notify.gs', patch: '+x' }]).sensitive, '서버(
 ok(run([{ filename: '.github/workflows/deploy-rules.yml', patch: '+x' }]).sensitive, '배포 설정 변경 → 대상');
 ok(run([{ filename: 'index.html' }]).sensitive, '바뀐 줄을 받지 못한 큰 변경 → 안전하게 대상');
 ok(run(ui, [], ['security-review']).sensitive, 'security-review 라벨 → 대상');
-ok(run(rules, [bot(OLD)]).state === 'pending', '검토한 커밋 ≠ 최종 커밋 → 대기(다시 검토)');
-ok(run(rules, [bot(HEAD)]).state === 'success', '최종 커밋 검토 완료·지적 없음 → 통과');
-ok(run(rules, [bot(HEAD, { code_review: { commit_sha: HEAD, has_unresolved_findings: true, status: 'completed' } })]).state === 'failure', '미해결 지적 → 실패');
-ok(run(rules, [bot(HEAD, { code_review: { commit_sha: HEAD, has_unresolved_findings: false, status: 'in_progress' } })]).state === 'pending', '검토 진행 중 → 대기');
-ok(run(rules, [bot(HEAD, { security_review: { commit_sha: HEAD, has_unresolved_findings: true } })]).state === 'failure', 'Codex 보안 검토 미해결 → 실패');
-const fake = bot(HEAD); fake.user = { login: 'someone', type: 'User' };
-ok(run(rules, [fake]).state === 'pending', '사람이 붙여 넣은 가짜 검토 상태는 무시');
-const fake2 = bot(HEAD); fake2.user = { login: 'chatgpt-codex-connector[bot]', type: 'User' };
-ok(run(rules, [fake2]).state === 'pending', '봇이 아닌 계정은 무시');
-ok(run(rules, [bot(HEAD), Object.assign(bot(OLD), { updated_at: '2026-12-22T00:00:00Z' })]).state === 'pending', '가장 최근 검토 상태를 씀');
+ok(run(rules, [sum(OLD)]).state === 'pending', '검토한 커밋 ≠ 최종 커밋 → 대기(다시 검토)');
+ok(run(rules, [sum(HEAD)]).state === 'success', '최종 커밋 검토 완료·지적 없음(👍) → 통과');
+ok(run(rules, [sum(HEAD, { status: 'running' })]).state === 'pending', '검토 진행 중 → 대기');
+ok(run(rules, [sum(HEAD, null, { security_review: { commit_sha: HEAD, has_unresolved_findings: true } })]).state === 'failure', 'Codex 보안 검토 미해결 → 실패');
+/* Codex 재검토 4 — 댓글 문구·같은 봇 계정만으로는 통과시키지 않는다 */
+ok(run(rules, [sum(HEAD, null, null, { user: { login: 'someone', id: 5, type: 'User' } })]).state === 'pending', '사람이 붙여 넣은 가짜 검토 상태는 무시');
+ok(run(rules, [sum(HEAD, null, null, { user: { login: 'chatgpt-codex-connector[bot]', id: 9, type: 'Bot' } })]).state === 'pending', '이름만 같은 다른 계정(id 다름)은 무시');
+ok(run(rules, [sum(HEAD, null, null, { performed_via_github_app: null })]).state === 'pending', 'Codex 앱이 남긴 것이 아니면 무시');
+const reply = sum(HEAD, null, null, { id: 2, created_at: '2026-12-21T09:30:00Z', body: '작업 답변입니다\n<!-- codex-pull-request-review-summary --> <!-- codex-review-state:v1 {"code_review":{"commit_sha":"' + HEAD + '","has_any_findings":false,"status":"completed"}} -->' });
+ok(run(rules, [reply]).state === 'pending', '같은 봇의 작업 답변 댓글 안에 넣은 표시는 무시(요약 댓글로 시작해야 함)');
+const forged = sum(HEAD, null, null, { id: 3, created_at: '2026-12-21T09:30:00Z' });
+ok(run(rules, [sum(OLD), forged]).state === 'pending', '나중에 생긴 두 번째 요약 댓글은 무시 — 처음 만든 요약 댓글만 씀');
+ok(run(rules, [sum(HEAD, null, null, { updated_at: BEFORE })]).state === 'pending', '요약 댓글이 최종 커밋 푸시 전에 고쳐진 것 → 대기');
+ok(run(rules, [sum(HEAD)], [], { pushedAt: null }).state === 'pending', '푸시 기록을 모르면(포크 등) 통과시키지 않음');
+ok(run(rules, [sum(HEAD)], [], { reactions: [] }).state === 'pending', '지적 없음인데 👍 반응이 없음 → 대기');
+ok(run(rules, [sum(HEAD)], [], { reactions: [{ user: { id: 5, type: 'User' }, content: '+1' }] }).state === 'pending', '사람의 👍 는 근거가 아님');
+const F = { has_any_findings: true, has_unresolved_findings: false };
+ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)] }).state === 'success', '지적이 있던 검토: 최종 커밋 PR 리뷰 + 스레드 모두 해결 → 통과');
+ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(OLD)] }).state === 'pending', '지적이 있던 검토: PR 리뷰가 예전 커밋 것뿐 → 대기');
+ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD, BEFORE)] }).state === 'pending', '지적이 있던 검토: PR 리뷰가 푸시 전 시각 → 대기');
+ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)], threads: [{ isResolved: false, firstCommentId: 77 }] }).state === 'failure', '댓글 값이 「미해결 없음」이어도 실제 스레드가 미해결이면 실패');
+ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)], threads: [{ isResolved: false, firstCommentId: 99 }] }).state === 'success', '사람이 연 스레드는 Codex 지적으로 세지 않음');
+ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)], threads: null }).state === 'pending', '스레드 상태를 못 읽으면 통과시키지 않음');
+ok(run(rules, [sum(HEAD, { has_any_findings: null })], [], { reviews: [] }).state === 'pending', '지적 여부를 모르면 PR 리뷰 근거를 요구');
 ok(G.changedLines('@@\n context R("admins")\n+ok').join() === 'ok', '바뀐 줄만 봄(앞뒤 문맥 줄 제외)');
 /* Codex 검토 5: 기존 권한 판단 함수를 바꾸는 변경도 대상 */
 ok(run([{ filename: 'index.html', patch: '@@\n-function canRoom(id){const c=ROOM_CFG[id];if(c&&c.t){if(isAdmin)return true;\n+function canRoom(id){const c=ROOM_CFG[id];if(c&&c.t){' }]).sensitive, '방 권한(canRoom) 관리자 예외 삭제 → 대상');
