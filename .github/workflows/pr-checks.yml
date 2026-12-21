@@ -1,0 +1,63 @@
+# PR 검사 (P0-02, 2026-12-21) — 머지 전에 시험을 돌린다. 브랜치 보호에서 필수 검사로 걸면 실패 시 머지가 막힌다.
+#  · unit: tests/*.js (node 만, 정적 확인·서버 코드 시험)
+#  · security: tests/security — Firebase Emulator 권한 시험(가명 합성 데이터) + 브라우저(Chromium) 실마리 열쇠 시험
+# 운영 DB·운영 비밀값을 쓰지 않는다(이 작업에는 secrets 가 없다). PR 코드는 읽기 권한 토큰으로만 돈다.
+name: PR 검사
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: tests/*.js
+        run: |
+          set -euo pipefail
+          fail=0
+          for f in tests/*.js; do
+            if node "$f" > /tmp/out.txt 2>&1; then echo "OK   $f"; else echo "FAIL $f"; tail -20 /tmp/out.txt; fail=1; fi
+          done
+          exit $fail
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tests/security
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 시험 도구 설치
+        run: npm ci --no-audit --no-fund
+      - name: Firebase Emulator 권한 시험 (talk/silkey)
+        run: npm run rules
+      - name: 브라우저 시험 (실마리 열쇠 저장·회수)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run browser

@@ -435,6 +435,7 @@ html[data-theme=dark] .ncic{background:#16273A;color:#8CC4F5}
 @keyframes pnudge{0%,100%{transform:none}30%{transform:scale(1.015)}60%{transform:scale(.995)}}#pCard.nudge{animation:pnudge .25s ease}
 .appwin{background:none;border:0;color:#005BAC;font:inherit;font-weight:600;text-decoration:underline;padding:2px 0;cursor:pointer}
 .appframes{flex:1;min-height:0;position:relative}.appframes iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.appframes .applock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;font-size:14px;color:var(--sub);background:var(--panel)}.appframes .applock b{font-size:16px;color:var(--strong)}.appframes .applock button{min-height:44px;min-width:120px}
 .rail a.rlink.on{background:rgba(255,255,255,.18)}
 @media (max-width:820px){.app.v-app .tabbar{display:flex}.apphd b{display:none}.apptabs{margin-left:0;flex:1}#appView{padding-bottom:calc(64px + env(safe-area-inset-bottom))}}
 /* 조직도 보드 */
@@ -2290,7 +2291,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-21.375";
+const APP_VERSION="2026-12-21.376";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -2608,6 +2609,7 @@ async function openLinkCode(){
 function applyMe(){
     if(!meLoaded)return;
     show("gLoad",false);$("reRegBtn").hidden=false;
+    if(!me||me.status!=="approved")silPurge(me?me.status:"none");   // 376: 승인 아님(새 기기·대기·거절·승인 취소) → 실마리 열쇠·데이터 지움
     if(inAppBrowser()&&!inAppStay&&!(me&&me.status==="approved")){show("gInApp",true);show("gReg",false);show("gWait",false);show("app",false);inAppGate();return;}
     show("gInApp",false);
     if(!me||me.status==="rejected"){
@@ -2622,7 +2624,7 @@ function applyMe(){
       try{const w=$("waitInst");if(!isStandalone()){w.hidden=false;w.innerHTML=(isAndroid?"<b>기다리는 동안</b> "+AND_HD+".<br>":"<b>기다리는 동안</b> 홈 화면에 FS Portal을 추가해 두세요. 앱처럼 열리고 알림도 받아요.<br>")+(isIOS?"사파리 아래쪽 공유(□↑) → 「홈 화면에 추가」":(isAndroid?AND_INST:"브라우저 메뉴(⋮) → 「홈 화면에 추가」 또는 「앱 설치」"))+"<br><small>홈 화면 앱은 처음 열 때 「쓰던 기기가 있어요」로 연결하면 승인 없이 바로 열려요.</small>";}}catch(e){}
     }else if(me.status==="approved"&&!isAdmin&&rosterList().length&&!rosterList().some(p=>p.name===me.name&&p.team===me.team)){
       show("gReg",false);show("gWait",true);show("app",false);
-      $("waitMsg").textContent="직원 명단에 없는 사용자입니다. FSS팀(관리자)에게 문의하세요.";$("reRegBtn").hidden=true;
+      $("waitMsg").textContent="직원 명단에 없는 사용자입니다. FSS팀(관리자)에게 문의하세요.";$("reRegBtn").hidden=true;silPurge("roster");
     }else if(me.status==="approved"){
       show("gReg",false);show("gWait",false);show("app",true);
       $("me").title=me.name+" · "+me.team+(me.office?" "+me.office:"");
@@ -2733,7 +2735,11 @@ function start(){
   const kpiSave=()=>{try{localStorage.setItem("fstalk-kpi-cache",JSON.stringify({k:myKey,svc:kpiSvc,me:kpiMe}));}catch(e){}};
   R("kpisvc").on("value",s=>{kpiSvc=s.val();kpiSave();renderKpi();},()=>{});
   R("kpistaff").on("value",s=>kpiStaffGot(s.val()),()=>{});
-  R("silkey").on("value",s=>silKeyGot(s.val()),()=>{});   // 374: 실마리 열쇠 — 승인된 직원 모두, 비밀번호 입력 없이
+  R("silkey").on("value",s=>silKeyGot(s.val()),silKeyErr);   // 374: 실마리 열쇠 — 승인된 직원 모두, 비밀번호 입력 없이 · 376: 권한이 없어지면 지움
+  setInterval(()=>{if(me&&me.status==="approved")R("silkey").once("value").then(s=>silKeyGot(s.val()),silKeyErr);},SIL_BEAT);
+  db.ref(".info/connected").on("value",s=>{const was=silOnline;silOnline=s.val()===true;   // 376: 서버와 다시 연결되면 승인·열쇠를 새로 확인
+    if(silOnline&&!was&&me&&me.status==="approved")R("silkey").once("value").then(x=>silKeyGot(x.val()),silKeyErr);},()=>{});
+  setInterval(silLeaseOk,30e3);["visibilitychange","pageshow","focus"].forEach(ev=>window.addEventListener(ev,()=>{try{silLeaseOk();}catch(e){}}));   // 376: 열린 화면·잠들었다 깬 화면도 기한이 지나면 잠금   // 376: 연결돼 있는 동안만 30분 기한을 이어 감(오프라인 유예 없음)
   setTimeout(kpiLeadStart,1600);   // 관리자 여부·명단(팀장 여부)이 온 뒤에(관리자 여부가 늦게 오면 admins 받을 때 다시)
   R("posters").on("value",s=>{posters=s.val()||{};try{renderPoster();renderBrief();}catch(e){}},()=>{});
   R("kpime/"+myKey).on("value",s=>{kpiMe=s.val();kpiSave();renderKpi();},()=>{});
@@ -3267,9 +3273,14 @@ function silFavToggle(r,btn){const k=silFavKey(r),on=!!silFav[k];
 /* 실마리 결과 미리보기: 원인·조치·관련 부품 (실마리 장비 파일을 풀어서 — 실마리 앱과 같은 데이터) */
 const silDevJ={};
 async function silDetail(r){track("sil");
+  if(!silLeaseOk()||!silKey)throw new Error("locked");   // 376: 기한·회수 확인(캐시에 있어도)
+  const g=silGen;
   if(!silDevJ[r.d]){const a=await silGetAuth();if(!silKey)throw new Error("locked");
     const res=await fetch(SIL_BASE+"data/device/"+encodeURIComponent(r.d)+".json.enc",{cache:"no-cache"});if(!res.ok)throw new Error("실마리 "+res.status);
-    const raw=await silOpen(silKey,await res.arrayBuffer());silDevJ[r.d]=a.gz?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(raw));}
+    const buf=await res.arrayBuffer();if(g!==silGen||!silKey)throw new Error("locked");
+    const raw=await silOpen(silKey,buf);const j=a.gz?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(raw));
+    if(g!==silGen)throw new Error("locked");silDevJ[r.d]=j;}   // 받는 사이 지워졌으면 남기지 않음
+  if(g!==silGen||!silKey)throw new Error("locked");
   const det=(silDevJ[r.d].detail||{})[(String(r.p)==="2")?"p2":"p1"]||{};return det[r.i]||null;
 }
 /* 실마리 조치 체크리스트(253): 조치 단계를 눌러 표시, 이 기기에만 저장(fstalk-silck), 자료는 건드리지 않음 */
@@ -3294,6 +3305,7 @@ function silChecklist(box,r,codes,acts){
   upd();
 }
 function silPreview(r,box){
+  box.dataset.silpv="1";   // 376: 지울 때 펼쳐 둔 원인·조치도 비움
   box.textContent="";box.appendChild(el("div","hsoon","원인·조치 불러오는 중…"));
   silDetail(r).then(e=>{box.textContent="";if(!e){box.appendChild(el("div","hsoon","상세가 없습니다 — 실마리에서 보기"));return;}
     const m=e.manual||{},sec=(t,arr)=>{arr=(arr||[]).filter(Boolean);if(!arr.length)return;box.appendChild(el("b","spt",t));const u=el("ul","spl");arr.slice(0,4).forEach(x=>u.appendChild(el("li",null,String(x).replace(/<[^>]+>/g,"").replace(/\s+—\s+.*/,"").slice(0,120))));box.appendChild(u);};
@@ -4265,14 +4277,14 @@ function appTabsFit(){const t=$("appTabs");if(!t)return;if(!t.dataset.fd){t.data
   const on=t.querySelector(".apptab.on");if(on&&t.scrollWidth>t.clientWidth){t.scrollLeft=Math.max(0,on.offsetLeft-(t.clientWidth-on.offsetWidth)/2);}
   appTabsFade();requestAnimationFrame(appTabsFade);}
 let appKey="",appUrlNext={};
-function openApp(k,url){try{if(k==="silmari"&&silKeyV)silKeyGot(silKeyV);}catch(e){}   /* 374: 실마리가 열쇠를 지웠으면 다시 넣어 줌 */
+function openApp(k,url){try{if(k==="silmari"&&me&&me.status==="approved")R("silkey").once("value").then(s=>silKeyGot(s.val()),silKeyErr);}catch(e){}   /* 374: 실마리가 열쇠를 지웠으면 다시 넣어 줌 · 376: 열 때마다 서버에서 승인·열쇠를 다시 확인(오프라인이면 30분 기한만) */
   if(!APPS[k]){openUrl(url||k);return;}const A=APPS[k];if(A.nofr||A.side&&winHosts().includes(siteHost(url||A.u))){openUrl(url||A.u);return;}if(url)appUrlNext[k]=url;go("app-"+k);}
 function showApp(){
   const A=APPS[appKey];if(!A)return;if(!A.u&&!appUrlNext[appKey]){go("home");return;}
   $("appTitle").textContent=A.t;const ic=$("appIc");ic.textContent="";ic.appendChild(icEl(A.ic,"",20));
   const tabs=$("appTabs");tabs.textContent="";Object.keys(APPS).filter(k=>(!APPS[k].kpi||kpiOk())&&(!APPS[k].po||poOk())&&(!APPS[k].side||k===appKey)).forEach(k=>{const b=el("button","apptab"+(k===appKey?" on":""),APPS[k].t);b.onclick=()=>openApp(k);tabs.appendChild(b);});
   appTabsFit();
-  const box=$("appFrames");let f=box.querySelector('iframe[data-k="'+appKey+'"]');
+  const box=$("appFrames");let f=box.querySelector('iframe[data-k="'+appKey+'"]');{const lp=$("silLockPane");if(lp)lp.remove();}
   const want=appUrlNext[appKey];delete appUrlNext[appKey];
   if(!f){f=document.createElement("iframe");f.dataset.k=appKey;f.title=A.t;f.allow="clipboard-write; fullscreen";f.referrerPolicy="strict-origin-when-cross-origin";f.src=want||(A.kpi?kpiUrl():A.u);box.appendChild(f);}
   else if(want){try{const cw=f.contentWindow,u=new URL(want);if(cw.location.pathname===u.pathname&&u.hash){cw.location.hash=u.hash;}else f.src=want;}catch(e){f.src=want;}}
@@ -4283,7 +4295,7 @@ function showApp(){
 $("appBack").onclick=()=>{if(history.length>1)history.back();else go("home");};
 /* 343: 휴대폰 대화방·포털 안 앱 머리의 「홈」 — 뒤로와 한 알약(사용자 선택 B안) */
 $("appHome").onclick=()=>go("home");$("homeBtn").onclick=()=>go("home");
-$("appReload").onclick=()=>{const f=$("appFrames").querySelector('iframe[data-k="'+appKey+'"]');if(f){try{f.contentWindow.location.reload();}catch(e){f.src=f.src;}}};
+$("appReload").onclick=()=>{const f=$("appFrames").querySelector('iframe[data-k="'+appKey+'"]');if(f){try{f.contentWindow.location.reload();}catch(e){f.src=f.src;}}else if(appKey==="silmari")openApp("silmari");else showApp();};
 $("appPop").onclick=()=>{const f=$("appFrames").querySelector('iframe[data-k="'+appKey+'"]');let u=(APPS[appKey]||{}).u;try{u=f.contentWindow.location.href;}catch(e){}openUrl(u);};
 document.querySelectorAll("[data-app]").forEach(a=>a.addEventListener("click",e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();openApp(a.dataset.app);}));
 function schEvBy(e,name){if(!name||!schData)return false;const a=String(e.assignee||"");if(!a)return false;const nn=((schData.nick||{})[name]||{}).nn;
@@ -7035,10 +7047,11 @@ const silDevP={},silPN=new Map();
 function silLoadDev(d){
   if(silDevP[d])return silDevP[d];
   silDevP[d]=(async()=>{
-    const a=await silGetAuth();if(!silKey)throw new Error("locked");
+    const g=silGen,a=await silGetAuth();if(!silLeaseOk()||!silKey)throw new Error("locked");
     const r=await fetch(SIL_BASE+"data/device/"+encodeURIComponent(d)+".json.enc",{cache:"no-cache"});if(!r.ok)throw new Error(d+" "+r.status);
     const raw=await silOpen(silKey,await r.arrayBuffer());
     const j=a.gz?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(raw));
+    if(g!==silGen)throw new Error("locked");   // 받는 사이 지워졌으면 풀린 내용을 남기지 않음(Codex 검토)
     const det=j.detail||{};
     ["p1","p2"].forEach(k=>Object.values(det[k]||{}).forEach(e=>{if(!e)return;const c=e.crm||{};(c.pn||e.pn||[]).forEach(x=>{if(!x)return;
       if(x.pn&&x.name&&!silPN.has(String(x.pn).toLowerCase()))silPN.set(String(x.pn).toLowerCase(),String(x.name));
@@ -7055,10 +7068,59 @@ const silWords=t=>(String(t).toLowerCase().match(/[a-z][a-z0-9]*|[0-9]+[a-z][a-z
 const silB64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;};
 const silToB64=buf=>{let s="";const a=new Uint8Array(buf);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s);};
 async function silGetAuth(){if(!silAuth){const r=await fetch(SIL_BASE+"data/_auth.json",{cache:"no-cache"});if(!r.ok)throw new Error("실마리 연결 실패 "+r.status);silAuth=await r.json();}return silAuth;}
+/* 376 (P0-01 실마리 접근 보안, 2026-12-21): 열쇠를 localStorage 원문(30일) 대신 IndexedDB 에 「꺼낼 수 없는 키」(extractable:false)로 둔다.
+   · 저장 자리: IndexedDB "sysmex-ts-key" / 저장소 "k" / 열쇠 "cur" = {key:CryptoKey, salt, until, ok, by, fp} — 실마리 앱(sysmex-ts app.js)과 같은 이름(같은 출처라 공유)
+   · 유효 기간: 오프라인 유예 없음(2026-12-21 사용자 결정) — 마지막으로 온라인에서 승인을 확인한 때(ok)부터 SIL_GRACE(30분)만.
+     포털이 열려 있고 연결돼 있으면 열쇠를 받을 때·10분마다·실마리를 열 때 다시 확인해 이어 가고, 연결이 끊기면 30분 안에 잠긴다
+   · 승인 취소·거절·명단 제외·열쇠 회수·기기 초기화 → silPurge: 열쇠·메모리·실마리 암호문 캐시를 지우고 열린 실마리 화면을 닫는다(BroadcastChannel)
+   · IndexedDB 를 못 쓰는 브라우저만 예전 자리(localStorage)에 같은 30분 기한으로 둔다(지울 때 같이 지움) */
+const SIL_GRACE=30*60e3,SIL_BEAT=10*60e3,SIL_DB="sysmex-ts-key",SIL_BC="sysmex-ts-key";
+let silAdminRaw=null;   // 관리자가 이번 화면에서 비밀번호로 푼 원문 열쇠(올리기용) — 저장하지 않음
+/* Codex 검토 반영(2026-12-21): ① 기한 갱신은 서버와 연결돼 있을 때(.info/connected)만 — 오프라인에서 캐시 값으로 늘리지 않음
+   ② 메모리의 열쇠·풀린 데이터도 기한(silLeaseUntil)이 지나면 지움(30초마다·화면 복귀 때·쓸 때마다)
+   ③ 지우는 중에 끝나지 않은 저장이 열쇠를 되살리지 못하게 세대 번호(silGen) */
+var silOnline=false,silLeaseUntil=0,silGen=0;
+function silLeaseOk(){if((silKey||silIdx)&&Date.now()>=silLeaseUntil){silExpire();return false;}return true;}
+/* 이 탭의 기한만 지남(다른 탭이 서버와 연결돼 공유 기록을 계속 새로 하고 있을 수 있음, Codex 재검토):
+   먼저 이 탭의 메모리·화면만 비우고, 공유 기록(IndexedDB)도 기한이 지났거나 없을 때만 전체 정리(열쇠 삭제·회수 알림) */
+let silExpiring=null;
+function silExpire(){
+  silGen++;silLeaseUntil=0;silClearMem();
+  if(silExpiring)return silExpiring;
+  silExpiring=silKs("get").then(r=>{if(!r||!(r.until>Date.now()))return silPurge("expired");try{silStatus();}catch(e){}},()=>silPurge("expired")).finally(()=>{silExpiring=null;});
+  return silExpiring;
+}
+function silClearMem(){   // 이 탭의 열쇠·풀린 데이터·펼친 미리보기만 비움(저장소·다른 탭은 그대로)
+  silKey=null;silIdx=null;silP=null;silCodes=null;silTitles=null;silBi=null;silParts=null;silAdminRaw=null;silKeyV=null;
+  try{silPN.clear();}catch(e){}Object.keys(silDevP).forEach(k=>delete silDevP[k]);
+  try{Object.keys(silDevJ).forEach(k=>delete silDevJ[k]);}catch(e){}   // 원인·조치 미리보기 캐시(Codex 재검토)
+  try{document.querySelectorAll("[data-silpv]").forEach(b=>{b.textContent="";b.appendChild(el("div","hsoon","실마리가 잠겼습니다 — 다시 연결되면 열립니다"));});}catch(e){}
+  try{if(view==="search")renderSil($("q").value);}catch(e){}
+}
+function silDb(){return new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error("no idb"));return;}const q=indexedDB.open(SIL_DB,1);q.onupgradeneeded=()=>{try{q.result.createObjectStore("k");}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error("idb blocked"));});}
+async function silKs(mode,val){const db=await silDb();try{return await new Promise((res,rej)=>{const t=db.transaction("k",mode==="get"?"readonly":"readwrite"),st=t.objectStore("k");
+  const q=mode==="get"?st.get("cur"):mode==="put"?st.put(val,"cur"):st.delete("cur");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}finally{try{db.close();}catch(e){}}}
+async function silFp(rawB64){const h=new Uint8Array(await crypto.subtle.digest("SHA-256",silB64(rawB64)));return silToB64(h).slice(0,16);}
+/* 원문 열쇠 → 이 기기에 저장(꺼낼 수 없는 키). by: portal(서버에서 받음)·admin(관리자가 비밀번호로 풂) */
+async function silKeyStore(rawB64,salt,by){
+  const key=await crypto.subtle.importKey("raw",silB64(rawB64),"AES-GCM",false,["decrypt"]),now=Date.now();
+  const rec={key,salt,until:now+SIL_GRACE,ok:now,by,fp:await silFp(rawB64)};
+  try{await silKs("put",rec);try{localStorage.removeItem(SIL_KEY);}catch(e){}}
+  catch(e){try{localStorage.setItem(SIL_KEY,JSON.stringify({k:rawB64,until:rec.until,salt,by}));}catch(x){}}   // IndexedDB 를 못 쓸 때만
+  silLeaseUntil=rec.until;
+  return key;
+}
 async function silRecall(){
-  const a=await silGetAuth();let st=null;try{st=JSON.parse(localStorage.getItem(SIL_KEY)||"null");}catch(e){}
-  if(!st||st.until<Date.now()||st.salt!==a.salt)return null;                       // 비밀번호가 바뀌면 salt가 바뀜
-  return crypto.subtle.importKey("raw",silB64(st.k),"AES-GCM",true,["decrypt"]);
+  const g=silGen,a=await silGetAuth();let r=null;try{r=await silKs("get");}catch(e){}
+  if(g!==silGen)return null;
+  if(r&&r.key&&r.until>Date.now()&&r.salt===a.salt){silLeaseUntil=r.until;return r.key;}   // 비밀번호가 바뀌면 salt가 바뀜
+  let st=null;try{st=JSON.parse(localStorage.getItem(SIL_KEY)||"null");}catch(e){}   // 예전 자리(375 이전·IndexedDB 불가)
+  if(!st||!st.k||st.until<Date.now()||st.salt!==a.salt)return null;
+  if(!silKeyV||!silOnline)return null;                                             // 오프라인 유예 없음 — 서버와 연결돼 승인을 확인하기 전에는 예전 열쇠를 쓰지 않음
+  const lim=Math.min(st.until,Date.now()+SIL_GRACE);const k=await silKeyStore(st.k,st.salt,st.by||"portal");
+  try{const r2=await silKs("get");if(r2){r2.until=Math.min(r2.until,lim);await silKs("put",r2);silLeaseUntil=r2.until;}}catch(e){}
+  if(g!==silGen){try{await silKs("del");}catch(e){}return null;}
+  return k;
 }
 async function silOpen(key,buf){const a=new Uint8Array(buf);return crypto.subtle.decrypt({name:"AES-GCM",iv:a.slice(0,12)},key,a.slice(12));}
 async function silUnlock(pw){
@@ -7066,43 +7128,85 @@ async function silUnlock(pw){
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:silB64(a.salt),iterations:a.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["decrypt"]);
   try{await silOpen(key,silB64(a.verify).buffer);}catch(e){return false;}
-  const raw=await crypto.subtle.exportKey("raw",key);
-  try{localStorage.setItem(SIL_KEY,JSON.stringify({k:silToB64(raw),until:Date.now()+30*864e5,salt:a.salt}));}catch(e){}
-  silKey=key;silErr="";silP=null;setTimeout(silKeyPublish,0);return true;
+  const g=silGen;silAdminRaw=silToB64(await crypto.subtle.exportKey("raw",key));
+  const k=await silKeyStore(silAdminRaw,a.salt,"admin");
+  if(g!==silGen){try{await silKs("del");}catch(e){}silAdminRaw=null;return false;}
+  silKey=k;silErr="";silP=null;setTimeout(silKeyPublish,0);return true;
 }
 /* 374: 실마리 열쇠를 포털이 나눠 줌(사용자 결정 2026-12-18 「비밀번호 없이, 포털에서만」) — 관리자가 포털에서 비밀번호를 한 번 넣으면
-   그 열쇠(비밀번호가 아니라 풀린 키)를 talk/silkey 에(규칙: 승인된 직원만 읽기·관리자만 쓰기), 직원 기기는 받아서 실마리와 같은 자리(sysmex-ts-key)에 넣음.
-   실마리 앱은 포털 밖에서 열면 「FS Portal에서 열어 주세요」만 보이고 비밀번호 칸이 없다. 비밀번호를 바꾸면(salt 가 바뀜) 관리자가 포털에서 한 번 다시 넣는다. */
+   그 열쇠(비밀번호가 아니라 풀린 키)를 talk/silkey 에(규칙: 승인되고 명단에 있는 직원만 읽기·관리자만 쓰기), 직원 기기는 받아서 위 저장 자리에 넣음.
+   실마리 앱은 포털 밖에서 열면 「FS Portal에서 열어 주세요」만 보이고 비밀번호 칸이 없다. 비밀번호를 바꾸면(salt 가 바뀜) 관리자가 포털에서 한 번 다시 넣는다.
+   376: 관리자가 열쇠를 회수하면(talk/silkey 삭제) 받은 기기는 모두 지운다. 읽기 권한이 없어지면(승인 취소·명단 제외) 지운다. */
 var silKeyV=null;   // var: 목(동기 콜백)·이른 호출에서도 TDZ 없이
 function silKeyGot(v){
   silKeyV=v&&typeof v.k==="string"&&typeof v.s==="string"?v:null;
-  if(silKeyV){
-    let st=null;try{st=JSON.parse(localStorage.getItem(SIL_KEY)||"null");}catch(e){}
-    const fresh=!st||st.k!==silKeyV.k||st.salt!==silKeyV.s;
-    if(fresh||!st.until||st.until-Date.now()<25*864e5){try{localStorage.setItem(SIL_KEY,JSON.stringify({k:silKeyV.k,until:Date.now()+30*864e5,salt:silKeyV.s,by:"portal"}));}catch(e){}}
-    if(fresh){silKey=null;silIdx=null;silP=null;silErr="";silRetry();}
-  }
+  if(silKeyV&&silOnline){                                                          // 서버와 연결돼 있을 때만 받은 값으로 기한을 새로(캐시 값은 늘리지 않음)
+    const kv=silKeyV,g=silGen;
+    (async()=>{let cur=null;try{cur=await silKs("get");}catch(e){}
+      const fp=await silFp(kv.k);if(g!==silGen)return;
+      const fresh=!cur||cur.fp!==fp||cur.salt!==kv.s;
+      await silKeyStore(kv.k,kv.s,"portal");                                        // 받을 때마다 확인 시각(ok)·기한을 새로
+      if(g!==silGen){try{await silKs("del");}catch(e){}return;}                   // 그 사이 지워졌으면 되살리지 않음
+      if(fresh){silKey=null;silIdx=null;silP=null;silErr="";silRetry();}
+      else if(!silIdx&&!silP){silErr="";silRetry();}                                   // 같은 열쇠라도 기한을 새로 받았고 아직 못 열었으면 다시 연다(처음 열 때 기한이 지나 있던 경우, Codex 재검토)
+      silReopen();
+      try{silStatus();}catch(e){}})().catch(()=>{});
+  }else if(v===null)silPurge("revoked");                                            // 서버에 열쇠가 없음 = 관리자가 회수함(꺼져 있던 기기도 다음 접속 때 지움)
   if(isAdmin&&!silKeyGot.tried){silKeyGot.tried=true;setTimeout(silKeyPublish,6000);}
   try{silStatus();}catch(e){}
 }
-async function silKeyPublish(){   // 관리자 기기만 — 이 기기에 맞는 열쇠가 있고(검증 통과) 올라간 값과 다를 때만 씀
-  if(!isAdmin)return false;
-  try{const a=await silGetAuth();const k=await silRecall();if(!k)return false;
-    try{await silOpen(k,silB64(a.verify).buffer);}catch(e){return false;}
-    const raw=silToB64(await crypto.subtle.exportKey("raw",k));
+function silKeyErr(err){if(/PERMISSION/i.test((err&&(err.code||err.message))||""))silPurge("denied");}   // 읽기 권한이 없어짐 = 승인 취소·명단 제외
+async function silKeyPublish(){   // 관리자 기기만 — 이번 화면에서 비밀번호로 푼 열쇠(검증 통과)가 있고 올라간 값과 다를 때만 씀
+  if(!isAdmin||!silAdminRaw)return false;
+  try{const a=await silGetAuth();const raw=silAdminRaw;
     if(silKeyV&&silKeyV.k===raw&&silKeyV.s===a.salt)return false;
     await R("silkey").set({k:raw,s:a.salt,at:firebase.database.ServerValue.TIMESTAMP});track("sil_key");return true;}catch(e){return false;}
 }
+/* 376: 이 기기의 실마리 열쇠·풀린 데이터·실마리 암호문 캐시를 지우고, 열려 있는 실마리 화면(포털 안·다른 탭)을 닫게 한다 */
+let silPurging=null;
+function silPurge(why){
+  if(silPurging)return silPurging;
+  silGen++;silLeaseUntil=0;
+  silPurging=(async()=>{
+    silClearMem();
+    /* 먼저(기다리지 않고): 예전 자리 열쇠 삭제 · 포털 안 실마리 창 제거 · 열린 실마리 화면에 알림 — 저장소 정리가 느려도 잠금이 늦지 않게 */
+    try{localStorage.removeItem(SIL_KEY);}catch(e){}
+    try{const f=$("appFrames")&&$("appFrames").querySelector('iframe[data-k="silmari"]');if(f)f.remove();silLockPane();}catch(e){}
+    const tell=()=>{try{const bc=new BroadcastChannel(SIL_BC);bc.postMessage({t:"revoke",why:String(why||"")});bc.close();}catch(e){}};
+    tell();
+    try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){const rg=await navigator.serviceWorker.getRegistration(SIL_BASE);if(rg&&rg.active)rg.active.postMessage({type:"PURGE_DATA"});}}catch(e){}   // 실마리 서비스워커: 받는 중이던 암호문을 다시 캐시에 쓰지 않게(sysmex-ts sw.js key-purge)
+    try{await silKs("del");}catch(e){}
+    tell();   // 저장소에서 지운 뒤 한 번 더(그 사이 새로 연 화면도 잠기게)
+    try{if(window.caches)await Promise.all((await caches.keys()).map(async k=>{if(/^ts-data-|^fstalk-data$/.test(k))return caches.delete(k);
+      if(/^ts-shell-/.test(k)){const c=await caches.open(k);await Promise.all((await c.keys()).filter(r=>{try{return /\/data\//.test(new URL(r.url).pathname);}catch(e){return false;}}).map(r=>c.delete(r)));}}));}catch(e){}   // 실마리 앱 화면 캐시 안의 암호문(/data/)도(설치 때 들어감, Codex 재검토)
+    try{silStatus();}catch(e){}
+  })().finally(()=>{silPurging=null;});
+  return silPurging;
+}
+/* 실마리를 보던 중 잠기면 빈 칸 대신 안내 — 다시 연결돼 열쇠를 받으면 silKeyGot 이 창을 새로 만든다(Codex 재검토) */
+function silLockPane(){
+  const box=$("appFrames");if(!box||view!=="app"||appKey!=="silmari"||$("silLockPane"))return;
+  const d=el("div","applock");d.id="silLockPane";d.setAttribute("role","status");
+  d.appendChild(el("b","","실마리가 잠겼습니다"));
+  d.appendChild(el("div","","서버 연결과 승인을 다시 확인하고 있습니다. 확인되면 자동으로 다시 열립니다."));
+  const b=el("button","btn","다시 확인");b.type="button";b.onclick=()=>openApp("silmari");d.appendChild(b);
+  box.appendChild(d);
+}
+function silReopen(){   // 잠긴 뒤 열쇠를 다시 받았고 실마리 화면을 보고 있으면 창을 새로 연다
+  try{if(view==="app"&&appKey==="silmari"&&!$("appFrames").querySelector('iframe[data-k="silmari"]'))showApp();}catch(e){}
+}
 function silLoad(){                                    // 검색용 목록(에러 이름·코드·장비) — 한 번 풀면 이 화면에서 계속 씀
+  if(!silLeaseOk()){const e=new Error("locked");e.locked=true;return Promise.reject(e);}
   if(silIdx)return Promise.resolve(silIdx);
   if(silP)return silP;
   silP=(async()=>{
-    const a=await silGetAuth();
+    const g=silGen,a=await silGetAuth();
     if(!silKey)silKey=await silRecall();
     if(!silKey){const e=new Error("locked");e.locked=true;throw e;}
     const r=await fetch(SIL_BASE+"data/search-index.json.enc",{cache:"no-cache"});if(!r.ok)throw new Error("실마리 데이터 "+r.status);
     let raw;try{raw=await silOpen(silKey,await r.arrayBuffer());}catch(e){try{localStorage.removeItem(SIL_KEY);}catch(x){}silKey=null;const er=new Error("locked");er.locked=true;throw er;}
     const j=a.gz?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(raw));
+    if(g!==silGen){const er=new Error("locked");er.locked=true;throw er;}   // 받는 사이 지워졌으면 검색 목록을 채우지 않음(Codex 검토)
     silIdx=j.rows||[];silVer++;silErr="";
     silCodes=new Map();silTitles=[];silBi=new Map();silParts=new Map();
     const addCode=(k,r)=>{if(k.length<3)return;if(!silCodes.has(k))silCodes.set(k,[]);const l=silCodes.get(k);if(l[l.length-1]!==r)l.push(r);};
@@ -7127,7 +7231,7 @@ function silStatus(){                                  // 포털 홈: 이 기기
   if(silErr){st.className="hsilst off";st.appendChild(el("span",null,"실마리를 불러오지 못했습니다"));const rb=el("button","btn","다시 시도");rb.onclick=()=>{silErr="";silLoad().catch(()=>{});silStatus();};st.appendChild(rb);return;}
   st.className="hsilst";st.appendChild(el("span",null,"실마리 연결 중…"));
 }
-function silRetry(){if(silIdx||silP)return;silRecall().then(k=>{if(k){silKey=k;silErr="";silLoad().catch(()=>{});}}).catch(()=>{});}
+function silRetry(){if(silIdx||silP)return;const g=silGen;silRecall().then(k=>{if(k&&g===silGen){silKey=k;silErr="";silLoad().catch(()=>{});}}).catch(()=>{});}
 window.addEventListener("storage",e=>{if(e.key===SIL_KEY&&!silIdx)silRetry();});   // 다른 탭의 실마리 앱에서 잠금을 풀면 바로 연결
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!silIdx&&!silP)silRetry();});
 function silScore(r,q){                                 // 실마리 앱과 같은 순서: 코드 > 에러 이름 > 기타 키워드
@@ -7137,7 +7241,7 @@ function silScore(r,q){                                 // 실마리 앱과 같�
   if((r.k3||"").indexOf(q)>=0)return 100;return 0;
 }
 function silSearch(q,limit){
-  q=String(q||"").trim().toLowerCase();if(!q||!silIdx)return [];
+  q=String(q||"").trim().toLowerCase();if(!q||!silIdx||!silLeaseOk())return [];
   const run=qq=>silIdx.map(r=>({s:silScore(r,qq),r})).filter(x=>x.s).sort((a,b)=>b.s-a.s||a.r.p-b.r.p||b.r.n-a.r.n);
   let out=run(q);
   if(!out.length&&/\s/.test(q)){const words=q.split(/\s+/).filter(w=>w.length>=2);const seen=new Map();words.forEach(w=>run(w).forEach(x=>{const k=x.r.d+"/"+x.r.p+"/"+x.r.i;const o=seen.get(k);if(o)o.s+=x.s;else seen.set(k,{s:x.s,r:x.r});}));out=[...seen.values()].sort((a,b)=>b.s-a.s||b.r.n-a.r.n);}
@@ -7195,6 +7299,11 @@ function openSilUnlock(){
       closeProfile();toast("실마리를 연결했습니다.");silLoad().catch(()=>{});if(view==="search")renderSil($("q").value);}
     catch(e){toast("실패: "+e.message);ok.disabled=false;ok.textContent="잠금 풀기";}};
   ok.onclick=go1;inp.onkeydown=e=>{if(e.key==="Enter")go1();};
+  /* 376: 분실 기기·열쇠 유출이 의심될 때 — 서버의 열쇠를 지우면 연결된 모든 기기가 다음 접속 때 열쇠를 지운다(꺼져 있는 기기도 마지막 확인 뒤 30분에 만료) */
+  if(silKeyV){const rv=el("button","btn","실마리 열쇠 회수 (모든 기기)");rv.style.marginTop="10px";
+    rv.onclick=async()=>{if(!confirm("실마리 열쇠를 회수할까요?\n\n모든 직원 기기에서 실마리가 잠기고, 위에서 비밀번호를 다시 넣을 때까지 열리지 않습니다.\n열쇠가 새어 나갔다면 비밀번호를 바꿔 데이터를 다시 잠근 뒤(키 교체) 새 비밀번호를 넣어 주세요."))return;
+      rv.disabled=true;try{await R("silkey").remove();track("sil_revoke");toast("실마리 열쇠를 회수했습니다.");closeProfile();}catch(e){toast("실패: "+(e.code||e.message));rv.disabled=false;}};
+    c.appendChild(el("div","pkhint","분실 기기: 「관리」 → 그 사람의 기기 「해제」를 누르면 그 기기가 다음에 연결될 때 열쇠가 지워집니다. 꺼져 있으면 마지막 연결 뒤 30분에 만료됩니다. 전체를 막아야 할 때만 아래 회수를 누르세요."));c.appendChild(rv);}
   $("pOv").hidden=false;setTimeout(()=>inp.focus(),50);
 }
 /* 대화 속 에러 자동 연결: 실마리 에러 이름이 그대로 나오거나, 에러 코드가 「에러·코드·장비명」과 함께 나오면 버튼을 붙임 */
@@ -7214,7 +7323,7 @@ function silDevs(t){                                   // 글에 적힌 실마�
   let unk=0;(t.match(SIL_MODEL)||[]).forEach(x=>{const pre=/^[a-z]+/.exec(x)[0];if(SIL_MODEL_NOT.has(pre))return;if(!silDevRe.some(([,re])=>re.test(x)))unk++;});
   return {s,unk};}
 function silMatchText(text){
-  if(!silIdx||!text)return [];
+  if(!silIdx||!text||!silLeaseOk())return [];
   const t=String(text).toLowerCase();let n=t;SIL_ABBR.forEach(([a,b])=>n=n.replace(a,b));
   const {s:devs,unk}=silDevs(n);
   if(!devs.size&&unk)return [];                                  // 실마리에 없는 장비만 적은 글
@@ -7642,7 +7751,9 @@ function renderAdmin(){
   cb.onclick=async()=>{if(!confirm("60일 넘게 열지 않은 기기 "+stale.length+"대를 해제합니다.\n\n"+stale.slice(0,15).map(([,u,l])=>"· "+u.name+" "+devName(u)+" (마지막 "+dd(l)+")").join("\n")+(stale.length>15?"\n…":"")+"\n\n본인이 다시 열면 등록 화면이 나오고, 쓰던 기기의 연결 코드로 바로 다시 쓸 수 있습니다."))return;
     for(const [id] of stale){if(admins[id]===true)await R("admins/"+id).remove().catch(()=>{});await R("users/"+id+"/status").set("rejected").catch(()=>{});}
     toast("기기 "+stale.length+"대를 정리했습니다.");};
-  tools.appendChild(cb);tools.appendChild(el("span","nthint","「마지막 사용」은 이번 업데이트 이후 앱을 연 날부터 기록됩니다."));body.appendChild(tools);
+  tools.appendChild(cb);
+  const skb=el("button","btn","실마리 열쇠 관리");skb.title="실마리 비밀번호 넣기 · 열쇠 회수(모든 기기)";skb.onclick=()=>openSilUnlock();tools.appendChild(skb);   // 376: 연결된 뒤에도 회수할 수 있게
+  tools.appendChild(el("span","nthint","「마지막 사용」은 이번 업데이트 이후 앱을 연 날부터 기록됩니다."));body.appendChild(tools);
   const ul=el("div","ulist");if(!people.length)ul.appendChild(el("div","more","없음"));
   people.forEach(p=>{
     const r=el("div","urow person");
@@ -8227,7 +8338,7 @@ document.addEventListener("keydown",e=>{if(!isLocked())return;if(e.target&&e.tar
 $("lockBio").onclick=async()=>{const c=lockCfg();if(!c||!c.cred)return;try{await bioCheck(c.cred);unlock();}catch(e){$("lockMsg").textContent="생체 인증을 하지 못했어요. PIN을 입력하세요.";}};
 $("lockForgot").onclick=async()=>{
   if(!confirm("PIN을 잊으셨나요?\n\n방법 1) 관리자(FSS팀)에게 「잠금 초기화」를 요청하면, 이 화면을 그대로 둔 채 잠시 후 자동으로 풀립니다.\n\n방법 2) 지금 이 기기를 초기화하고 다시 등록합니다 (관리자 승인 필요, 대화 내용은 그대로).\n\n방법 2로 지금 초기화할까요? (취소를 누르면 관리자 초기화를 기다립니다)"))return;
-  saveLockCfg(null);try{await auth.signOut();}catch(e){}
+  saveLockCfg(null);try{await silPurge("signout");}catch(e){}try{await auth.signOut();}catch(e){}
   try{localStorage.removeItem("fstalk-seen");}catch(e){}
   location.hash="";location.reload();
 };
