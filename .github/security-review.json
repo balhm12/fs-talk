@@ -1,5 +1,5 @@
 {
-  "_설명": "보안 변경 독립 검토 대상 (P0-02). paths = 이 경로가 바뀌면 대상. scan = 이 파일은 바뀐 줄에 keywords 가 있을 때만 대상(일반 UI 변경은 그대로). 고칠 때도 이 파일이 대상이라 Codex 검토를 받는다.",
+  "_설명": "보안 변경 독립 검토 대상 (P0-02). paths = 이 경로가 바뀌면 대상. scan = 이 파일은 바뀐 줄에 keywords 가 있을 때만 대상(일반 UI 변경은 그대로). 고칠 때도 이 파일이 대상이라 Codex 검토를 받는다. 권한 판단 함수(canRoom·ROOM_SCOPE·myRole·kpiFull 등)를 바꿔도 대상(2026-12-21 Codex 검토 반영).",
   "paths": [
     "database.rules.json",
     "firebase.json",
@@ -10,14 +10,20 @@
     "AGENTS.md",
     "tests/security/**"
   ],
-  "scan": ["*.html", "*.js", "**/*.html", "**/*.js"],
+  "scan": [
+    "*.html",
+    "*.js",
+    "**/*.html",
+    "**/*.js"
+  ],
   "keywords": [
     "auth\\.(signIn|signOut|onAuthStateChanged|currentUser)",
     "R\\(\"(admins|users|roster|silkey|kpilead|kpistaff|tokens|linkcodes|lockreset|adminsync)",
     "talk/(admins|users|roster|silkey|kpilead|tokens|linkcodes)",
     "\\bsil(Key|Purge|Unlock|Recall|Ks|KeyStore|KeyGot|KeyErr|KeyPublish|AdminRaw)\\b|SIL_(KEY|DB|BC|GRACE)|sysmex-ts-key",
     "crypto\\.subtle|indexedDB|BroadcastChannel",
-    "\\bisAdmin\\s*=|status\\s*={2,3}\\s*\"approved\"|status!==\"approved\"",
+    "\\b(isAdmin|admins\\[|canRoom|ROOM_CFG|ROOM_SCOPE|applyRoomCfg|myRooms|myRole|myLead|myField|isTop|kpiFull|kpiOk|poOk|adminSync|setStatus|personKey)\\b",
+    "status\\s*={2,3}\\s*\"approved\"|status!==?\"approved\"|\\.status\\b.*\"(pending|rejected)\"",
     "kpiHasCode|kpilead|STAFF_CODE|fsg-kpi-code|fsg-kpi-staff",
     "SCRIPT_URL|apiKey|Authorization|Bearer |firebaseConfig",
     "fstalk-lock|lockreset|bioCheck|PublicKeyCredential"

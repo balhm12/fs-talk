@@ -19,7 +19,14 @@ assert(/var silKeyV=null/.test(h),'silKeyV 는 var(이른 콜백 TDZ 방지)');
 /* 376 */
 assert(/SIL_DB="sysmex-ts-key"/.test(h)&&/SIL_BC="sysmex-ts-key"/.test(h),'저장 자리·알림 이름 = 실마리 앱(sysmex-ts app.js KEY_DB·KEY_BC)과 같음');
 assert(/SIL_GRACE=30\*60e3,SIL_BEAT=10\*60e3/.test(h),'오프라인 유예 없음 — 기한 30분, 연결돼 있으면 10분마다 확인');
-assert(/if\(!silKeyV\)return null;/.test(h),'승인 확인 전에는 예전 자리 열쇠도 쓰지 않음');
+assert(/if\(!silKeyV\|\|!silOnline\)return null;/.test(h),'승인 확인 전·서버 연결 전에는 예전 자리 열쇠도 쓰지 않음');
+assert(/if\(silKeyV&&silOnline\)\{/.test(h),'기한 갱신은 서버와 연결돼 있을 때만(캐시 값으로 늘리지 않음 — Codex 검토 1)');
+assert(/db\.ref\("\.info\/connected"\)\.on\("value"/.test(h),'연결 상태(.info/connected)를 보고 다시 연결되면 새로 확인');
+assert(/function silLeaseOk\(\)\{if\(silKey&&Date\.now\(\)>=silLeaseUntil\)\{silPurge\("expired"\)/.test(h),'메모리 열쇠도 기한이 지나면 지움(Codex 검토 2)');
+assert(/setInterval\(silLeaseOk,30e3\)/.test(h)&&/\["visibilitychange","pageshow","focus"\]/.test(h),'30초마다·화면 복귀 때 기한 확인');
+assert(/if\(!q\|\|!silIdx\|\|!silLeaseOk\(\)\)return \[\];/.test(h)&&/if\(!silIdx\|\|!text\|\|!silLeaseOk\(\)\)return \[\];/.test(h),'검색·대화 연결도 쓸 때 기한 확인');
+assert(/silGen\+\+;silLeaseUntil=0;/.test(h)&&/if\(g!==silGen\)\{try\{await silKs\("del"\);\}catch\(e\)\{\}return;\}/.test(h),'지우는 중 끝나지 않은 저장이 열쇠를 되살리지 못함(Codex 검토 3)');
+assert(/실마리 열쇠 관리/.test(h)&&/skb\.onclick=\(\)=>openSilUnlock\(\)/.test(h),'관리 화면에서 언제든 열쇠 관리·회수(Codex 검토 4)');
 assert(/if\(k==="silmari"&&me&&me\.status==="approved"\)R\("silkey"\)\.once\("value"\)/.test(h),'실마리를 열 때마다 서버에서 다시 확인');
 assert(/importKey\("raw",silB64\(rawB64\),"AES-GCM",false,\["decrypt"\]\)/.test(h),'저장하는 열쇠는 꺼낼 수 없음(extractable:false)');
 assert(!/localStorage\.setItem\(SIL_KEY,JSON\.stringify\(\{k:[^)]*30\*864e5/.test(h),'localStorage 30일 원문 저장 없음');

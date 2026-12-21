@@ -33,7 +33,8 @@ const firebase={database:{ServerValue:{TIMESTAMP:"__ts__"}}};
 const R=p=>({set:v=>{writes.push(["set",p,v]);return Promise.resolve();},remove:()=>{writes.push(["remove",p]);return Promise.resolve();},once:()=>Promise.resolve({val:()=>null})});
 function silStatus(){} function silRetry(){}
 ${block}
-window.__h={silKeyGot,silKeyErr,silKeyPublish,silUnlock,silRecall,silPurge,silKs,SIL_KEY,SIL_GRACE,
+window.__h={silKeyGot,silKeyErr,silKeyPublish,silUnlock,silRecall,silPurge,silKs,silLeaseOk,SIL_KEY,SIL_GRACE,setOnline(v){silOnline=v;},setLease(v){silLeaseUntil=v;},setKey(k){silKey=k;},
+  get silLeaseUntil(){return silLeaseUntil;},
   get silKeyV(){return silKeyV;},get silAdminRaw(){return silAdminRaw;},get silKey(){return silKey;},setAdmin(v){isAdmin=v;},writes:()=>writes};
 </script>`;
 
@@ -59,7 +60,7 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
   const fresh = async () => {
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.goto(base + '/fs-talk/harness.html');
-    await p.evaluate(async () => { try { await window.__h.silKs('del'); } catch (e) {} localStorage.clear();
+    await p.evaluate(async () => { window.__h.setOnline(true); try { await window.__h.silKs('del'); } catch (e) {} localStorage.clear();
       for (const k of await caches.keys()) await caches.delete(k); });
     return p;
   };
@@ -98,6 +99,19 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
   const rv = await p.evaluate(() => window.__rv);
   ok(rv.length >= 1 && rv[0].t === 'revoke', '실마리 화면에 회수 알림(BroadcastChannel)');
   ok(await p.evaluate(() => window.__h.silKeyV === null && window.__h.silKey === null), '메모리의 열쇠 비움');
+  await p.close();
+
+  console.log('②-2 저장소 정리가 멈춰도 — 실마리 창 제거·알림은 바로');
+  p = await fresh();
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  await p.evaluate(() => {   // 포털 안 실마리 창(시험 페이지에 하나 있음)
+    window.__rv = []; const bc = new BroadcastChannel('sysmex-ts-key'); bc.onmessage = e => window.__rv.push(e.data);
+    indexedDB.open = () => ({});   // IndexedDB 가 응답하지 않는 상황
+  });
+  await p.evaluate(() => { window.__h.silPurge('stall'); });
+  await sleep(200);
+  ok(await p.evaluate(() => !document.querySelector('#appFrames iframe[data-k="silmari"]') && window.__rv.length >= 1 && window.__h.silKey === null),
+    '0.2초 안에 실마리 창 제거·회수 알림·메모리 비움(저장소 정리를 기다리지 않음)');
   await p.close();
 
   console.log('③ 승인 취소·명단 제외(읽기 권한 없음) → 지움');
@@ -141,6 +155,39 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
   ok(await p.evaluate(() => typeof window.__h.silAdminRaw === 'string'), '올리기용 원문은 이번 화면 메모리에만');
   await p.evaluate(() => window.__h.silPurge('test')); await sleep(300);
   ok(await p.evaluate(() => window.__h.silAdminRaw === null), '지우기 → 메모리 원문도 비움');
+  await p.close();
+
+  console.log('⑦ 서버와 연결이 끊김 — 캐시 값으로 기한을 늘리지 않음 (Codex 검토 1)');
+  p = await fresh();
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  const ok1 = (await state(p)).ok;
+  await p.evaluate(() => window.__h.setOnline(false)); await sleep(50);
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  ok((await state(p)).ok === ok1, '오프라인에서 받은 값(캐시)으로는 확인 시각·기한을 늘리지 않음');
+  await p.evaluate(() => window.__h.setOnline(true));
+  await sleep(20);
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  ok((await state(p)).ok > ok1, '다시 연결되면 기한을 이어 감');
+  await p.close();
+
+  console.log('⑧ 열린 화면의 기한이 지남 — 메모리 열쇠·데이터도 지움 (Codex 검토 2)');
+  p = await fresh();
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  ok(await p.evaluate(async () => { const k = await window.__h.silRecall(); window.__h.setKey(k); return !!k && window.__h.silLeaseOk(); }), '기한 안 — 그대로 씀');
+  await p.evaluate(() => window.__h.setLease(Date.now() - 1));
+  ok(await p.evaluate(() => window.__h.silLeaseOk() === false), '기한이 지나면 쓸 때 거부');
+  await sleep(300);
+  s = await state(p);
+  ok(!s.has && await p.evaluate(() => window.__h.silKey === null), '기한이 지나면 메모리 열쇠·저장된 열쇠를 지움');
+  await p.close();
+
+  console.log('⑨ 받기 처리 중에 지우기 — 열쇠가 되살아나지 않음 (Codex 검토 3)');
+  p = await fresh();
+  await p.evaluate(v => { window.__h.silKeyGot(v); window.__h.silPurge('race'); }, { k: RAW_B64, s: AUTH.salt, at: 1 });
+  await sleep(800);
+  s = await state(p);
+  ok(!s.has && s.ls === null, '지운 뒤 끝난 저장도 열쇠를 남기지 않음');
+  ok(await p.evaluate(async () => (await window.__h.silRecall()) === null), 'silRecall → 열쇠 없음');
   await p.close();
 
   ok(errs.length === 0, '페이지 오류 없음' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

@@ -30,4 +30,10 @@ const fake2 = bot(HEAD); fake2.user = { login: 'chatgpt-codex-connector[bot]', t
 ok(run(rules, [fake2]).state === 'pending', '봇이 아닌 계정은 무시');
 ok(run(rules, [bot(HEAD), Object.assign(bot(OLD), { updated_at: '2026-12-22T00:00:00Z' })]).state === 'pending', '가장 최근 검토 상태를 씀');
 ok(G.changedLines('@@\n context R("admins")\n+ok').join() === 'ok', '바뀐 줄만 봄(앞뒤 문맥 줄 제외)');
+/* Codex 검토 5: 기존 권한 판단 함수를 바꾸는 변경도 대상 */
+ok(run([{ filename: 'index.html', patch: '@@\n-function canRoom(id){const c=ROOM_CFG[id];if(c&&c.t){if(isAdmin)return true;\n+function canRoom(id){const c=ROOM_CFG[id];if(c&&c.t){' }]).sensitive, '방 권한(canRoom) 관리자 예외 삭제 → 대상');
+ok(run([{ filename: 'index.html', patch: '@@\n-const ROOM_SCOPE={west:["FS WEST"]};\n+const ROOM_SCOPE={west:["FS WEST","FS EAST"]};' }]).sensitive, '방 공개 범위(ROOM_SCOPE) 변경 → 대상');
+ok(run([{ filename: 'index.html', patch: '@@\n+const kpiFull=()=>true;' }]).sensitive, 'KPI 전체 화면 권한(kpiFull) 변경 → 대상');
+ok(run([{ filename: 'index.html', patch: '@@\n+    if(isAdmin){ showAll(); }' }]).sensitive, '관리자 조건(isAdmin) 사용 변경 → 대상');
+ok(!run([{ filename: 'index.html', patch: '@@\n+.urow .nm2{font-weight:700}' }]).sensitive, '관리 화면 글자 굵기 같은 순수 화면 변경 → 대상 아님');
 console.log('security_gate: 통과 ' + n + '항목');

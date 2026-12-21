@@ -2735,7 +2735,10 @@ function start(){
   R("kpisvc").on("value",s=>{kpiSvc=s.val();kpiSave();renderKpi();},()=>{});
   R("kpistaff").on("value",s=>kpiStaffGot(s.val()),()=>{});
   R("silkey").on("value",s=>silKeyGot(s.val()),silKeyErr);   // 374: 실마리 열쇠 — 승인된 직원 모두, 비밀번호 입력 없이 · 376: 권한이 없어지면 지움
-  setInterval(()=>{if(me&&me.status==="approved")R("silkey").once("value").then(s=>silKeyGot(s.val()),silKeyErr);},SIL_BEAT);   // 376: 연결돼 있는 동안만 30분 기한을 이어 감(오프라인 유예 없음)
+  setInterval(()=>{if(me&&me.status==="approved")R("silkey").once("value").then(s=>silKeyGot(s.val()),silKeyErr);},SIL_BEAT);
+  db.ref(".info/connected").on("value",s=>{const was=silOnline;silOnline=s.val()===true;   // 376: 서버와 다시 연결되면 승인·열쇠를 새로 확인
+    if(silOnline&&!was&&me&&me.status==="approved")R("silkey").once("value").then(x=>silKeyGot(x.val()),silKeyErr);},()=>{});
+  setInterval(silLeaseOk,30e3);["visibilitychange","pageshow","focus"].forEach(ev=>window.addEventListener(ev,()=>{try{silLeaseOk();}catch(e){}}));   // 376: 열린 화면·잠들었다 깬 화면도 기한이 지나면 잠금   // 376: 연결돼 있는 동안만 30분 기한을 이어 감(오프라인 유예 없음)
   setTimeout(kpiLeadStart,1600);   // 관리자 여부·명단(팀장 여부)이 온 뒤에(관리자 여부가 늦게 오면 admins 받을 때 다시)
   R("posters").on("value",s=>{posters=s.val()||{};try{renderPoster();renderBrief();}catch(e){}},()=>{});
   R("kpime/"+myKey).on("value",s=>{kpiMe=s.val();kpiSave();renderKpi();},()=>{});
@@ -7037,7 +7040,7 @@ const silDevP={},silPN=new Map();
 function silLoadDev(d){
   if(silDevP[d])return silDevP[d];
   silDevP[d]=(async()=>{
-    const a=await silGetAuth();if(!silKey)throw new Error("locked");
+    const a=await silGetAuth();if(!silLeaseOk()||!silKey)throw new Error("locked");
     const r=await fetch(SIL_BASE+"data/device/"+encodeURIComponent(d)+".json.enc",{cache:"no-cache"});if(!r.ok)throw new Error(d+" "+r.status);
     const raw=await silOpen(silKey,await r.arrayBuffer());
     const j=a.gz?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(raw));
@@ -7065,6 +7068,11 @@ async function silGetAuth(){if(!silAuth){const r=await fetch(SIL_BASE+"data/_aut
    · IndexedDB 를 못 쓰는 브라우저만 예전 자리(localStorage)에 같은 30분 기한으로 둔다(지울 때 같이 지움) */
 const SIL_GRACE=30*60e3,SIL_BEAT=10*60e3,SIL_DB="sysmex-ts-key",SIL_BC="sysmex-ts-key";
 let silAdminRaw=null;   // 관리자가 이번 화면에서 비밀번호로 푼 원문 열쇠(올리기용) — 저장하지 않음
+/* Codex 검토 반영(2026-12-21): ① 기한 갱신은 서버와 연결돼 있을 때(.info/connected)만 — 오프라인에서 캐시 값으로 늘리지 않음
+   ② 메모리의 열쇠·풀린 데이터도 기한(silLeaseUntil)이 지나면 지움(30초마다·화면 복귀 때·쓸 때마다)
+   ③ 지우는 중에 끝나지 않은 저장이 열쇠를 되살리지 못하게 세대 번호(silGen) */
+var silOnline=false,silLeaseUntil=0,silGen=0;
+function silLeaseOk(){if(silKey&&Date.now()>=silLeaseUntil){silPurge("expired");return false;}return true;}
 function silDb(){return new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error("no idb"));return;}const q=indexedDB.open(SIL_DB,1);q.onupgradeneeded=()=>{try{q.result.createObjectStore("k");}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error("idb blocked"));});}
 async function silKs(mode,val){const db=await silDb();try{return await new Promise((res,rej)=>{const t=db.transaction("k",mode==="get"?"readonly":"readwrite"),st=t.objectStore("k");
   const q=mode==="get"?st.get("cur"):mode==="put"?st.put(val,"cur"):st.delete("cur");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}finally{try{db.close();}catch(e){}}}
@@ -7075,16 +7083,19 @@ async function silKeyStore(rawB64,salt,by){
   const rec={key,salt,until:now+SIL_GRACE,ok:now,by,fp:await silFp(rawB64)};
   try{await silKs("put",rec);try{localStorage.removeItem(SIL_KEY);}catch(e){}}
   catch(e){try{localStorage.setItem(SIL_KEY,JSON.stringify({k:rawB64,until:rec.until,salt,by}));}catch(x){}}   // IndexedDB 를 못 쓸 때만
+  silLeaseUntil=rec.until;
   return key;
 }
 async function silRecall(){
-  const a=await silGetAuth();let r=null;try{r=await silKs("get");}catch(e){}
-  if(r&&r.key&&r.until>Date.now()&&r.salt===a.salt)return r.key;                  // 비밀번호가 바뀌면 salt가 바뀜
+  const g=silGen,a=await silGetAuth();let r=null;try{r=await silKs("get");}catch(e){}
+  if(g!==silGen)return null;
+  if(r&&r.key&&r.until>Date.now()&&r.salt===a.salt){silLeaseUntil=r.until;return r.key;}   // 비밀번호가 바뀌면 salt가 바뀜
   let st=null;try{st=JSON.parse(localStorage.getItem(SIL_KEY)||"null");}catch(e){}   // 예전 자리(375 이전·IndexedDB 불가)
   if(!st||!st.k||st.until<Date.now()||st.salt!==a.salt)return null;
-  if(!silKeyV)return null;                                                         // 오프라인 유예 없음 — 이번에 승인을 확인하기 전에는 예전 열쇠를 쓰지 않음
+  if(!silKeyV||!silOnline)return null;                                             // 오프라인 유예 없음 — 서버와 연결돼 승인을 확인하기 전에는 예전 열쇠를 쓰지 않음
   const lim=Math.min(st.until,Date.now()+SIL_GRACE);const k=await silKeyStore(st.k,st.salt,st.by||"portal");
-  try{const r2=await silKs("get");if(r2){r2.until=Math.min(r2.until,lim);await silKs("put",r2);}}catch(e){}
+  try{const r2=await silKs("get");if(r2){r2.until=Math.min(r2.until,lim);await silKs("put",r2);silLeaseUntil=r2.until;}}catch(e){}
+  if(g!==silGen){try{await silKs("del");}catch(e){}return null;}
   return k;
 }
 async function silOpen(key,buf){const a=new Uint8Array(buf);return crypto.subtle.decrypt({name:"AES-GCM",iv:a.slice(0,12)},key,a.slice(12));}
@@ -7093,8 +7104,10 @@ async function silUnlock(pw){
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:silB64(a.salt),iterations:a.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["decrypt"]);
   try{await silOpen(key,silB64(a.verify).buffer);}catch(e){return false;}
-  silAdminRaw=silToB64(await crypto.subtle.exportKey("raw",key));
-  silKey=await silKeyStore(silAdminRaw,a.salt,"admin");silErr="";silP=null;setTimeout(silKeyPublish,0);return true;
+  const g=silGen;silAdminRaw=silToB64(await crypto.subtle.exportKey("raw",key));
+  const k=await silKeyStore(silAdminRaw,a.salt,"admin");
+  if(g!==silGen){try{await silKs("del");}catch(e){}silAdminRaw=null;return false;}
+  silKey=k;silErr="";silP=null;setTimeout(silKeyPublish,0);return true;
 }
 /* 374: 실마리 열쇠를 포털이 나눠 줌(사용자 결정 2026-12-18 「비밀번호 없이, 포털에서만」) — 관리자가 포털에서 비밀번호를 한 번 넣으면
    그 열쇠(비밀번호가 아니라 풀린 키)를 talk/silkey 에(규칙: 승인되고 명단에 있는 직원만 읽기·관리자만 쓰기), 직원 기기는 받아서 위 저장 자리에 넣음.
@@ -7103,11 +7116,13 @@ async function silUnlock(pw){
 var silKeyV=null;   // var: 목(동기 콜백)·이른 호출에서도 TDZ 없이
 function silKeyGot(v){
   silKeyV=v&&typeof v.k==="string"&&typeof v.s==="string"?v:null;
-  if(silKeyV){
-    const kv=silKeyV;
+  if(silKeyV&&silOnline){                                                          // 서버와 연결돼 있을 때만 받은 값으로 기한을 새로(캐시 값은 늘리지 않음)
+    const kv=silKeyV,g=silGen;
     (async()=>{let cur=null;try{cur=await silKs("get");}catch(e){}
-      const fp=await silFp(kv.k),fresh=!cur||cur.fp!==fp||cur.salt!==kv.s;
+      const fp=await silFp(kv.k);if(g!==silGen)return;
+      const fresh=!cur||cur.fp!==fp||cur.salt!==kv.s;
       await silKeyStore(kv.k,kv.s,"portal");                                        // 받을 때마다 확인 시각(ok)·기한을 새로
+      if(g!==silGen){try{await silKs("del");}catch(e){}return;}                   // 그 사이 지워졌으면 되살리지 않음
       if(fresh){silKey=null;silIdx=null;silP=null;silErr="";silRetry();}
       try{silStatus();}catch(e){}})().catch(()=>{});
   }else if(v===null)silPurge("revoked");                                            // 서버에 열쇠가 없음 = 관리자가 회수함(꺼져 있던 기기도 다음 접속 때 지움)
@@ -7125,19 +7140,24 @@ async function silKeyPublish(){   // 관리자 기기만 — 이번 화면에서
 let silPurging=null;
 function silPurge(why){
   if(silPurging)return silPurging;
+  silGen++;silLeaseUntil=0;
   silPurging=(async()=>{
     silKey=null;silIdx=null;silP=null;silCodes=null;silTitles=null;silBi=null;silParts=null;silAdminRaw=null;silKeyV=null;
     try{silPN.clear();}catch(e){}Object.keys(silDevP).forEach(k=>delete silDevP[k]);
-    try{await silKs("del");}catch(e){}
+    /* 먼저(기다리지 않고): 예전 자리 열쇠 삭제 · 포털 안 실마리 창 제거 · 열린 실마리 화면에 알림 — 저장소 정리가 느려도 잠금이 늦지 않게 */
     try{localStorage.removeItem(SIL_KEY);}catch(e){}
-    try{const bc=new BroadcastChannel(SIL_BC);bc.postMessage({t:"revoke",why:String(why||"")});bc.close();}catch(e){}
     try{const f=$("appFrames")&&$("appFrames").querySelector('iframe[data-k="silmari"]');if(f)f.remove();}catch(e){}
+    const tell=()=>{try{const bc=new BroadcastChannel(SIL_BC);bc.postMessage({t:"revoke",why:String(why||"")});bc.close();}catch(e){}};
+    tell();
+    try{await silKs("del");}catch(e){}
+    tell();   // 저장소에서 지운 뒤 한 번 더(그 사이 새로 연 화면도 잠기게)
     try{if(window.caches)await Promise.all((await caches.keys()).filter(k=>/^ts-data-|^fstalk-data$/.test(k)).map(k=>caches.delete(k)));}catch(e){}
     try{silStatus();}catch(e){}
   })().finally(()=>{silPurging=null;});
   return silPurging;
 }
 function silLoad(){                                    // 검색용 목록(에러 이름·코드·장비) — 한 번 풀면 이 화면에서 계속 씀
+  if(!silLeaseOk()){const e=new Error("locked");e.locked=true;return Promise.reject(e);}
   if(silIdx)return Promise.resolve(silIdx);
   if(silP)return silP;
   silP=(async()=>{
@@ -7171,7 +7191,7 @@ function silStatus(){                                  // 포털 홈: 이 기기
   if(silErr){st.className="hsilst off";st.appendChild(el("span",null,"실마리를 불러오지 못했습니다"));const rb=el("button","btn","다시 시도");rb.onclick=()=>{silErr="";silLoad().catch(()=>{});silStatus();};st.appendChild(rb);return;}
   st.className="hsilst";st.appendChild(el("span",null,"실마리 연결 중…"));
 }
-function silRetry(){if(silIdx||silP)return;silRecall().then(k=>{if(k){silKey=k;silErr="";silLoad().catch(()=>{});}}).catch(()=>{});}
+function silRetry(){if(silIdx||silP)return;const g=silGen;silRecall().then(k=>{if(k&&g===silGen){silKey=k;silErr="";silLoad().catch(()=>{});}}).catch(()=>{});}
 window.addEventListener("storage",e=>{if(e.key===SIL_KEY&&!silIdx)silRetry();});   // 다른 탭의 실마리 앱에서 잠금을 풀면 바로 연결
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!silIdx&&!silP)silRetry();});
 function silScore(r,q){                                 // 실마리 앱과 같은 순서: 코드 > 에러 이름 > 기타 키워드
@@ -7181,7 +7201,7 @@ function silScore(r,q){                                 // 실마리 앱과 같�
   if((r.k3||"").indexOf(q)>=0)return 100;return 0;
 }
 function silSearch(q,limit){
-  q=String(q||"").trim().toLowerCase();if(!q||!silIdx)return [];
+  q=String(q||"").trim().toLowerCase();if(!q||!silIdx||!silLeaseOk())return [];
   const run=qq=>silIdx.map(r=>({s:silScore(r,qq),r})).filter(x=>x.s).sort((a,b)=>b.s-a.s||a.r.p-b.r.p||b.r.n-a.r.n);
   let out=run(q);
   if(!out.length&&/\s/.test(q)){const words=q.split(/\s+/).filter(w=>w.length>=2);const seen=new Map();words.forEach(w=>run(w).forEach(x=>{const k=x.r.d+"/"+x.r.p+"/"+x.r.i;const o=seen.get(k);if(o)o.s+=x.s;else seen.set(k,{s:x.s,r:x.r});}));out=[...seen.values()].sort((a,b)=>b.s-a.s||b.r.n-a.r.n);}
@@ -7263,7 +7283,7 @@ function silDevs(t){                                   // 글에 적힌 실마�
   let unk=0;(t.match(SIL_MODEL)||[]).forEach(x=>{const pre=/^[a-z]+/.exec(x)[0];if(SIL_MODEL_NOT.has(pre))return;if(!silDevRe.some(([,re])=>re.test(x)))unk++;});
   return {s,unk};}
 function silMatchText(text){
-  if(!silIdx||!text)return [];
+  if(!silIdx||!text||!silLeaseOk())return [];
   const t=String(text).toLowerCase();let n=t;SIL_ABBR.forEach(([a,b])=>n=n.replace(a,b));
   const {s:devs,unk}=silDevs(n);
   if(!devs.size&&unk)return [];                                  // 실마리에 없는 장비만 적은 글
@@ -7691,7 +7711,9 @@ function renderAdmin(){
   cb.onclick=async()=>{if(!confirm("60일 넘게 열지 않은 기기 "+stale.length+"대를 해제합니다.\n\n"+stale.slice(0,15).map(([,u,l])=>"· "+u.name+" "+devName(u)+" (마지막 "+dd(l)+")").join("\n")+(stale.length>15?"\n…":"")+"\n\n본인이 다시 열면 등록 화면이 나오고, 쓰던 기기의 연결 코드로 바로 다시 쓸 수 있습니다."))return;
     for(const [id] of stale){if(admins[id]===true)await R("admins/"+id).remove().catch(()=>{});await R("users/"+id+"/status").set("rejected").catch(()=>{});}
     toast("기기 "+stale.length+"대를 정리했습니다.");};
-  tools.appendChild(cb);tools.appendChild(el("span","nthint","「마지막 사용」은 이번 업데이트 이후 앱을 연 날부터 기록됩니다."));body.appendChild(tools);
+  tools.appendChild(cb);
+  const skb=el("button","btn","실마리 열쇠 관리");skb.title="실마리 비밀번호 넣기 · 열쇠 회수(모든 기기)";skb.onclick=()=>openSilUnlock();tools.appendChild(skb);   // 376: 연결된 뒤에도 회수할 수 있게
+  tools.appendChild(el("span","nthint","「마지막 사용」은 이번 업데이트 이후 앱을 연 날부터 기록됩니다."));body.appendChild(tools);
   const ul=el("div","ulist");if(!people.length)ul.appendChild(el("div","more","없음"));
   people.forEach(p=>{
     const r=el("div","urow person");
