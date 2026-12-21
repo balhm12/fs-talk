@@ -7132,6 +7132,7 @@ function silKeyGot(v){
       await silKeyStore(kv.k,kv.s,"portal");                                        // 받을 때마다 확인 시각(ok)·기한을 새로
       if(g!==silGen){try{await silKs("del");}catch(e){}return;}                   // 그 사이 지워졌으면 되살리지 않음
       if(fresh){silKey=null;silIdx=null;silP=null;silErr="";silRetry();}
+      else if(!silIdx&&!silP){silErr="";silRetry();}                                   // 같은 열쇠라도 기한을 새로 받았고 아직 못 열었으면 다시 연다(처음 열 때 기한이 지나 있던 경우, Codex 재검토)
       silReopen();
       try{silStatus();}catch(e){}})().catch(()=>{});
   }else if(v===null)silPurge("revoked");                                            // 서버에 열쇠가 없음 = 관리자가 회수함(꺼져 있던 기기도 다음 접속 때 지움)
@@ -7163,7 +7164,8 @@ function silPurge(why){
     tell();
     try{await silKs("del");}catch(e){}
     tell();   // 저장소에서 지운 뒤 한 번 더(그 사이 새로 연 화면도 잠기게)
-    try{if(window.caches)await Promise.all((await caches.keys()).filter(k=>/^ts-data-|^fstalk-data$/.test(k)).map(k=>caches.delete(k)));}catch(e){}
+    try{if(window.caches)await Promise.all((await caches.keys()).map(async k=>{if(/^ts-data-|^fstalk-data$/.test(k))return caches.delete(k);
+      if(/^ts-shell-/.test(k)){const c=await caches.open(k);await Promise.all((await c.keys()).filter(r=>{try{return /\/data\//.test(new URL(r.url).pathname);}catch(e){return false;}}).map(r=>c.delete(r)));}}));}catch(e){}   // 실마리 앱 화면 캐시 안의 암호문(/data/)도(설치 때 들어감, Codex 재검토)
     try{silStatus();}catch(e){}
   })().finally(()=>{silPurging=null;});
   return silPurging;

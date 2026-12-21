@@ -38,14 +38,14 @@ var isAdmin=false,me={status:"approved"},view="home",writes=[];
 const track=()=>{},toast=()=>{},schedule=()=>{},renderSil=()=>{};
 const firebase={database:{ServerValue:{TIMESTAMP:"__ts__"}}};
 const R=p=>({set:v=>{writes.push(["set",p,v]);return Promise.resolve();},remove:()=>{writes.push(["remove",p]);return Promise.resolve();},once:()=>Promise.resolve({val:()=>null})});
-function silStatus(){} function silRetry(){}
+function silStatus(){} var retryN=0;function silRetry(){retryN++;}
 var appKey="",showN=0;function openApp(){}
 function showApp(){showN++;const box=$("appFrames");let f=box.querySelector('iframe[data-k="'+appKey+'"]');{const lp=$("silLockPane");if(lp)lp.remove();}if(!f){f=document.createElement("iframe");f.dataset.k=appKey;f.src="about:blank";box.appendChild(f);}}
 ${preview}
 ${block}
 window.__h={silKeyGot,silKeyErr,silKeyPublish,silUnlock,silRecall,silPurge,silKs,silLeaseOk,SIL_KEY,SIL_GRACE,setOnline(v){silOnline=v;},setLease(v){silLeaseUntil=v;},setKey(k){silKey=k;},
   get silLeaseUntil(){return silLeaseUntil;},silLoad,silLoadDev,silDetail,get silDevJn(){return Object.keys(silDevJ).length;},get silIdx(){return silIdx;},get silPNsize(){return silPN.size;},
-  get silKeyV(){return silKeyV;},setView(v,k){view=v;appKey=k;},get showN(){return showN;},get silAdminRaw(){return silAdminRaw;},get silKey(){return silKey;},setAdmin(v){isAdmin=v;},writes:()=>writes};
+  get silKeyV(){return silKeyV;},get retryN(){return retryN;},setView(v,k){view=v;appKey=k;},get showN(){return showN;},get silAdminRaw(){return silAdminRaw;},get silKey(){return silKey;},setAdmin(v){isAdmin=v;},writes:()=>writes};
 </script>`;
 
 let pass = 0, fail = 0;
@@ -254,6 +254,24 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
   await p.evaluate(() => window.__h.setView('home', ''));
   await p.evaluate(() => window.__h.silPurge('home')); await sleep(300);
   ok(await p.evaluate(() => !document.getElementById('silLockPane')), '다른 화면을 보고 있을 때는 안내를 만들지 않음');
+  await p.close();
+
+  console.log('⑬ 기한이 지난 채로 시작 → 같은 열쇠를 다시 받으면 다시 열기 시도 (Codex 재검토)');
+  p = await fresh();
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  const r13 = await p.evaluate(async v => { const H = window.__h; const n0 = H.retryN; H.silKeyGot(v); await new Promise(r => setTimeout(r, 300)); return { n0, n1: H.retryN, idx: !!H.silIdx }; }, { k: RAW_B64, s: AUTH.salt, at: 2 });
+  ok(!r13.idx && r13.n1 > r13.n0, '아직 못 연 상태에서 같은 열쇠로 기한을 새로 받으면 silRetry 를 부름');
+  await p.close();
+
+  console.log('⑭ 앱 화면 캐시 안의 실마리 암호문도 지움 (Codex 재검토)');
+  p = await fresh();
+  const c14 = await p.evaluate(async () => { const sh = await caches.open('ts-shell-test'), b = location.origin + '/sysmex-ts/';
+    await sh.put(new Request(b + 'index.html'), new Response('shell')); await sh.put(new Request(b + 'data/search-index.json.enc'), new Response('enc'));
+    await caches.open('fstalk-v1');
+    await window.__h.silPurge('shell');
+    const ks = await caches.keys(); const paths = (await (await caches.open('ts-shell-test')).keys()).map(r => new URL(r.url).pathname);
+    return { ks, paths }; });
+  ok(c14.paths.includes('/sysmex-ts/index.html') && !c14.paths.some(u => /\/data\//.test(u)) && c14.ks.includes('fstalk-v1'), '실마리 앱 화면 캐시의 /data/ 만 지우고 화면 파일·포털 캐시는 그대로');
   await p.close();
 
   ok(errs.length === 0, '페이지 오류 없음' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

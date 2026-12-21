@@ -46,4 +46,6 @@ assert(/Object\.keys\(silDevJ\)\.forEach\(k=>delete silDevJ\[k\]\)/.test(h)&&/qu
 assert(/async function silDetail\(r\)\{track\("sil"\);\n  if\(!silLeaseOk\(\)\|\|!silKey\)throw new Error\("locked"\);/.test(h),'미리보기도 기한·회수 확인');
 assert(/silLockPane\(\);/.test(pg)&&/function silLockPane\(\)\{/.test(h)&&/\n      silReopen\(\);\n/.test(h),'보던 실마리 창이 잠기면 안내, 다시 받으면 새로 열기(Codex 재검토)');
 assert(/\$\("appReload"\)\.onclick=[^\n]*else if\(appKey==="silmari"\)openApp\("silmari"\)/.test(h),'창이 없을 때 새로 고침 = 다시 확인');
+assert(/else if\(!silIdx&&!silP\)\{silErr="";silRetry\(\);\}/.test(h),'같은 열쇠로 기한을 새로 받았는데 아직 못 열었으면 다시 열기(Codex 재검토)');
+assert(/\^ts-shell-\/\.test\(k\)/.test(pg+h.slice(h.indexOf('function silPurge(why){'),h.indexOf('function silPurge(why){')+2600)),'지울 때: 실마리 앱 화면 캐시 안의 /data/ 도');
 console.log('silkey 374·376: 통과');
