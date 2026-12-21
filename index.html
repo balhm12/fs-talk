@@ -435,6 +435,7 @@ html[data-theme=dark] .ncic{background:#16273A;color:#8CC4F5}
 @keyframes pnudge{0%,100%{transform:none}30%{transform:scale(1.015)}60%{transform:scale(.995)}}#pCard.nudge{animation:pnudge .25s ease}
 .appwin{background:none;border:0;color:#005BAC;font:inherit;font-weight:600;text-decoration:underline;padding:2px 0;cursor:pointer}
 .appframes{flex:1;min-height:0;position:relative}.appframes iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.appframes .applock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;font-size:14px;color:var(--sub);background:var(--panel)}.appframes .applock b{font-size:16px;color:var(--strong)}.appframes .applock button{min-height:44px;min-width:120px}
 .rail a.rlink.on{background:rgba(255,255,255,.18)}
 @media (max-width:820px){.app.v-app .tabbar{display:flex}.apphd b{display:none}.apptabs{margin-left:0;flex:1}#appView{padding-bottom:calc(64px + env(safe-area-inset-bottom))}}
 /* 조직도 보드 */
@@ -4283,7 +4284,7 @@ function showApp(){
   $("appTitle").textContent=A.t;const ic=$("appIc");ic.textContent="";ic.appendChild(icEl(A.ic,"",20));
   const tabs=$("appTabs");tabs.textContent="";Object.keys(APPS).filter(k=>(!APPS[k].kpi||kpiOk())&&(!APPS[k].po||poOk())&&(!APPS[k].side||k===appKey)).forEach(k=>{const b=el("button","apptab"+(k===appKey?" on":""),APPS[k].t);b.onclick=()=>openApp(k);tabs.appendChild(b);});
   appTabsFit();
-  const box=$("appFrames");let f=box.querySelector('iframe[data-k="'+appKey+'"]');
+  const box=$("appFrames");let f=box.querySelector('iframe[data-k="'+appKey+'"]');{const lp=$("silLockPane");if(lp)lp.remove();}
   const want=appUrlNext[appKey];delete appUrlNext[appKey];
   if(!f){f=document.createElement("iframe");f.dataset.k=appKey;f.title=A.t;f.allow="clipboard-write; fullscreen";f.referrerPolicy="strict-origin-when-cross-origin";f.src=want||(A.kpi?kpiUrl():A.u);box.appendChild(f);}
   else if(want){try{const cw=f.contentWindow,u=new URL(want);if(cw.location.pathname===u.pathname&&u.hash){cw.location.hash=u.hash;}else f.src=want;}catch(e){f.src=want;}}
@@ -4294,7 +4295,7 @@ function showApp(){
 $("appBack").onclick=()=>{if(history.length>1)history.back();else go("home");};
 /* 343: 휴대폰 대화방·포털 안 앱 머리의 「홈」 — 뒤로와 한 알약(사용자 선택 B안) */
 $("appHome").onclick=()=>go("home");$("homeBtn").onclick=()=>go("home");
-$("appReload").onclick=()=>{const f=$("appFrames").querySelector('iframe[data-k="'+appKey+'"]');if(f){try{f.contentWindow.location.reload();}catch(e){f.src=f.src;}}};
+$("appReload").onclick=()=>{const f=$("appFrames").querySelector('iframe[data-k="'+appKey+'"]');if(f){try{f.contentWindow.location.reload();}catch(e){f.src=f.src;}}else if(appKey==="silmari")openApp("silmari");else showApp();};
 $("appPop").onclick=()=>{const f=$("appFrames").querySelector('iframe[data-k="'+appKey+'"]');let u=(APPS[appKey]||{}).u;try{u=f.contentWindow.location.href;}catch(e){}openUrl(u);};
 document.querySelectorAll("[data-app]").forEach(a=>a.addEventListener("click",e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();openApp(a.dataset.app);}));
 function schEvBy(e,name){if(!name||!schData)return false;const a=String(e.assignee||"");if(!a)return false;const nn=((schData.nick||{})[name]||{}).nn;
@@ -7131,6 +7132,7 @@ function silKeyGot(v){
       await silKeyStore(kv.k,kv.s,"portal");                                        // 받을 때마다 확인 시각(ok)·기한을 새로
       if(g!==silGen){try{await silKs("del");}catch(e){}return;}                   // 그 사이 지워졌으면 되살리지 않음
       if(fresh){silKey=null;silIdx=null;silP=null;silErr="";silRetry();}
+      silReopen();
       try{silStatus();}catch(e){}})().catch(()=>{});
   }else if(v===null)silPurge("revoked");                                            // 서버에 열쇠가 없음 = 관리자가 회수함(꺼져 있던 기기도 다음 접속 때 지움)
   if(isAdmin&&!silKeyGot.tried){silKeyGot.tried=true;setTimeout(silKeyPublish,6000);}
@@ -7156,7 +7158,7 @@ function silPurge(why){
     try{if(view==="search")renderSil($("q").value);}catch(e){}
     /* 먼저(기다리지 않고): 예전 자리 열쇠 삭제 · 포털 안 실마리 창 제거 · 열린 실마리 화면에 알림 — 저장소 정리가 느려도 잠금이 늦지 않게 */
     try{localStorage.removeItem(SIL_KEY);}catch(e){}
-    try{const f=$("appFrames")&&$("appFrames").querySelector('iframe[data-k="silmari"]');if(f)f.remove();}catch(e){}
+    try{const f=$("appFrames")&&$("appFrames").querySelector('iframe[data-k="silmari"]');if(f)f.remove();silLockPane();}catch(e){}
     const tell=()=>{try{const bc=new BroadcastChannel(SIL_BC);bc.postMessage({t:"revoke",why:String(why||"")});bc.close();}catch(e){}};
     tell();
     try{await silKs("del");}catch(e){}
@@ -7165,6 +7167,18 @@ function silPurge(why){
     try{silStatus();}catch(e){}
   })().finally(()=>{silPurging=null;});
   return silPurging;
+}
+/* 실마리를 보던 중 잠기면 빈 칸 대신 안내 — 다시 연결돼 열쇠를 받으면 silKeyGot 이 창을 새로 만든다(Codex 재검토) */
+function silLockPane(){
+  const box=$("appFrames");if(!box||view!=="app"||appKey!=="silmari"||$("silLockPane"))return;
+  const d=el("div","applock");d.id="silLockPane";d.setAttribute("role","status");
+  d.appendChild(el("b","","실마리가 잠겼습니다"));
+  d.appendChild(el("div","","서버 연결과 승인을 다시 확인하고 있습니다. 확인되면 자동으로 다시 열립니다."));
+  const b=el("button","btn","다시 확인");b.type="button";b.onclick=()=>openApp("silmari");d.appendChild(b);
+  box.appendChild(d);
+}
+function silReopen(){   // 잠긴 뒤 열쇠를 다시 받았고 실마리 화면을 보고 있으면 창을 새로 연다
+  try{if(view==="app"&&appKey==="silmari"&&!$("appFrames").querySelector('iframe[data-k="silmari"]'))showApp();}catch(e){}
 }
 function silLoad(){                                    // 검색용 목록(에러 이름·코드·장비) — 한 번 풀면 이 화면에서 계속 씀
   if(!silLeaseOk()){const e=new Error("locked");e.locked=true;return Promise.reject(e);}

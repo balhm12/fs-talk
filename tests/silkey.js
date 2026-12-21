@@ -44,4 +44,6 @@ assert(/iframe\[data-k="silmari"\]/.test(pg)&&/\.remove\(\)/.test(pg),'지울 �
 assert(/R\("silkey"\)\.remove\(\)/.test(h)&&/실마리 열쇠 회수 \(모든 기기\)/.test(h),'관리자: 열쇠 회수 버튼');
 assert(/Object\.keys\(silDevJ\)\.forEach\(k=>delete silDevJ\[k\]\)/.test(h)&&/querySelectorAll\("\[data-silpv\]"\)/.test(h),'지울 때: 원인·조치 미리보기 캐시·펼친 미리보기도(Codex 재검토)');
 assert(/async function silDetail\(r\)\{track\("sil"\);\n  if\(!silLeaseOk\(\)\|\|!silKey\)throw new Error\("locked"\);/.test(h),'미리보기도 기한·회수 확인');
+assert(/silLockPane\(\);/.test(pg)&&/function silLockPane\(\)\{/.test(h)&&/\n      silReopen\(\);\n/.test(h),'보던 실마리 창이 잠기면 안내, 다시 받으면 새로 열기(Codex 재검토)');
+assert(/\$\("appReload"\)\.onclick=[^\n]*else if\(appKey==="silmari"\)openApp\("silmari"\)/.test(h),'창이 없을 때 새로 고침 = 다시 확인');
 console.log('silkey 374·376: 통과');

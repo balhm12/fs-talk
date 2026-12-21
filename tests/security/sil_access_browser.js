@@ -39,11 +39,13 @@ const track=()=>{},toast=()=>{},schedule=()=>{},renderSil=()=>{};
 const firebase={database:{ServerValue:{TIMESTAMP:"__ts__"}}};
 const R=p=>({set:v=>{writes.push(["set",p,v]);return Promise.resolve();},remove:()=>{writes.push(["remove",p]);return Promise.resolve();},once:()=>Promise.resolve({val:()=>null})});
 function silStatus(){} function silRetry(){}
+var appKey="",showN=0;function openApp(){}
+function showApp(){showN++;const box=$("appFrames");let f=box.querySelector('iframe[data-k="'+appKey+'"]');{const lp=$("silLockPane");if(lp)lp.remove();}if(!f){f=document.createElement("iframe");f.dataset.k=appKey;f.src="about:blank";box.appendChild(f);}}
 ${preview}
 ${block}
 window.__h={silKeyGot,silKeyErr,silKeyPublish,silUnlock,silRecall,silPurge,silKs,silLeaseOk,SIL_KEY,SIL_GRACE,setOnline(v){silOnline=v;},setLease(v){silLeaseUntil=v;},setKey(k){silKey=k;},
   get silLeaseUntil(){return silLeaseUntil;},silLoad,silLoadDev,silDetail,get silDevJn(){return Object.keys(silDevJ).length;},get silIdx(){return silIdx;},get silPNsize(){return silPN.size;},
-  get silKeyV(){return silKeyV;},get silAdminRaw(){return silAdminRaw;},get silKey(){return silKey;},setAdmin(v){isAdmin=v;},writes:()=>writes};
+  get silKeyV(){return silKeyV;},setView(v,k){view=v;appKey=k;},get showN(){return showN;},get silAdminRaw(){return silAdminRaw;},get silKey(){return silKey;},setAdmin(v){isAdmin=v;},writes:()=>writes};
 </script>`;
 
 let pass = 0, fail = 0;
@@ -237,6 +239,21 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
     return { r: await pr, n: H.silDevJn }; });
   ok(pv2.r === 'locked' && pv2.n === 0, '받는 중 지우면 미리보기 캐시를 채우지 않음');
   SLOW = 0;
+  await p.close();
+
+  console.log('⑫ 실마리를 보던 중 잠김 — 빈 칸 대신 안내, 다시 받으면 창을 새로 염 (Codex 재검토)');
+  p = await fresh();
+  await p.evaluate(() => window.__h.setView('app', 'silmari'));
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  await p.evaluate(() => window.__h.silPurge('view')); await sleep(300);
+  const lk = await p.evaluate(() => ({ fr: !!document.querySelector('#appFrames iframe[data-k="silmari"]'), pane: (document.getElementById('silLockPane') || {}).textContent || '', btn: !!document.querySelector('#silLockPane button') }));
+  ok(!lk.fr && /잠겼습니다/.test(lk.pane) && lk.btn, '보던 실마리 창을 지우고 「잠겼습니다」 안내 + 다시 확인 버튼');
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(400);
+  const back = await p.evaluate(() => ({ fr: !!document.querySelector('#appFrames iframe[data-k="silmari"]'), pane: !!document.getElementById('silLockPane') }));
+  ok(back.fr && !back.pane, '다시 연결돼 열쇠를 받으면 실마리 창을 새로 열고 안내를 치움');
+  await p.evaluate(() => window.__h.setView('home', ''));
+  await p.evaluate(() => window.__h.silPurge('home')); await sleep(300);
+  ok(await p.evaluate(() => !document.getElementById('silLockPane')), '다른 화면을 보고 있을 때는 안내를 만들지 않음');
   await p.close();
 
   ok(errs.length === 0, '페이지 오류 없음' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
