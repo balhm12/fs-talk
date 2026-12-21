@@ -1,15 +1,35 @@
 // 374: 실마리 열쇠를 포털이 나눠 줌 — 규칙(승인된 직원만 읽기·관리자만 쓰기·형식)과 화면(직원은 비밀번호 칸 없음)
+// 376 (P0-01): 읽기 = 승인 + (명단에 있음 또는 관리자), 열쇠는 IndexedDB 에 꺼낼 수 없는 키(72시간), 승인이 아니거나 권한이 없어지면 지움
+//   권한 동작 시험(에뮬레이터)·브라우저 시험은 tests/security/ (npm 필요) — 여기는 node 만으로 도는 정적 확인
 const fs=require('fs'),assert=require('assert');
 const d=JSON.parse(fs.readFileSync(__dirname+'/../database.rules.json','utf8')).rules.talk.silkey;
 assert(d,'talk/silkey 규칙 있음');
-assert(/status'\)\.val\(\) === 'approved'/.test(d['.read'])&&!/admins/.test(d['.read']),'읽기 = 승인된 직원');
+assert(/status'\)\.val\(\) === 'approved'/.test(d['.read']),'읽기 = 승인된 기기');
+assert(/talk\/roster\/' \+ root\.child\('talk\/users\/' \+ auth\.uid \+ '\/team'\)\.val\(\) \+ '\/' \+ root\.child\('talk\/users\/' \+ auth\.uid \+ '\/name'\)\.val\(\)\)\.exists\(\)/.test(d['.read']),'읽기 = 명단에 있는 사람(376)');
+assert(/\(\(root\.child\('talk\/admins\/' \+ auth\.uid\)\.val\(\) === true && root\.child\('talk\/users\/' \+ auth\.uid \+ '\/status'\)\.val\(\) === 'approved'\) \|\| root\.child\('talk\/roster/.test(d['.read']),'읽기 = 또는 승인된 관리자(명단 밖 지원팀)');
 assert(/admins/.test(d['.write'])&&/approved/.test(d['.write']),'쓰기 = 승인된 관리자');
 assert(/length === 44/.test(d['.validate'])&&/hasChildren\(\['k','s','at'\]\)/.test(d['.validate']),'값 형식');
 assert(d.$other&&/\$other === 'k'/.test(d.$other['.validate']),'다른 칸 금지');
 const h=fs.readFileSync(__dirname+'/../index.html','utf8');
-assert(/R\("silkey"\)\.on\("value",s=>silKeyGot\(s\.val\(\)\)/.test(h),'승인 뒤 열쇠 받기');
+assert(/R\("silkey"\)\.on\("value",s=>silKeyGot\(s\.val\(\)\),silKeyErr\)/.test(h),'승인 뒤 열쇠 받기 + 권한 없음이면 지움');
 assert(/function silKeyGot\(v\)/.test(h)&&/function silKeyPublish\(\)/.test(h),'받기·올리기 함수');
 const ou=h.slice(h.indexOf('function openSilUnlock(){'),h.indexOf('function openSilUnlock(){')+1400);
 assert(/if\(!isAdmin\)\{/.test(ou)&&ou.indexOf('if(!isAdmin){')<ou.indexOf('type="password"'),'직원은 비밀번호 칸 전에 안내로 끝남');
 assert(/var silKeyV=null/.test(h),'silKeyV 는 var(이른 콜백 TDZ 방지)');
-console.log('silkey 374: 통과');
+/* 376 */
+assert(/SIL_DB="sysmex-ts-key"/.test(h)&&/SIL_BC="sysmex-ts-key"/.test(h),'저장 자리·알림 이름 = 실마리 앱(sysmex-ts app.js KEY_DB·KEY_BC)과 같음');
+assert(/SIL_GRACE=72\*3600e3/.test(h),'오프라인 유예 72시간');
+assert(/importKey\("raw",silB64\(rawB64\),"AES-GCM",false,\["decrypt"\]\)/.test(h),'저장하는 열쇠는 꺼낼 수 없음(extractable:false)');
+assert(!/localStorage\.setItem\(SIL_KEY,JSON\.stringify\(\{k:[^)]*30\*864e5/.test(h),'localStorage 30일 원문 저장 없음');
+const am=h.slice(h.indexOf('function applyMe(){'),h.indexOf('function applyMe(){')+2600);
+assert(/if\(!me\|\|me\.status!=="approved"\)silPurge\(/.test(am)&&am.indexOf('silPurge(')<am.indexOf('if(inAppBrowser()'),'승인 아님(대기·거절·해제) → 지움, 카톡 안 화면보다 먼저');
+assert(/직원 명단에 없는 사용자입니다[^\n]*silPurge\("roster"\)/.test(h),'명단 밖 → 지움');
+assert(/silPurge\("signout"\)[^\n]*auth\.signOut\(\)/.test(h),'기기 초기화(로그아웃) 전에 지움');
+assert(/\}else if\(v===null\)silPurge\("revoked"\)/.test(h),'서버 열쇠 회수(null) → 지움');
+const pg=h.slice(h.indexOf('function silPurge(why){'),h.indexOf('function silPurge(why){')+1400);
+assert(/silKs\("del"\)/.test(pg)&&/localStorage\.removeItem\(SIL_KEY\)/.test(pg),'지울 때: IndexedDB·localStorage');
+assert(/BroadcastChannel\(SIL_BC\)/.test(pg)&&/t:"revoke"/.test(pg),'지울 때: 열린 실마리 화면에 알림');
+assert(/\^ts-data-\|\^fstalk-data\$/.test(pg),'지울 때: 실마리 암호문 캐시만(앱 화면 캐시는 그대로)');
+assert(/iframe\[data-k="silmari"\]/.test(pg)&&/\.remove\(\)/.test(pg),'지울 때: 포털 안 실마리 창 제거');
+assert(/R\("silkey"\)\.remove\(\)/.test(h)&&/실마리 열쇠 회수 \(모든 기기\)/.test(h),'관리자: 열쇠 회수 버튼');
+console.log('silkey 374·376: 통과');

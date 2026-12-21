@@ -573,7 +573,7 @@
         }
       },
       "silkey": {
-        ".read": "auth != null && root.child('talk/users/' + auth.uid + '/status').val() === 'approved'",
+        ".read": "auth != null && root.child('talk/users/' + auth.uid + '/status').val() === 'approved' && ((root.child('talk/admins/' + auth.uid).val() === true && root.child('talk/users/' + auth.uid + '/status').val() === 'approved') || root.child('talk/roster/' + root.child('talk/users/' + auth.uid + '/team').val() + '/' + root.child('talk/users/' + auth.uid + '/name').val()).exists())",
         ".write": "auth != null && (root.child('talk/admins/' + auth.uid).val() === true && root.child('talk/users/' + auth.uid + '/status').val() === 'approved')",
         ".validate": "newData.hasChildren(['k','s','at']) && newData.child('k').isString() && newData.child('k').val().length === 44 && newData.child('s').isString() && newData.child('s').val().length >= 8 && newData.child('s').val().length <= 64 && newData.child('at').isNumber()",
         "$other": {
