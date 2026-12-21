@@ -56,6 +56,7 @@ ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD, BEFORE)], reactions: 
 ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)], threads: [{ isResolved: false, firstCommentId: 77 }] }).state === 'failure', '댓글 값이 「미해결 없음」이어도 실제 스레드가 미해결이면 실패');
 ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)], threads: [{ isResolved: false, firstCommentId: 99 }] }).state === 'success', '사람이 연 스레드는 Codex 지적으로 세지 않음');
 ok(run(rules, [sum(HEAD, F)], [], { reviews: [review(HEAD)], threads: null }).state === 'pending', '스레드 상태를 못 읽으면 통과시키지 않음');
+ok(run(rules, [sum(HEAD, { has_any_findings: true, has_unresolved_findings: true })], [], { reviews: [review(HEAD)], threads: [] }).state === 'failure', '줄 댓글 스레드가 없어도 검토 상태가 「미해결 있음」이면 실패(Codex 재검토)');
 ok(run(rules, [sum(HEAD, { has_any_findings: null })], [], { reviews: [], reactions: [] }).state === 'pending', '검토 기록이 하나도 없으면 지적 여부와 상관없이 대기');
 ok(G.changedLines('@@\n context R("admins")\n+ok').join() === 'ok', '바뀐 줄만 봄(앞뒤 문맥 줄 제외)');
 /* Codex 검토 5: 기존 권한 판단 함수를 바꾸는 변경도 대상 */
