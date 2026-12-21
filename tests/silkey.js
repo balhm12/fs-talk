@@ -22,7 +22,8 @@ assert(/SIL_GRACE=30\*60e3,SIL_BEAT=10\*60e3/.test(h),'오프라인 유예 없�
 assert(/if\(!silKeyV\|\|!silOnline\)return null;/.test(h),'승인 확인 전·서버 연결 전에는 예전 자리 열쇠도 쓰지 않음');
 assert(/if\(silKeyV&&silOnline\)\{/.test(h),'기한 갱신은 서버와 연결돼 있을 때만(캐시 값으로 늘리지 않음 — Codex 검토 1)');
 assert(/db\.ref\("\.info\/connected"\)\.on\("value"/.test(h),'연결 상태(.info/connected)를 보고 다시 연결되면 새로 확인');
-assert(/function silLeaseOk\(\)\{if\(silKey&&Date\.now\(\)>=silLeaseUntil\)\{silPurge\("expired"\)/.test(h),'메모리 열쇠도 기한이 지나면 지움(Codex 검토 2)');
+assert(/function silLeaseOk\(\)\{if\(\(silKey\|\|silIdx\)&&Date\.now\(\)>=silLeaseUntil\)\{silPurge\("expired"\)/.test(h),'메모리 열쇠·검색 목록도 기한이 지나면 지움(Codex 검토 2)');
+assert(/if\(g!==silGen\)\{const er=new Error\("locked"\);er\.locked=true;throw er;\}/.test(h)&&/if\(g!==silGen\)throw new Error\("locked"\);/.test(h),'받는 중 지워지면 검색 목록·부품 이름을 채우지 않음(Codex 재검토)');
 assert(/setInterval\(silLeaseOk,30e3\)/.test(h)&&/\["visibilitychange","pageshow","focus"\]/.test(h),'30초마다·화면 복귀 때 기한 확인');
 assert(/if\(!q\|\|!silIdx\|\|!silLeaseOk\(\)\)return \[\];/.test(h)&&/if\(!silIdx\|\|!text\|\|!silLeaseOk\(\)\)return \[\];/.test(h),'검색·대화 연결도 쓸 때 기한 확인');
 assert(/silGen\+\+;silLeaseUntil=0;/.test(h)&&/if\(g!==silGen\)\{try\{await silKs\("del"\);\}catch\(e\)\{\}return;\}/.test(h),'지우는 중 끝나지 않은 저장이 열쇠를 되살리지 못함(Codex 검토 3)');
