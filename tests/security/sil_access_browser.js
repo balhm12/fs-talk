@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..', '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const a = html.indexOf('/* ---------- 실마리(Sysmex TS Guide) 연동'), b = html.indexOf('function silLoad(){');
+const a = html.indexOf('/* ---------- 실마리(Sysmex TS Guide) 연동'), b = html.indexOf('function silStatus(){');   // silLoad 까지 포함
 if (a < 0 || b < 0 || b < a) { console.error('실마리 블록을 찾지 못함'); process.exit(1); }
 const block = html.slice(a, b);
 
@@ -21,6 +21,10 @@ const rawKey = crypto.pbkdf2Sync(PW, SALT, ITER, 32, 'sha256');
 function seal(key, buf) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv); return Buffer.concat([iv, c.update(buf), c.final(), c.getAuthTag()]); }
 const AUTH = { v: 1, iter: ITER, salt: SALT.toString('base64'), gz: true, verify: seal(rawKey, Buffer.from('ok')).toString('base64') };
 const RAW_B64 = rawKey.toString('base64');
+const zlib = require('zlib');
+const ENC_INDEX = seal(rawKey, zlib.gzipSync(Buffer.from(JSON.stringify({ rows: [{ d: 'TST', p: 1, i: 'E1', t: 'synthetic test error title', c: ['T-0001'], n: 1 }] }))));
+const ENC_DEV = seal(rawKey, zlib.gzipSync(Buffer.from(JSON.stringify({ detail: { p1: { E1: { pn: [{ pn: 'TP-000001', name: '가상 부품' }] } } } }))));
+let SLOW = 0;   // 실마리 데이터 응답을 늦춰 「받는 중」을 만든다
 
 const page = `<!doctype html><meta charset="utf-8"><title>sil harness</title>
 <div id="appFrames"><iframe data-k="silmari" src="about:blank"></iframe></div>
@@ -34,7 +38,7 @@ const R=p=>({set:v=>{writes.push(["set",p,v]);return Promise.resolve();},remove:
 function silStatus(){} function silRetry(){}
 ${block}
 window.__h={silKeyGot,silKeyErr,silKeyPublish,silUnlock,silRecall,silPurge,silKs,silLeaseOk,SIL_KEY,SIL_GRACE,setOnline(v){silOnline=v;},setLease(v){silLeaseUntil=v;},setKey(k){silKey=k;},
-  get silLeaseUntil(){return silLeaseUntil;},
+  get silLeaseUntil(){return silLeaseUntil;},silLoad,silLoadDev,get silIdx(){return silIdx;},get silPNsize(){return silPN.size;},
   get silKeyV(){return silKeyV;},get silAdminRaw(){return silAdminRaw;},get silKey(){return silKey;},setAdmin(v){isAdmin=v;},writes:()=>writes};
 </script>`;
 
@@ -54,6 +58,8 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
     const u = r.request().url();
     if (u.startsWith(base)) return r.continue();
     if (u === 'https://balhm12.github.io/sysmex-ts/data/_auth.json') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(AUTH) });
+    if (u.startsWith('https://balhm12.github.io/sysmex-ts/data/search-index.json.enc')) return new Promise(ok => setTimeout(ok, SLOW)).then(() => r.fulfill({ status: 200, contentType: 'application/octet-stream', body: ENC_INDEX }));
+    if (u.startsWith('https://balhm12.github.io/sysmex-ts/data/device/TST.json.enc')) return new Promise(ok => setTimeout(ok, SLOW)).then(() => r.fulfill({ status: 200, contentType: 'application/octet-stream', body: ENC_DEV }));
     return r.abort();
   });
   const errs = [];
@@ -188,6 +194,25 @@ function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++;
   s = await state(p);
   ok(!s.has && s.ls === null, '지운 뒤 끝난 저장도 열쇠를 남기지 않음');
   ok(await p.evaluate(async () => (await window.__h.silRecall()) === null), 'silRecall → 열쇠 없음');
+  await p.close();
+
+  console.log('⑩ 실마리 데이터를 받는 중에 지우기 — 다 받은 뒤에도 채우지 않음 (Codex 검토)');
+  p = await fresh();
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  SLOW = 0;
+  ok(await p.evaluate(async () => { const k = await window.__h.silRecall(); window.__h.setKey(k); const rows = await window.__h.silLoad(); return rows.length === 1; }), '평소 — 검색 목록을 풀어 씀');
+  await p.evaluate(() => window.__h.silPurge('reset')); await sleep(300);
+  await p.evaluate(v => window.__h.silKeyGot(v), { k: RAW_B64, s: AUTH.salt, at: 1 }); await sleep(300);
+  SLOW = 900;
+  const res = await p.evaluate(async () => { const H = window.__h; H.setKey(await H.silRecall());
+    const pl = H.silLoad().then(() => 'loaded', e => e && e.locked ? 'locked' : 'error:' + (e && e.message));
+    const pd = H.silLoadDev('TST').then(() => 'loaded', () => 'locked');
+    await new Promise(r => setTimeout(r, 200)); H.silPurge('mid-load');
+    return { l: await pl, d: await pd, idx: H.silIdx, pn: H.silPNsize, key: H.silKey }; });
+  ok(res.l === 'locked' && res.idx === null, '받는 중 지우면 검색 목록을 채우지 않음(silLoad)');
+  ok(res.d === 'locked' && res.pn === 0, '받는 중 지우면 부품 이름도 채우지 않음(silLoadDev)');
+  ok(res.key === null && await p.evaluate(() => window.__h.silLeaseOk()), '지운 뒤 열쇠 없음·기한 확인 정상');
+  SLOW = 0;
   await p.close();
 
   ok(errs.length === 0, '페이지 오류 없음' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

@@ -7040,10 +7040,11 @@ const silDevP={},silPN=new Map();
 function silLoadDev(d){
   if(silDevP[d])return silDevP[d];
   silDevP[d]=(async()=>{
-    const a=await silGetAuth();if(!silLeaseOk()||!silKey)throw new Error("locked");
+    const g=silGen,a=await silGetAuth();if(!silLeaseOk()||!silKey)throw new Error("locked");
     const r=await fetch(SIL_BASE+"data/device/"+encodeURIComponent(d)+".json.enc",{cache:"no-cache"});if(!r.ok)throw new Error(d+" "+r.status);
     const raw=await silOpen(silKey,await r.arrayBuffer());
     const j=a.gz?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(raw));
+    if(g!==silGen)throw new Error("locked");   // 받는 사이 지워졌으면 풀린 내용을 남기지 않음(Codex 검토)
     const det=j.detail||{};
     ["p1","p2"].forEach(k=>Object.values(det[k]||{}).forEach(e=>{if(!e)return;const c=e.crm||{};(c.pn||e.pn||[]).forEach(x=>{if(!x)return;
       if(x.pn&&x.name&&!silPN.has(String(x.pn).toLowerCase()))silPN.set(String(x.pn).toLowerCase(),String(x.name));
@@ -7072,7 +7073,7 @@ let silAdminRaw=null;   // 관리자가 이번 화면에서 비밀번호로 푼 
    ② 메모리의 열쇠·풀린 데이터도 기한(silLeaseUntil)이 지나면 지움(30초마다·화면 복귀 때·쓸 때마다)
    ③ 지우는 중에 끝나지 않은 저장이 열쇠를 되살리지 못하게 세대 번호(silGen) */
 var silOnline=false,silLeaseUntil=0,silGen=0;
-function silLeaseOk(){if(silKey&&Date.now()>=silLeaseUntil){silPurge("expired");return false;}return true;}
+function silLeaseOk(){if((silKey||silIdx)&&Date.now()>=silLeaseUntil){silPurge("expired");return false;}return true;}
 function silDb(){return new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error("no idb"));return;}const q=indexedDB.open(SIL_DB,1);q.onupgradeneeded=()=>{try{q.result.createObjectStore("k");}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error("idb blocked"));});}
 async function silKs(mode,val){const db=await silDb();try{return await new Promise((res,rej)=>{const t=db.transaction("k",mode==="get"?"readonly":"readwrite"),st=t.objectStore("k");
   const q=mode==="get"?st.get("cur"):mode==="put"?st.put(val,"cur"):st.delete("cur");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}finally{try{db.close();}catch(e){}}}
@@ -7161,12 +7162,13 @@ function silLoad(){                                    // 검색용 목록(에�
   if(silIdx)return Promise.resolve(silIdx);
   if(silP)return silP;
   silP=(async()=>{
-    const a=await silGetAuth();
+    const g=silGen,a=await silGetAuth();
     if(!silKey)silKey=await silRecall();
     if(!silKey){const e=new Error("locked");e.locked=true;throw e;}
     const r=await fetch(SIL_BASE+"data/search-index.json.enc",{cache:"no-cache"});if(!r.ok)throw new Error("실마리 데이터 "+r.status);
     let raw;try{raw=await silOpen(silKey,await r.arrayBuffer());}catch(e){try{localStorage.removeItem(SIL_KEY);}catch(x){}silKey=null;const er=new Error("locked");er.locked=true;throw er;}
     const j=a.gz?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(raw));
+    if(g!==silGen){const er=new Error("locked");er.locked=true;throw er;}   // 받는 사이 지워졌으면 검색 목록을 채우지 않음(Codex 검토)
     silIdx=j.rows||[];silVer++;silErr="";
     silCodes=new Map();silTitles=[];silBi=new Map();silParts=new Map();
     const addCode=(k,r)=>{if(k.length<3)return;if(!silCodes.has(k))silCodes.set(k,[]);const l=silCodes.get(k);if(l[l.length-1]!==r)l.push(r);};
