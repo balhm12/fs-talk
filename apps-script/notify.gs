@@ -1005,25 +1005,26 @@ function slackApi_(method, params, post){
   try{ j = JSON.parse(r.getContentText()||'{}'); }catch(e){ throw new Error('Slack '+method+': 응답 오류 '+r.getResponseCode()); }
   if(r.getResponseCode() === 429) throw new Error('Slack '+method+': ratelimited');
   if(!j.ok && ['already_reacted','no_reaction'].indexOf(j.error) < 0) throw new Error('Slack '+method+': '+(j.error||r.getResponseCode()));
-  if((method === 'conversations.history' || method === 'conversations.replies') && Array.isArray(j.messages))   // 377: 이름 없는 멘션에 이름 붙이기(아래 slkLabelMentions_)
-    j.messages.forEach(function(m){ if(m && typeof m.text === 'string' && m.text.indexOf('<@') >= 0) m.text = slkLabelMentions_(m.text); });
+  if((method === 'conversations.history' || method === 'conversations.replies') && Array.isArray(j.messages))   // 377: 이름 없는 멘션의 이름표 채우기(원문은 그대로 — 아래 slkNameMentions_)
+    j.messages.forEach(function(m){ if(m && typeof m.text === 'string' && m.text.indexOf('<@') >= 0) slkNameMentions_(m.text); });
   return j;
 }
 /* 377(2026-12-22): Slack 워크플로(예: 「접수창구」) 글은 요청자 멘션을 <@U…> 로만 보낸다(이름 표시 없음) → 포털에 코드가 그대로 보였다.
-   읽을 때 <@U…|이름> 으로 바꿔 두면 slkClean_ 이 「@이름」으로 만든다(slkClean_ 은 화면과 글자 그대로 같아야 해서 손대지 않음 — tests/slack_parse.js).
-   이름은 slkUser_(6시간 캐시)로 찾고, 못 찾으면(일시적 조회 실패) 원래 멘션을 그대로 둔다. */
-const SLK_NC = {};
-function slkLabelMentions_(t){
-  return String(t||'').replace(/<@([UW][A-Z0-9]+)>/g, function(s, u){
-    const n = slkPerson_(slkUser_(u, SLK_NC)).replace(/[|<>]/g, '').trim();
-    return n ? '<@'+u+'|'+n+'>' : s;
+   Slack 글을 읽을 때 그런 멘션의 이름을 SLK_NM(ID → 이름)에 채워 두면, 화면에 보일 글을 만드는 slkClean_ 이 「@이름」으로 바꾼다.
+   원문(m.text)은 바꾸지 않는다 — 담당자 고르기(이름 붙은 첫 멘션)·팀 방 고르기 같은 판단이 예전과 같게(Codex 검토).
+   이름은 slkUser_(6시간 캐시)로 찾고, 못 찾으면 표에 넣지 않아 원래 멘션이 그대로 남는다. */
+const SLK_NC = {}, SLK_NM = {};
+function slkNameMentions_(t){
+  String(t||'').replace(/<@([UW][A-Z0-9]+)>/g, function(s, u){
+    if(SLK_NM[u] === undefined){ const n = slkPerson_(slkUser_(u, SLK_NC)).replace(/[|<>]/g, '').trim(); if(n) SLK_NM[u] = n; }
+    return s;
   });
 }
 function slkKey_(ts){ return String(ts).replace('.','_'); }
 function slkClean_(t){
   return String(t||'')
     .replace(/<tel:[^|>]*\|([^>]*)>/g,'$1').replace(/<mailto:[^|>]*\|([^>]*)>/g,'$1')
-    .replace(/<@[A-Z0-9]+\|([^>]*)>/g,'@$1').replace(/<!subteam\^[A-Z0-9]+(\|[^>]*)?>/g,'').replace(/<!(here|channel|everyone)>/g,'')
+    .replace(/<@[A-Z0-9]+\|([^>]*)>/g,'@$1').replace(/<@([UW][A-Z0-9]+)>/g,function(s,u){ return SLK_NM[u] ? '@'+SLK_NM[u] : s; }).replace(/<!subteam\^[A-Z0-9]+(\|[^>]*)?>/g,'').replace(/<!(here|channel|everyone)>/g,'')
     .replace(/<(https?:[^|>]*)\|([^>]*)>/g,'$2 ($1)').replace(/<(https?:[^>]*)>/g,'$1')
     .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').trim();
 }
@@ -1604,7 +1605,7 @@ function slkCsoClean324_(){
 }
 function slkMentionFix377_(){   // 377 한 번 — 이미 저장된(정리된) 글의 <@U…> 를 @이름으로. 이름을 못 찾은 것은 그대로 둠. 바꾼 글 수를 돌려줌
   const RE = /<@([UW][A-Z0-9]+)>/g, has = function(t){ return typeof t === 'string' && /<@[UW][A-Z0-9]+>/.test(t); };
-  const fix = function(t){ return String(t).replace(RE, function(s, u){ const n = slkPerson_(slkUser_(u, SLK_NC)).replace(/[|<>]/g, '').trim(); return n ? '@'+n : s; }); };
+  const fix = function(t){ slkNameMentions_(t); return String(t).replace(RE, function(s, u){ return SLK_NM[u] ? '@'+SLK_NM[u] : s; }); };
   const walk = function(o, path, upd){ let hit = false; Object.keys(o||{}).forEach(function(k){ const v = o[k];   // 글 안의 모든 문자열(본문·스레드 답글 slk.th[].t·요청 칸)
     if(has(v)){ const t = fix(v); if(t !== v){ upd[path+'/'+k] = t; hit = true; } } else if(v && typeof v === 'object' && walk(v, path+'/'+k, upd)) hit = true; }); return hit; };
   let n = 0;

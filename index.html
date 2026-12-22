@@ -2291,7 +2291,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-21.376";
+const APP_VERSION="2026-12-22.377";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -4628,10 +4628,11 @@ function renderMenuPage(){
    자료 talk/slack/req/{id}: 서버(Slack 앱 연결 후 1분마다, id = cso_…·night_…) 또는 직원의 「Slack 글 붙여넣기」(id = p_…)
    아래 slkClean_·slkPerson_·slkParse_ 는 apps-script/notify.gs 와 글자 그대로 같아야 한다(tests/slack_parse.js 가 비교) */
 let slkReq={},slkMeta=null,slkScope=null,slkSt="new",slkOn=false,slkChk={},slkKindF="",slkUnchk=false,slkSrcF="",slkStatF="";   // 299: 현황 칸을 누르면 그 요청만
+const SLK_NM={};   // 377: 서버(notify.gs)와 같은 slkClean_ 을 쓰려고 둠 — 화면에서는 Slack 이름을 모르므로 비어 있음(이름 없는 멘션은 그대로)
 function slkClean_(t){
   return String(t||'')
     .replace(/<tel:[^|>]*\|([^>]*)>/g,'$1').replace(/<mailto:[^|>]*\|([^>]*)>/g,'$1')
-    .replace(/<@[A-Z0-9]+\|([^>]*)>/g,'@$1').replace(/<!subteam\^[A-Z0-9]+(\|[^>]*)?>/g,'').replace(/<!(here|channel|everyone)>/g,'')
+    .replace(/<@[A-Z0-9]+\|([^>]*)>/g,'@$1').replace(/<@([UW][A-Z0-9]+)>/g,function(s,u){ return SLK_NM[u] ? '@'+SLK_NM[u] : s; }).replace(/<!subteam\^[A-Z0-9]+(\|[^>]*)?>/g,'').replace(/<!(here|channel|everyone)>/g,'')
     .replace(/<(https?:[^|>]*)\|([^>]*)>/g,'$2 ($1)').replace(/<(https?:[^>]*)>/g,'$1')
     .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').trim();
 }
