@@ -136,7 +136,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v102';
+const NOTIFY_VER = 'v103';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -1005,13 +1005,26 @@ function slackApi_(method, params, post){
   try{ j = JSON.parse(r.getContentText()||'{}'); }catch(e){ throw new Error('Slack '+method+': 응답 오류 '+r.getResponseCode()); }
   if(r.getResponseCode() === 429) throw new Error('Slack '+method+': ratelimited');
   if(!j.ok && ['already_reacted','no_reaction'].indexOf(j.error) < 0) throw new Error('Slack '+method+': '+(j.error||r.getResponseCode()));
+  if((method === 'conversations.history' || method === 'conversations.replies') && Array.isArray(j.messages))   // 377: 이름 없는 멘션의 이름표 채우기(원문은 그대로 — 아래 slkNameMentions_)
+    j.messages.forEach(function(m){ if(m && typeof m.text === 'string' && m.text.indexOf('<@') >= 0) slkNameMentions_(m.text); });
   return j;
+}
+/* 377(2026-12-22): Slack 워크플로(예: 「접수창구」) 글은 요청자 멘션을 <@U…> 로만 보낸다(이름 표시 없음) → 포털에 코드가 그대로 보였다.
+   Slack 글을 읽을 때 그런 멘션의 이름을 SLK_NM(ID → 이름)에 채워 두면, 화면에 보일 글을 만드는 slkClean_ 이 「@이름」으로 바꾼다.
+   원문(m.text)은 바꾸지 않는다 — 담당자 고르기(이름 붙은 첫 멘션)·팀 방 고르기 같은 판단이 예전과 같게(Codex 검토).
+   이름은 slkUser_(6시간 캐시)로 찾고, 못 찾으면 표에 넣지 않아 원래 멘션이 그대로 남는다. */
+const SLK_NC = {}, SLK_NM = {};
+function slkNameMentions_(t){
+  String(t||'').replace(/<@([UW][A-Z0-9]+)>/g, function(s, u){
+    if(SLK_NM[u] === undefined){ const n = slkPerson_(slkUser_(u, SLK_NC)).replace(/[|<>]/g, '').trim(); if(n) SLK_NM[u] = n; }
+    return s;
+  });
 }
 function slkKey_(ts){ return String(ts).replace('.','_'); }
 function slkClean_(t){
   return String(t||'')
     .replace(/<tel:[^|>]*\|([^>]*)>/g,'$1').replace(/<mailto:[^|>]*\|([^>]*)>/g,'$1')
-    .replace(/<@[A-Z0-9]+\|([^>]*)>/g,'@$1').replace(/<!subteam\^[A-Z0-9]+(\|[^>]*)?>/g,'').replace(/<!(here|channel|everyone)>/g,'')
+    .replace(/<@[A-Z0-9]+\|([^>]*)>/g,'@$1').replace(/<@([UW][A-Z0-9]+)>/g,function(s,u){ return SLK_NM[u] ? '@'+SLK_NM[u] : s; }).replace(/<!subteam\^[A-Z0-9]+(\|[^>]*)?>/g,'').replace(/<!(here|channel|everyone)>/g,'')
     .replace(/<(https?:[^|>]*)\|([^>]*)>/g,'$2 ($1)').replace(/<(https?:[^>]*)>/g,'$1')
     .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').trim();
 }
@@ -1231,6 +1244,8 @@ function slackPull(force, opt){
     if(!PR.SLK_RESCAN_227) props.setProperty('SLK_RESCAN_227','1');
     if(!PR.SLK_RESCAN_321) props.setProperty('SLK_RESCAN_321','1');
     if(!PR.SLK_CSO_324){ try{ meta.cso324 = slkCsoClean324_(); props.setProperty('SLK_CSO_324', String(meta.cso324)); }catch(e){ console.error(e); } }
+    // 377: 한 번 — 이미 들어온 Slack 글(채널·팀 방 전체, 요청함 최근 60일)의 이름 없는 멘션 <@U…> → @이름(사용자 요청 「이전 내용들도 적용」)
+    if(!opt.newOnly && !PR.SLK_MEN_377){ try{ meta.men377 = slkMentionFix377_(); props.setProperty('SLK_MEN_377', String(meta.men377)); }catch(e){ console.error(e); } }
     // 318: 부품 출고 채널의 지난 신청(사용자 지시 「11/20 부터」)을 한 번만 「이전 자료」(완료)로 가져옴 — 팀방 글·알림·Slack 답글 없음
     if(!opt.newOnly && !PR.SLK_PT_IMP_1120){ try{ const n = slkPartsImport_(PT_IMPORT_SINCE, names); props.setProperty('SLK_PT_IMP_1120', String(n)); meta.ptImp = n; }catch(e){ meta.err = '부품 출고 이전 자료: '+String(e.message||e).slice(0,160); console.error(e); } }
     // 327: 한 번 — 가져온 지난 신청(이전 자료)도 FSOM 방에 글·카드로(사용자 지적 「11월 데이터 없음」 — 목록·엑셀에만 있고 방에는 12월 글부터 보였음). 알림 없음
@@ -1586,6 +1601,23 @@ function slkCsoClean324_(){
   const all = dbQuery_('talk/slack/req','orderBy="at"&startAt='+(Date.now()-14*864e5)) || {}, upd = {}; let n = 0;
   Object.keys(all).forEach(function(id){ const r = all[id]; if(!r || r.kind === 'paste' || r.who || !slkCsoDone_(r.f)) return; upd['slack/req/'+id] = null; n++; });
   if(n) dbTalk_(upd);
+  return n;
+}
+function slkMentionFix377_(){   // 377 한 번 — 이미 저장된(정리된) 글의 <@U…> 를 @이름으로. 이름을 못 찾은 것은 그대로 둠. 바꾼 글 수를 돌려줌
+  const RE = /<@([UW][A-Z0-9]+)>/g, has = function(t){ return typeof t === 'string' && /<@[UW][A-Z0-9]+>/.test(t); };
+  const fix = function(t){ slkNameMentions_(t); return String(t).replace(RE, function(s, u){ return SLK_NM[u] ? '@'+SLK_NM[u] : s; }); };
+  const walk = function(o, path, upd){ let hit = false; Object.keys(o||{}).forEach(function(k){ const v = o[k];   // 글 안의 모든 문자열(본문·스레드 답글 slk.th[].t·요청 칸)
+    if(has(v)){ const t = fix(v); if(t !== v){ upd[path+'/'+k] = t; hit = true; } } else if(v && typeof v === 'object' && walk(v, path+'/'+k, upd)) hit = true; }); return hit; };
+  let n = 0;
+  const rooms = Object.keys(ROOM_SCOPE).concat(Object.keys(SLACK_CH).map(function(c){ return SLACK_CH[c].pr; }).filter(Boolean));
+  rooms.filter(function(r, i){ return rooms.indexOf(r) === i; }).forEach(function(room){
+    const all = dbQuery_('talk/msgs/'+room,'orderBy="$key"&startAt="s"&endAt="s~"') || {}, upd = {};
+    Object.keys(all).forEach(function(k){ const v = all[k]; if(v && v.uid === 'slack' && typeof v === 'object' && walk(v, 'msgs/'+room+'/'+k, upd)) n++; });   // Slack 에서 옮긴 글만(사람 글은 그대로)
+    dbTalk_(upd);
+  });
+  const reqs = dbQuery_('talk/slack/req','orderBy="at"&startAt='+(Date.now()-60*864e5)) || {}, up2 = {};
+  Object.keys(reqs).forEach(function(id){ if(reqs[id] && typeof reqs[id] === 'object' && walk(reqs[id], 'slack/req/'+id, up2)) n++; });
+  dbTalk_(up2);
   return n;
 }
 function slkDedup232_(){   // 한 번 — 팀 방에 두 번 들어간 같은 Slack 글(같은 사람·같은 내용·15분 안) 중 나중 것을 지움
