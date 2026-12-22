@@ -81,4 +81,16 @@ ok(!run([{ filename: 'index.html', patch: '@@\n+.urow .nm2{font-weight:700}' }])
   try { fs.unlinkSync(mock); fs.unlinkSync(out); } catch (e) {}
   ok(r.status !== 0 && posts.length >= 1 && posts.every(c => c.b.state === 'pending') && calls[0].m === 'POST', '파일 목록 API 가 503 이어도 먼저 쓴 「판정 중」만 남고 통과는 쓰지 않음(PR 을 읽기 전에 씀)');
 }
+/* 2026-12-22: 게이트 시작 방식 — 공개 저장소는 pull_request_target 이 막혀(startup_failure) workflow_run 으로 */
+{
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'security-review.yml'), 'utf8');
+  const pc = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'pr-checks.yml'), 'utf8');
+  const on = wf.slice(wf.indexOf('\non:'), wf.indexOf('\npermissions:'));
+  ok(!/pull_request_target/.test(on), '게이트가 pull_request_target 으로 시작하지 않음(공개 저장소에서 막힘)');
+  const pcName = (/^name:\s*(.+)$/m.exec(pc) || [])[1].trim();
+  ok(new RegExp('workflow_run:\\s*\\n\\s*workflows:\\s*\\["' + pcName + '"\\]\\s*\\n\\s*types:\\s*\\[completed\\]').test(on), '「' + pcName + '」이 끝나면 게이트 시작(workflow_run)');
+  ok(/github\.event\.workflow_run\.event == 'pull_request' && github\.event\.workflow_run\.pull_requests\[0\]\.number/.test(wf), 'PR 에 대한 검사가 끝났을 때만 판정');
+  ok(/HEAD_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/.test(wf) && /PR_NUMBER: \$\{\{ [^}]*github\.event\.workflow_run\.pull_requests\[0\]\.number/.test(wf), '검사한 커밋·PR 번호를 판정에 넘김');
+  ok(/ref: \$\{\{ github\.event\.repository\.default_branch \}\}/.test(wf) && !/ref: \$\{\{ github\.event\.workflow_run\.head/.test(wf), 'PR 코드는 받지 않음(기본 브랜치만 체크아웃)');
+}
 console.log('security_gate: 통과 ' + n + '항목');
