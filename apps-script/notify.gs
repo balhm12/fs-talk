@@ -1605,17 +1605,17 @@ function slkCsoClean324_(){
 function slkMentionFix377_(){   // 377 한 번 — 이미 저장된(정리된) 글의 <@U…> 를 @이름으로. 이름을 못 찾은 것은 그대로 둠. 바꾼 글 수를 돌려줌
   const RE = /<@([UW][A-Z0-9]+)>/g, has = function(t){ return typeof t === 'string' && /<@[UW][A-Z0-9]+>/.test(t); };
   const fix = function(t){ return String(t).replace(RE, function(s, u){ const n = slkPerson_(slkUser_(u, SLK_NC)).replace(/[|<>]/g, '').trim(); return n ? '@'+n : s; }); };
+  const walk = function(o, path, upd){ let hit = false; Object.keys(o||{}).forEach(function(k){ const v = o[k];   // 글 안의 모든 문자열(본문·스레드 답글 slk.th[].t·요청 칸)
+    if(has(v)){ const t = fix(v); if(t !== v){ upd[path+'/'+k] = t; hit = true; } } else if(v && typeof v === 'object' && walk(v, path+'/'+k, upd)) hit = true; }); return hit; };
   let n = 0;
   const rooms = Object.keys(ROOM_SCOPE).concat(Object.keys(SLACK_CH).map(function(c){ return SLACK_CH[c].pr; }).filter(Boolean));
   rooms.filter(function(r, i){ return rooms.indexOf(r) === i; }).forEach(function(room){
     const all = dbQuery_('talk/msgs/'+room,'orderBy="$key"&startAt="s"&endAt="s~"') || {}, upd = {};
-    Object.keys(all).forEach(function(k){ const v = all[k]; if(!v || v.uid !== 'slack' || !has(v.text)) return; const t = fix(v.text); if(t !== v.text){ upd['msgs/'+room+'/'+k+'/text'] = t; n++; } });
+    Object.keys(all).forEach(function(k){ const v = all[k]; if(v && v.uid === 'slack' && typeof v === 'object' && walk(v, 'msgs/'+room+'/'+k, upd)) n++; });   // Slack 에서 옮긴 글만(사람 글은 그대로)
     dbTalk_(upd);
   });
   const reqs = dbQuery_('talk/slack/req','orderBy="at"&startAt='+(Date.now()-60*864e5)) || {}, up2 = {};
-  const walk = function(o, path){ let hit = false; Object.keys(o||{}).forEach(function(k){ const v = o[k];
-    if(has(v)){ const t = fix(v); if(t !== v){ up2[path+'/'+k] = t; hit = true; } } else if(v && typeof v === 'object' && walk(v, path+'/'+k)) hit = true; }); return hit; };
-  Object.keys(reqs).forEach(function(id){ if(reqs[id] && typeof reqs[id] === 'object' && walk(reqs[id], 'slack/req/'+id)) n++; });
+  Object.keys(reqs).forEach(function(id){ if(reqs[id] && typeof reqs[id] === 'object' && walk(reqs[id], 'slack/req/'+id, up2)) n++; });
   dbTalk_(up2);
   return n;
 }
