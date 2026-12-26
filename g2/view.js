@@ -58,7 +58,7 @@ export function todayPage(v, now){
   return page([
     T(1,'head', 12, 4, 552, 34, v.day + '  오늘 일정 ' + n + '건 · 내 요청 ' + open, {textColor:3}),
     T(4,'tom', 12, 200, 552, 34, '내일 ' + (v.day1 || '') + '  ' + (t1.length ? t1.join(' · ') : '일정 없음'), {textColor:3}),
-    T(5,'hint', 12, 244, 552, 34, '길게: 메뉴 · 두 번: 종료 · ' + hm(v.at || now) + ' 기준', {textColor:1})],
+    T(5,'hint', 12, 244, 552, 34, '길게: 메뉴 · 두 번: 앱 종료 · ' + hm(v.at || now) + ' 기준', {textColor:1})],
     [L(3,'rows', 8, 40, 560, 156, todayRows(v))]);
 }
 /** ③ 내 Slack 요청 */
@@ -74,7 +74,7 @@ export function reqPage(v, now, sel){
   return page([
     T(1,'head', 12, 4, 552, 34, '내 요청  진행 ' + cnt('doing') + ' · 새 ' + cnt('new') + ' · 오늘 완료 ' + cnt('done'), {textColor:3}),
     T(4,'detail', 12, 176, 552, 62, reqDetail(rq[sel || 0]) || '눌러서 고르면 여기에 자세히', {}),
-    T(5,'hint', 12, 244, 552, 34, '보기 전용 · 처리는 휴대폰 FS Portal 에서', {textColor:1})],
+    T(5,'hint', 12, 244, 552, 34, '보기 전용 · 길게: 메뉴 · 두 번: 뒤로', {textColor:1})],
     [L(3,'rows', 8, 40, 560, 130, reqRows(v, now))]);
 }
 /** ④ 조치 체크리스트 — 시험용 가짜 절차(실제 실마리 자료 아님) */
@@ -93,7 +93,7 @@ export function stepPage(i){
     T(2,'pos', 440, 4, 124, 34, (k + 1) + ' / ' + s.length, {textColor:2}),
     T(3,'step', 12, 52, 552, 40, s[k][0], {textColor:4}),
     T(4,'body', 12, 96, 552, 96, s[k][1], {isEventCapture:1}),
-    T(5,'hint', 12, 206, 552, 34, '아래로: 다음 · 위로: 이전 · 길게: 메뉴', {textColor:3}),
+    T(5,'hint', 12, 206, 552, 34, '아래로: 다음 · 위로: 이전 · 두 번: 뒤로', {textColor:3}),
     T(6,'demo', 12, 244, 552, 34, '시험용 가짜 절차 · 실제 실마리 자료 아님', {textColor:1})]);
 }
 
@@ -108,7 +108,7 @@ export function popupPage(list){
     T(1,'head', 12, 8, 552, 34, '● 새 요청 ' + list.length + '건' + more, {textColor:4}),
     T(2,'who', 12, 56, 552, 34, r.h || '거래처 정보 없음', {textColor:4}),
     T(3,'body', 12, 96, 552, 110, r.x || '', {isEventCapture:1}),
-    T(4,'hint', 12, 244, 552, 34, '누르면 닫기 · 몇 초 뒤 저절로 닫힘', {textColor:2})]};
+    T(4,'hint', 12, 244, 552, 34, '누르거나 두 번 누르면 닫기 · 몇 초 뒤 저절로 닫힘', {textColor:2})]};
 }
 
 /* ===== 시범판 B (시안): 이번 주 일정 · 고객 만족도 · KPI ===== */
@@ -126,7 +126,7 @@ export function weekPage(v){
   return page([
     T(1,'head', 12, 4, 552, 34, '이번 주 내 일정 ' + n + '건', {textColor:3}),
     T(4,'team', 12, 206, 552, 34, (t.scope || '우리 팀') + ' 이번 주 설치·이전 ' + (t.inst || 0) + '건' + (t.scope === 'FSG' ? '' : ' · 오늘 휴가 ' + (t.off || 0) + '명'), {textColor:3}),
-    T(5,'hint', 12, 244, 552, 34, '위아래로 넘기기 · 길게: 메뉴 · 두 번: 종료', {textColor:1})],
+    T(5,'hint', 12, 244, 552, 34, '위아래로 넘기기 · 길게: 메뉴 · 두 번: 뒤로', {textColor:1})],
     [L(3,'rows', 8, 40, 560, 162, weekRows(v))]);
 }
 /** ⑥ 고객 만족도 — v.voc = {month, me:{avg,n,low}, team:{...}, fsg:{...}, prev:{avg}, lows:[{h,s}]} (포털 만족도와 같은 저점수 기준) */
@@ -176,6 +176,50 @@ export function kpiPage(v){
 export function menuPage(){
   return {containerTotalNum:3, textObject:[
     T(1,'head', 12, 4, 552, 30, '메뉴 — 위아래로 고르고 누르기', {textColor:3}),
-    T(3,'hint', 12, 250, 552, 30, '두 번 누르기: 앱 종료', {textColor:1})],
+    T(3,'hint', 12, 250, 552, 30, '두 번 누르기: 닫기', {textColor:1})],
     listObject:[L(2,'menu', 8, 38, 560, 208, MENU.map(m => m.itemName))]};
+}
+
+/* ===== 380-4 그래프 화면 (시안): 이미지 상자 + 그릴 그래프 목록(chartsFor) ===== */
+const I = (id, name, x, y, w, h) => ({containerID:id, containerName:name, xPosition:x, yPosition:y, width:Math.min(288, w), height:Math.min(144, h), zOrderIndex:id});
+const page2 = (text, list, img) => { const o = page(text, list); if(img && img.length){ o.imageObject = img; o.containerTotalNum += img.length; } return o; };
+/** 그래프가 있는 화면이면 이미지 상자를 넣은 화면, 없으면 예전 글자 화면 */
+export function weekChartPage(v){
+  if(!(v.week || []).length) return weekPage(v);
+  const n = v.week.reduce((a, d) => a + (d.ev || []).length, 0), t = v.team || {};
+  return page2([
+    T(1,'head', 12, 4, 552, 34, '이번 주 내 일정 ' + n + '건', {textColor:3}),
+    T(4,'team', 12, 196, 264, 80, (t.scope || '우리 팀') + ' 이번 주 설치·이전 ' + (t.inst || 0) + '건' + (t.scope === 'FSG' ? '' : '\n오늘 휴가 ' + (t.off || 0) + '명'), {textColor:3})],
+    [L(3,'rows', 8, 40, 560, 150, weekRows(v))], [I(5,'wchart', 286, 192, 284, 92)]);
+}
+export function vocChartPage(v){
+  const q = v.voc; if(!q || !(q.trend || []).length) return vocPage(v);
+  const me = q.me || {}, lows = (q.lows || []).slice(0, 2).map(x => x.h + ' ' + x.s + '점').join(' · ');
+  return page2([
+    T(1,'head', 12, 2, 552, 30, '고객 만족도 · ' + (q.month || ''), {textColor:3}),
+    T(2,'me', 12, 32, 552, 30, vline('나', me), {textColor:4, isEventCapture:1}),
+    T(3,'team', 12, 60, 552, 30, vline('우리 팀', q.team), {textColor:3}),
+    T(4,'low', 12, 88, 552, 30, lows ? '최근 저점수  ' + lows : me.n ? '이번 달 내 저점수 없음' : '이번 달 내 응답 아직 없음', {textColor:lows ? 4 : 2})],
+    null, [I(5,'vtrend', 4, 122, 284, 144), I(6,'vlow', 290, 122, 282, 144)]);
+}
+export function kpiChartPage(v){
+  const k = v.kpi; if(!k || (!k.me && !k.fsg)) return kpiPage(v);
+  const m = k.me, up = k.at ? (new Date(k.at).getMonth() + 1) + '/' + new Date(k.at).getDate() + ' 올림' : '';
+  return page2([
+    T(1,'head', 12, 2, 552, 30, 'KPI' + (up ? ' · ' + up : '') + ' · 나 ' + (k.meLabel || '–'), {textColor:3}),
+    T(2,'me', 12, 32, 552, 30, m ? '점수 ' + f1(m.score) + (m.trank ? ' · 팀 ' + m.trank + '/' + m.tn + '위' : '') + ' · 보정 지수 ' + f1(m.gi) + okTxt(m.gi == null ? null : m.gi >= 100) : '개인 KPI 없음(대상 아님 또는 아직 안 올라옴)', {textColor:m ? 4 : 2, isEventCapture:1}),
+    T(3,'cnt', 12, 60, 552, 30, m ? '처리 ' + m.total + '건 · 수리 ' + m.rep + ' · PM ' + m.pm + ' · 설치 ' + m.ins : ' ', {textColor:3}),
+    T(4,'fsgLab', 12, 88, 552, 30, 'FSG · ' + (k.fsgLabel || '–') + ' · 세로선 = 목표', {textColor:2})],
+    null, [I(5,'kgoal', 4, 122, 284, 144), I(6,'kscore', 290, 122, 282, 144)]);
+}
+/** 화면별로 그릴 그래프 — main.js 가 chart.js 로 그려 updateImageRawData 로 보낸다 */
+export function chartsFor(screen, v){
+  if(screen === 'week' && (v.week || []).length) return [{id:5, name:'wchart', kind:'bar', o:{w:284, h:92, title:'날짜별 내 일정', labels:v.week.map(d => String(d.day).replace(/^.*\((.)\)$/, '$1')), bars:v.week.map(d => (d.ev || []).length), min:0, fmt:x => x ? String(x) : ''}}];
+  if(screen === 'voc' && v.voc && (v.voc.trend || []).length){ const tr = v.voc.trend, lm = v.voc.lowMax || 3;
+    return [{id:5, name:'vtrend', kind:'bar', o:{w:284, h:144, title:'내 평균(막대) · FSG(점선)', labels:tr.map(t => t.m), bars:tr.map(t => t.me), line:tr.map(t => t.fsg), min:3.5, max:5, fmt:x => (Math.round(x * 10) / 10).toFixed(1)}},
+            {id:6, name:'vlow', kind:'bar', o:{w:282, h:144, title:'내 저점수 건수' + (tr.every(t => (t.lm || lm) === lm) ? '(≤' + lm + '점)' : '(그 달 기준)'), labels:tr.map(t => t.m), bars:tr.map(t => t.low), min:0, max:Math.max(3, ...tr.map(t => t.low || 0)), fmt:x => String(x)}}]; }
+  if(screen === 'kpi' && v.kpi && (v.kpi.me || v.kpi.fsg)){ const s = v.kpi.fsg || {}, tg = v.kpi.tg || {}, m = v.kpi.me || {};
+    return [{id:5, name:'kgoal', kind:'bullet', o:{w:284, h:144, title:'FSG 목표 대비', items:[{label:'FTFR', value:s.ftfr, target:tg.ftfr, max:100, good:'high', unit:'%'}, {label:'재방문율', value:s.rev, target:tg.rev, max:Math.max(10, (tg.rev || 0) * 2), good:'low', unit:'%'}]}},
+            {id:6, name:'kscore', kind:'bullet', o:{w:282, h:144, title:'나 vs 기준', items:[{label:'보정 지수', value:m.gi, target:100, max:150, good:'high'}, {label:'1인당 점수', value:m.score, target:s.sc, max:Math.max(20, (s.sc || 0) * 2), good:'high'}]}}]; }
+  return [];
 }

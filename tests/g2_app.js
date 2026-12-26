@@ -8,13 +8,14 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
   const B=s=>Buffer.byteLength(String(s),'utf8');
   /* SDK README·시뮬레이터 규칙: 상자 1~12개, 글 상자 8개까지, 입력 받는 상자 정확히 1개, zOrderIndex 전부·서로 다름, 메뉴 10개·이름 32바이트, 목록 20개·항목 63바이트, 글 999바이트, 화면 안 */
   const check=(p,name)=>{
-    const all=[].concat(p.textObject||[],p.listObject||[]);
+    const all=[].concat(p.textObject||[],p.listObject||[],p.imageObject||[]);
     const z=all.map(c=>c.zOrderIndex);
     const ok=p.containerTotalNum===all.length&&all.length>=1&&all.length<=12&&(p.textObject||[]).length<=8
       &&all.filter(c=>c.isEventCapture===1).length===1&&z.every(v=>typeof v==='number')&&new Set(z).size===z.length
       &&new Set(all.map(c=>c.containerID)).size===all.length
       &&all.every(c=>c.xPosition>=0&&c.yPosition>=0&&c.xPosition+c.width<=576&&c.yPosition+c.height<=288)
       &&(p.textObject||[]).every(c=>B(c.content)<=999&&(c.textColor===undefined||(c.textColor>=0&&c.textColor<=4)))
+      &&(p.imageObject||[]).every(c=>c.width>=20&&c.width<=288&&c.height>=20&&c.height<=144)
       &&(p.listObject||[]).every(c=>c.itemContainer.itemCount===c.itemContainer.itemName.length&&c.itemContainer.itemCount<=20&&c.itemContainer.itemName.every(s=>B(s)<=63))
       &&(!p.menuObject||(p.menuObject.menuItems.length<=10&&p.menuObject.menuItems.every(m=>m.itemID&&B(m.itemName)<=32)));
     eq(ok,true,'상자 규칙 지킴: '+name);
@@ -54,11 +55,21 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
   eq(V.menuPage().listObject[0].itemContainer.itemName,V.MENU.map(m=>m.itemName),'앱 메뉴 항목 = 안경 메뉴와 같음');
   { const m=G('main.js');
     eq(/type === OsEventTypeList\.LONG_PRESS_EVENT\)\{ if\(screen !== 'menu' && screen !== 'pair'\)\{ back = screen; screen = 'menu'; draw\(\); \}/.test(m),true,'길게 누르기 → 앱이 메뉴 화면을 띄움(실기기는 신호만 보냄)');
-    eq(/type === OsEventTypeList\.DOUBLE_CLICK_EVENT\) return quit\(\)/.test(m)&&/shutDownPageContainer\(0\)/.test(m),true,'두 번 누르기 → 앱 종료');
+    eq(/DOUBLE_CLICK_EVENT\) return goBack\(\)/.test(m)&&/screen === 'today' \|\| screen === 'pair'\) return quit\(\)/.test(m)&&/shutDownPageContainer\(0\)/.test(m),true,'두 번 누르기 → 뒤로 가기(「오늘」에서는 앱 종료)');
     { const oe=m.slice(m.indexOf('function onEvent('));
-      eq(oe.indexOf('return quit()')<oe.indexOf('if(popupOn && isInput(ev))'),true,'두 번 누르기 종료가 팝업 닫기보다 먼저(팝업 중에도 한 번에 종료)'); }
+      eq(oe.indexOf('return goBack()')<oe.indexOf('if(popupOn && isInput(ev))'),true,'두 번 누르기(뒤로)가 팝업 처리보다 먼저 — 팝업이면 닫기'); }
     eq(/else if\(id === 4\)\{ if\(screen === 'menu'\) screen = back; refresh\(\); \}/.test(m),true,'새로 고침은 앱 메뉴에서만 이전 화면으로, 그 밖에는 지금 화면 유지');
     eq(/const m = MENU\[ev\.listEvent\.currentSelectItemIndex \|\| 0\]; if\(m\) go\(m\.itemID\)/.test(m),true,'메뉴에서 누르면 그 화면으로'); }
+  { const VT={...BV,voc:{...BV.voc,lowMax:3,trend:[{m:'7월',me:4.6,fsg:4.5,low:1,lm:2},{m:'12월',me:4.9,fsg:4.6,low:2,lm:3}]}};
+    check(V.weekChartPage(VT),'그래프: 이번 주');check(V.vocChartPage(VT),'그래프: 만족도');check(V.kpiChartPage(VT),'그래프: KPI');
+    check(V.vocChartPage({voc:{month:'1월',me:{}}}),'그래프: 만족도(추이 없음 → 글자 화면)');check(V.kpiChartPage({kpi:null}),'그래프: KPI(자료 없음 → 안내)');
+    const ids=sc=>V.chartsFor(sc,VT).map(g=>g.id+':'+g.name).join(), imgs=p=>(p.imageObject||[]).map(c=>c.containerID+':'+c.containerName).join();
+    eq([ids('week')===imgs(V.weekChartPage(VT)),ids('voc')===imgs(V.vocChartPage(VT)),ids('kpi')===imgs(V.kpiChartPage(VT))],[true,true,true],'그릴 그래프 = 화면의 이미지 상자(id·이름 일치)');
+    eq(V.chartsFor('voc',VT).every(g=>g.o.w<=288&&g.o.h<=144),true,'그래프 크기 288×144 이하');
+    eq(V.chartsFor('voc',VT)[1].o.title,'내 저점수 건수(그 달 기준)','저점수 기준이 달마다 다르면 「그 달 기준」');
+    eq(V.chartsFor('voc',{voc:{month:'1월',me:{}}}).length+V.chartsFor('kpi',{kpi:null}).length,0,'자료 없으면 그래프 없음');
+    eq(/'chart\.js'/.test(G('build.js')),true,'꾸러미에 chart.js 포함');
+    eq(/c\.toBlob\(r, 'image\/png'\)/.test(G('chart.js'))&&/updateImageRawData\(\{containerID:g\.id/.test(G('main.js')),true,'캔버스 → PNG → 이미지 상자'); }
   eq(V.MENU.length<=10&&V.MENU.map(m=>m.itemID).sort().join()==='1,2,3,4,5,6,7',true,'메뉴 7개(10개 이하)');
   eq(V.todayRows({}),['오늘 등록된 내 일정이 없습니다'],'일정 없는 날 문구');
   eq(V.todayRows({ev:[{c:'설치',h:'테스트병원A',d:'XN-1000'}],wk:['야간']}),['설치  XN-1000  테스트병원A','근무  야간'],'오늘 줄 = 종류·장비·거래처명, 근무');
