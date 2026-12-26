@@ -6,7 +6,7 @@ import { pairPage, notePage, todayPage, reqPage, reqDetail, stepPage, DEMO } fro
 
 export const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbz7izko86Cm1Gz_aLuwirQqjiZKsywJdh_YyjcXIYppHPcYRiyHjKnNBMco2dF3lsk/exec';
 const TOK_KEY = 'fsp-g2-tok', REFRESH_MS = 10 * 60 * 1000;
-let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0;
+let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0, pairGen = 0;
 const log = m => { const el = document.getElementById('st'); if(el) el.textContent = m; };
 
 async function api(body){
@@ -35,20 +35,26 @@ async function refresh(){
   if(screen !== 'step') await draw();
 }
 async function pair(){
-  clearInterval(pairing); data = null;
+  const gen = ++pairGen; clearTimeout(pairing); data = null;   // 새 연결을 시작하면 예전 확인 응답은 버린다
   let c = null;
-  try{ c = await api({type:'g2code'}); }catch(e){ await show(notePage('연결 안 됨', '휴대폰 인터넷을 확인해 주세요.')); return; }
+  try{ c = await api({type:'g2code'}); }catch(e){ if(gen === pairGen) await show(notePage('연결 안 됨', '휴대폰 인터넷을 확인해 주세요.')); return; }
+  if(gen !== pairGen) return;
   if(!c.ok){ await show(notePage('코드를 받지 못함', c.err || '잠시 뒤 다시 열어 주세요.')); return; }
   await show(pairPage(c.code));
   log('안경에 보이는 코드를 휴대폰 FS Portal 설정 → G2 안경 연결에 넣으세요.');
-  pairing = setInterval(async () => {
+  // 확인 요청은 한 번에 하나만: 응답이 온 뒤에 다음 확인을 3초 뒤로 예약(느린 응답이 겹치지 않게)
+  const tick = async () => {
+    if(gen !== pairGen) return;
     const left = Math.max(0, Math.round((c.exp - Date.now()) / 1000));
-    if(!left){ clearInterval(pairing); return pair(); }
-    let k = null; try{ k = await api({type:'g2claim', code:c.code, pid:c.pid, ua:'G2'}); }catch(e){ return; }
-    if(k && k.ok && k.token){ clearInterval(pairing); await bridge.setLocalStorage(TOK_KEY, k.token); screen = 'today'; await refresh(); }
-    else if(k && !k.ok){ clearInterval(pairing); return pair(); }
-    else await bridge.textContainerUpgrade({containerID:5, containerName:'foot', content:'남은 시간 ' + Math.floor(left/60) + ':' + String(left%60).padStart(2,'0')});
-  }, 3000);
+    if(!left) return pair();
+    let k = null; try{ k = await api({type:'g2claim', code:c.code, pid:c.pid, ua:'G2'}); }catch(e){ k = null; }
+    if(gen !== pairGen) return;
+    if(k && k.ok && k.token){ pairGen++; await bridge.setLocalStorage(TOK_KEY, k.token); screen = 'today'; return refresh(); }
+    if(k && !k.ok) return pair();
+    await bridge.textContainerUpgrade({containerID:5, containerName:'foot', content:'남은 시간 ' + Math.floor(left/60) + ':' + String(left%60).padStart(2,'0')});
+    pairing = setTimeout(tick, 3000);
+  };
+  pairing = setTimeout(tick, 3000);
 }
 function onEvent(ev){
   if(ev.menuItemClickEvent){

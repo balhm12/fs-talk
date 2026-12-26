@@ -202,14 +202,14 @@ function link_(req){
 const G2_PAIR_MS = 5*60*1000, G2_TOK_MS = 30*864e5;
 function g2Hash_(s){ return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8).map(function(b){ return ('0'+(b & 255).toString(16)).slice(-2); }).join(''); }
 function g2Secret_(){ return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g,''); }
-function g2Hit_(k, max, sec){ const c = CacheService.getScriptCache(), n = +(c.get(k)||0); if(n >= max) return false; c.put(k, String(n+1), sec); return true; }
+function g2Hit_(k, max, sec){ const c = CacheService.getScriptCache(), kk = k + ':' + Math.floor(Date.now() / (sec*1000)), n = +(c.get(kk)||0); if(n >= max) return false; c.put(kk, String(n+1), sec); return true; }   // 고정 구간(요청마다 만료를 늘리지 않음)
 function g2Admin_(uid){ const u = db_('talk/users/'+uid); return (u && u.status === 'approved' && db_('talk/admins/'+uid) === true) ? u : null; }
 /** 이 사람(팀_이름)이 지금도 승인된 관리자 기기를 하나라도 갖고 있는지 */
 function g2PersonOk_(p){
   const users = db_('talk/users') || {}, admins = db_('talk/admins') || {};
   return Object.keys(admins).some(function(id){ const u = users[id]; return admins[id] === true && u && u.status === 'approved' && (u.team + '_' + u.name) === p; });
 }
-function g2Phone_(s){ return String(s||'').replace(/(\+?82[-.\s]?)?0\d{1,2}[-.\s)]{0,2}\d{3,4}[-.\s]?\d{4}/g,'☎').replace(/\b1[5-9]\d{2}[-.\s]?\d{4}\b/g,'☎'); }
+function g2Phone_(s){ return String(s||'').replace(/(?:\+?82[-.\s]?(?:\(0\)[-.\s]?|0)?|(?<!\d)0)\d{1,2}[-.\s)]{0,2}\d{3,4}[-.\s]?\d{4}(?!\d)/g,'☎').replace(/(?<!\d)1[5-9]\d{2}[-.\s]?\d{4}(?!\d)/g,'☎'); }   // 010-…, 02-…, +82-10-…, +82(0)10-…, 1588-…
 /* 안경: 코드 받기(로그인 없음 — 전체 10분에 20번) */
 function g2Code_(req){
   if(!g2Hit_('g2c:all', 20, 600)) return {ok:false,err:'잠시 뒤 다시 해 주세요',ver:NOTIFY_VER};
@@ -243,7 +243,8 @@ function g2Claim_(req){
   if(!/^\d{6}$/.test(code) || !/^[0-9a-f]{64}$/.test(pid)) return {ok:false,err:'bad request',ver:NOTIFY_VER};
   const pr = db_('talk/g2pair/'+code);
   if(!pr || pr.h !== g2Hash_(pid)) return {ok:false,err:'expired',ver:NOTIFY_VER};
-  if(!pr.p){ if(!(+pr.exp > Date.now())){ dbDelete_('talk/g2pair/'+code); return {ok:false,err:'expired',ver:NOTIFY_VER}; } return {ok:true,wait:true,ver:NOTIFY_VER}; }
+  if(!(+pr.exp > Date.now())){ dbDelete_('talk/g2pair/'+code); return {ok:false,err:'expired',ver:NOTIFY_VER}; }   // 연결됐어도 5분 지나면 토큰 없음
+  if(!pr.p) return {ok:true,wait:true,ver:NOTIFY_VER};
   const tok = g2Secret_(), now = Date.now();
   dbPut_('talk/g2dev/'+g2Hash_(tok), {p:String(pr.p), at:now, exp:now + G2_TOK_MS, by:String(pr.uid||''), ua:String(req.ua||'').slice(0,120)});
   dbDelete_('talk/g2pair/'+code);
@@ -269,7 +270,7 @@ function g2Work_(name, team, day){
   const order = SCH_TEAMS.indexOf(tk) >= 0 ? [tk] : SCH_TEAMS;
   for(let i = 0; i < order.length; i++){
     let e = null; try{ e = schGet_('work-schedule/'+order[i]+'/'+day+'/'+encodeURIComponent(name)); }catch(er){ console.error(er); }
-    if(e) return schLabels_(e);
+    if(e) return schLabels_(e).map(function(x){ return g2Phone_(x).slice(0, 30); });   // 근무 칸 자유 입력에도 전화번호가 있을 수 있음
   }
   return [];
 }
@@ -288,7 +289,7 @@ function g2View_(req){
   const nick = schNick_();
   const EV = schEvents_().filter(function(e){ return e.category !== 'holiday' && schMine_(e, name, nick); });
   const ev = function(day){ return EV.filter(function(e){ return evOn_(e, day); }).slice(0, 8).map(function(e){
-    return {c:SCH_CATK[e.category] || '일정', h:g2Phone_(e.title).slice(0, 24), d:String(e.device||'').slice(0, 16)}; }); };
+    return {c:SCH_CATK[e.category] || '일정', h:g2Phone_(e.title).slice(0, 24), d:g2Phone_(e.device).slice(0, 16)}; }); };
   const t0 = new Date(today + 'T00:00:00+09:00').getTime();
   let rq = [];
   try{

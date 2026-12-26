@@ -118,5 +118,30 @@ eq(/^const NOTIFY_VER = 'v104';/m.test(src),true,'서버 버전 v104');
   eq(/schLabels_\(e\)\.forEach\(function\(s\)\{ add\(nm, s\); \}\)/.test(pick('schDay_')),true,'schDay_ 가 같은 함수를 씀');
   eq(/const mine = function\(e, name\)\{ return schMine_\(e, name, nick\); \};/.test(src),true,'아침 브리핑도 같은 담당 판별');
 }
+
+/* 8) Codex 검토(PR #205) 반영 */
+{
+  const P=['010-1234-5678','02-123-4567','031)123-4567','+82-10-0000-0000','+82 10 1234 5678','+821012345678','+82(0)10-1234-5678','82-2-123-4567','1588-1234','01012345678'];
+  eq(P.map(g2Phone_),P.map(()=>'☎'),'전화번호 형식 모두 지움(국내·국제 +82·대표번호)');
+  const N=['XN-1000','CS-2500','2026-12-28','UF-5000 #12','A병원 3층','10:30','SN 20231234567'];
+  eq(N.map(g2Phone_),N,'장비명·날짜·시각·일련번호는 그대로');
+  reset();
+  const c=g2Code_({});g2Link_({idToken:'tok-adm',code:c.code});DB.talk.g2pair[c.code].exp=Date.now()-1;
+  eq(g2Claim_({code:c.code,pid:c.pid}).err,'expired','연결된 코드라도 5분 지나면 토큰 없음');
+  eq(DB.talk.g2pair[c.code],undefined,'만료된 연결 코드는 지움');
+  reset();
+  const real=Date.now;let t=real();Date.now=()=>t;
+  let n=0;for(let i=0;i<50;i++){ if(g2Hit_('x',40,600)) n++; t+=60e3; }
+  Date.now=real;
+  eq(n,50,'1분에 한 번씩이면 계속 허용(10분 고정 구간 — 요청마다 만료를 늘리지 않음)');
+  let m=0;for(let i=0;i<45;i++) if(g2Hit_('y',40,600)) m++;
+  eq(m,40,'한 구간 안에서는 40번까지');
+  reset();
+  SCH['work-schedule/fss/'+today+'/'+encodeURIComponent('테스트1')]={am1:'회의:거래처 010-9999-8888',am2:'회의:거래처 010-9999-8888'};
+  const c2=g2Code_({});g2Link_({idToken:'tok-adm',code:c2.code});const k2=g2Claim_({code:c2.code,pid:c2.pid});
+  const v2=g2View_({token:k2.token});
+  eq(JSON.stringify(v2).includes('9999'),false,'근무 칸 자유 입력의 전화번호도 지움');
+  eq(v2.wk,['회의 거래처 ☎(오전)'],'근무 문구는 남기고 번호만 ☎');
+}
 if(fail){console.log('\ng2: 실패 '+fail);process.exit(1);}
 console.log('\ng2: 통과');

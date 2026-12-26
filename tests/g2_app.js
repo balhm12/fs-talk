@@ -46,6 +46,9 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
   eq([...new Set(types)],['g2claim','g2code','g2view'],'안경 앱이 부르는 서버 기능은 g2code·g2claim·g2view 뿐');
   eq(/firebase|idToken|localStorage\.|indexedDB/i.test(main.replace(/^\s*\/\/.*$/mg,'')),false,'Firebase·포털 로그인·브라우저 저장소를 쓰지 않음(토큰은 Even 앱 저장소)');
   eq(/setLocalStorage\(TOK_KEY/.test(main)&&/REFRESH_MS = 10 \* 60 \* 1000/.test(main),true,'토큰은 Even 앱 저장소, 10분마다 새로 고침');
+  { const pr=main.slice(main.indexOf('async function pair('),main.indexOf('function onEvent('));
+    eq(/setInterval/.test(pr),false,'연결 확인은 겹치지 않게(setInterval 안 씀)');
+    eq(/pairing = setTimeout\(tick, 3000\)/.test(pr)&&/gen !== pairGen/.test(pr)&&/const gen = \+\+pairGen/.test(pr),true,'응답 뒤 다음 확인 예약 + 연결 세대로 오래된 응답 무시'); }
   eq(JSON.parse(G('package.json')).dependencies['@evenrealities/even_hub_sdk'],'0.0.16','SDK 버전 고정');
   eq(fs.existsSync(path.join(__dirname,'..','g2','package-lock.json')),true,'잠금 파일 있음(자동 업로드가 같은 버전 설치)');
   /* 자동 업로드 작업 */
