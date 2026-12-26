@@ -50,6 +50,15 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
     eq(/2점 이하/.test(tx(V.vocPage({voc:{month:'10월',lowMax:2,me:{n:1}}}))),true,'저점수 기준은 그 달 기준(11월 전 = 2점)');
     eq(/응답 아직 없음/.test(tx(V.vocPage({voc:{month:'12월',me:{n:0}}}))),true,'내 응답 0건이면 「저점수 없음」 대신 「응답 아직 없음」'); }
   { const t=V.kpiPage(BV).textObject.map(x=>x.content); eq([t[1],t[4]],['나 · 2026년 1~11월','FSG · 2026년 11월'],'KPI 화면: 개인·FSG 기간을 줄마다 따로 표시'); }
+  check(V.menuPage(),'앱 메뉴(길게 누르기)');
+  eq(V.menuPage().listObject[0].itemContainer.itemName,V.MENU.map(m=>m.itemName),'앱 메뉴 항목 = 안경 메뉴와 같음');
+  { const m=G('main.js');
+    eq(/type === OsEventTypeList\.LONG_PRESS_EVENT\)\{ if\(screen !== 'menu' && screen !== 'pair'\)\{ back = screen; screen = 'menu'; draw\(\); \}/.test(m),true,'길게 누르기 → 앱이 메뉴 화면을 띄움(실기기는 신호만 보냄)');
+    eq(/type === OsEventTypeList\.DOUBLE_CLICK_EVENT\) return quit\(\)/.test(m)&&/shutDownPageContainer\(0\)/.test(m),true,'두 번 누르기 → 앱 종료');
+    { const oe=m.slice(m.indexOf('function onEvent('));
+      eq(oe.indexOf('return quit()')<oe.indexOf('if(popupOn && isInput(ev))'),true,'두 번 누르기 종료가 팝업 닫기보다 먼저(팝업 중에도 한 번에 종료)'); }
+    eq(/else if\(id === 4\)\{ if\(screen === 'menu'\) screen = back; refresh\(\); \}/.test(m),true,'새로 고침은 앱 메뉴에서만 이전 화면으로, 그 밖에는 지금 화면 유지');
+    eq(/const m = MENU\[ev\.listEvent\.currentSelectItemIndex \|\| 0\]; if\(m\) go\(m\.itemID\)/.test(m),true,'메뉴에서 누르면 그 화면으로'); }
   eq(V.MENU.length<=10&&V.MENU.map(m=>m.itemID).sort().join()==='1,2,3,4,5,6,7',true,'메뉴 7개(10개 이하)');
   eq(V.todayRows({}),['오늘 등록된 내 일정이 없습니다'],'일정 없는 날 문구');
   eq(V.todayRows({ev:[{c:'설치',h:'테스트병원A',d:'XN-1000'}],wk:['야간']}),['설치  XN-1000  테스트병원A','근무  야간'],'오늘 줄 = 종류·장비·거래처명, 근무');
