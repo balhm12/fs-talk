@@ -74,6 +74,9 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
       eq([mn<3.0,mx>=5,Y(3.0)<=136&&Y(3.0)>=22,Y(3.2)<=136],[true,true,true,true],'만족도 평균 3.0·FSG 3.2 도 그림 안(아래 눈금이 값보다 낮게)');
       eq(C.chartRange({bars:[2.1],min:3.5,max:5})[0]<=2.1,true,'정한 아래 눈금보다 낮은 값이 오면 범위를 넓힘');
       eq(C.chartRange({bars:[0,0],min:0})[1]>0,true,'값이 모두 0 이어도 범위 0 이 아님'); }
+    { const m=G('main.js'), sc=m.slice(m.indexOf('async function showCharts('),m.indexOf('function draw('));
+      eq(/bytes = await pngBytes\(c\);\s*if\(gen !== drawGen\) return;/.test(sc)&&/const gen = \+\+drawGen/.test(m),true,'PNG 를 만든 뒤에 화면 세대를 다시 확인하고 보냄(화면이 바뀌면 예전 그래프 버림)');
+      eq(/x\.fillRect\(px - 5, py - 5, 10, 10\); x\.fillStyle = G\.fg; x\.fillRect\(px - 3, py - 3, 6, 6\)/.test(G('chart.js')),true,'점선 값마다 검은 테두리 네모(막대 위에서도·한 달치도 보임)'); }
     eq(/'chart\.js'/.test(G('build.js')),true,'꾸러미에 chart.js 포함');
     eq(/c\.toBlob\(r, 'image\/png'\)/.test(G('chart.js'))&&/updateImageRawData\(\{containerID:g\.id/.test(G('main.js')),true,'캔버스 → PNG → 이미지 상자'); }
   eq(V.MENU.length<=10&&V.MENU.map(m=>m.itemID).sort().join()==='1,2,3,4,5,6,7',true,'메뉴 7개(10개 이하)');

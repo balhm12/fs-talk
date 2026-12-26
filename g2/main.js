@@ -8,7 +8,7 @@ import { pairPage, notePage, todayPage, reqPage, reqDetail, stepPage, DEMO, newR
 
 export const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbz7izko86Cm1Gz_aLuwirQqjiZKsywJdh_YyjcXIYppHPcYRiyHjKnNBMco2dF3lsk/exec';
 const TOK_KEY = 'fsp-g2-tok', SEEN_KEY = 'fsp-g2-seen', REFRESH_MS = 10 * 60 * 1000, POPUP_MS = 6000;
-let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0, pairGen = 0, popupT = 0, popupOn = false, refGen = 0, back = 'today', hist = [];
+let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0, pairGen = 0, popupT = 0, popupOn = false, refGen = 0, back = 'today', hist = [], drawGen = 0;
 const log = m => { const el = document.getElementById('st'); if(el) el.textContent = m; };
 
 async function api(body){
@@ -20,20 +20,22 @@ async function show(p){
   else await bridge.rebuildPageContainer(p);
 }
 /* 380-4: 그래프 화면 — 글자 화면을 띄운 뒤 그래프를 그려 이미지 상자에 보낸다(그사이 화면이 바뀌면 보내지 않음) */
-async function showCharts(sc){
+async function showCharts(sc, gen){
   const pg = sc === 'week' ? weekChartPage(data) : sc === 'voc' ? vocChartPage(data) : kpiChartPage(data);
   await show(pg);
   for(const g of chartsFor(sc, data)){
-    if(screen !== sc) return;
-    try{ const c = g.kind === 'bullet' ? bulletChart(g.o) : barChart(g.o);
-      await bridge.updateImageRawData({containerID:g.id, containerName:g.name, imageData:await pngBytes(c)}); }catch(e){ log('그래프를 그리지 못했습니다: ' + e.message); }
+    if(gen !== drawGen) return;
+    try{ const c = g.kind === 'bullet' ? bulletChart(g.o) : barChart(g.o), bytes = await pngBytes(c);
+      if(gen !== drawGen) return;   // 그리는(PNG 만드는) 사이에 화면이 바뀌었으면 보내지 않음 — 같은 화면을 다시 열어도 예전 그림은 버림
+      await bridge.updateImageRawData({containerID:g.id, containerName:g.name, imageData:bytes}); }catch(e){ log('그래프를 그리지 못했습니다: ' + e.message); }
   }
 }
 function draw(){
+  const gen = ++drawGen;   // 화면을 그릴 때마다 세대 번호 — 늦게 끝난 그래프는 버린다
   if(screen === 'menu') return show(menuPage());
   if(screen === 'req') return show(reqPage(data, Date.now(), sel));
   if(screen === 'step') return show(stepPage(step));
-  if(screen === 'week' || screen === 'voc' || screen === 'kpi') return showCharts(screen);
+  if(screen === 'week' || screen === 'voc' || screen === 'kpi') return showCharts(screen, gen);
   return show(todayPage(data, Date.now()));
 }
 async function refresh(){

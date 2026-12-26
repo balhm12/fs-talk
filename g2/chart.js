@@ -22,7 +22,8 @@ export function barChart(o){
       if(o.fmt) txt(x, o.fmt(v), cx, Math.max(top + 6, Y(v) - 8), 11, G.fg, 'center'); }
     txt(x, o.labels[i], cx, h - 9, 11, i === n - 1 ? G.fg : G.mid, 'center'); });
   if(o.line){ x.strokeStyle = G.fg; x.lineWidth = 2; x.setLineDash([4, 3]); x.beginPath(); let st = false;
-    o.line.forEach((v, i) => { if(v == null) return; const px = left + step * (i + .5); st ? x.lineTo(px, Y(v)) : x.moveTo(px, Y(v)); st = true; }); x.stroke(); x.setLineDash([]); }
+    o.line.forEach((v, i) => { if(v == null) return; const px = left + step * (i + .5); st ? x.lineTo(px, Y(v)) : x.moveTo(px, Y(v)); st = true; }); x.stroke(); x.setLineDash([]);
+    o.line.forEach((v, i) => { if(v == null) return; const px = Math.round(left + step * (i + .5)), py = Math.round(Y(v)); x.fillStyle = G.bg; x.fillRect(px - 5, py - 5, 10, 10); x.fillStyle = G.fg; x.fillRect(px - 3, py - 3, 6, 6); }); }   // 점마다 네모 표시 — 한 달치만 있어도 보이게
   return c;
 }
 /** 목표 대비 막대(불릿) — items:[{label, value, target, max, good:'high'|'low', unit}] */
