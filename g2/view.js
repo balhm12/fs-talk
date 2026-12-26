@@ -3,10 +3,10 @@
 export const W = 576, H = 288;
 export const MENU = [{itemName:'오늘', itemID:1}, {itemName:'내 요청', itemID:2}, {itemName:'이번 주', itemID:5}, {itemName:'만족도', itemID:6}, {itemName:'KPI', itemID:7}, {itemName:'체크리스트(시험)', itemID:3}, {itemName:'새로 고침', itemID:4}];
 
-/** 대략 글자 폭(px) — 한글·한자 18, 대문자 14, 그 밖의 ASCII 12 (넘치지 않게 넉넉히) */
+/** 대략 글자 폭(px) — 한글·한자·W·M 18, 대문자 12, 그 밖의 ASCII 10, 기호 14 (공식 측정값 이상) */
 export function textWidth(s){
   let w = 0;
-  for(const ch of String(s||'')){ const c = ch.codePointAt(0); w += c > 0x2E7F ? 18 : (c >= 65 && c <= 90) ? 14 : c < 128 ? 12 : 18; }
+  for(const ch of String(s||'')){ const c = ch.codePointAt(0); w += c > 0x2E7F ? 18 : 'WMmw'.indexOf(ch) >= 0 ? 18 : (c >= 65 && c <= 90) ? 12 : c < 128 ? 10 : 14; }   // 공식 글꼴 측정(pretext)보다 항상 크게(넘치지 않게)
   return w;
 }
 export const bytes = s => new TextEncoder().encode(String(s||'')).length;
@@ -129,49 +129,56 @@ export function weekPage(v){
     T(5,'hint', 12, 244, 552, 34, '위아래로 넘기기 · 길게: 메뉴 · 두 번: 뒤로', {textColor:1})],
     [L(3,'rows', 8, 40, 560, 162, weekRows(v))]);
 }
-/** ⑥ 고객 만족도 — v.voc = {month, me:{avg,n,low}, team:{...}, fsg:{...}, prev:{avg}, lows:[{h,s}]} (포털 만족도와 같은 저점수 기준) */
+/** ⑥ 고객 만족도 — FSG 전체 관리용(380-5). v.voc = {month, lowMax, fsg:{avg,n,low}, prev:{avg}, teams:[{t,avg,n,low}], lows:[{h,t,s}], trend} */
 const f1 = x => x == null ? '–' : (Math.round(x * 10) / 10).toFixed(1);
 const vline = (lab, o) => lab + '  평균 ' + f1(o && o.avg) + ' · 응답 ' + ((o && o.n) || 0) + ' · 저점수 ' + ((o && o.low) || 0);
+const delta = (a, b) => a != null && b != null && Math.abs(a - b) >= 0.05 ? (a > b ? ' ▲' : ' ▼') + f1(Math.abs(a - b)) : '';
+const vocLines = q => {
+  const f = q.fsg || {}, pv = q.prev || {};
+  const sh = t => String(t).slice(0, 4), T = q.teams || [];
+  const teams = T.map(t => sh(t.t) + ' ' + (t.n ? f1(t.avg) : '–')).join(' · '), tlow = T.map(t => sh(t.t) + ' ' + (t.low || 0)).join(' · ');
+  const lows = (q.lows || []).slice(0, 2).map(x => x.h + ' ' + x.s + '점' + (x.t ? '(' + sh(x.t) + ')' : '')).join(' · ');
+  return {fsg:vline('FSG', f) + delta(f.avg, pv.avg), teams:'평균  ' + (teams || '–'), tlow:'저점수  ' + (tlow || '–'), lows:lows ? '최근  ' + lows : f.n ? '이번 달 저점수 없음' : '이번 달 응답 아직 없음', hasLow:!!lows};
+};
 export function vocPage(v){
   const q = v.voc;
   if(!q) return page([T(1,'head', 12, 4, 552, 34, '고객 만족도', {textColor:3}),
     T(2,'none', 12, 60, 552, 120, '만족도 자료를 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.', {isEventCapture:1})]);   // 자료 없음 ≠ 0건
-  const me = q.me || {}, pv = q.prev || {};
-  const d = me.avg != null && pv.avg != null && Math.abs(me.avg - pv.avg) >= 0.05 ? (me.avg > pv.avg ? ' ▲' : ' ▼') + f1(Math.abs(me.avg - pv.avg)) : '';
-  const lows = (q.lows || []).slice(0, 2).map(x => x.h + ' ' + x.s + '점').join(' · ');
-  const lowTxt = lows ? '최근 저점수  ' + lows : me.n ? '이번 달 내 저점수 없음' : '이번 달 내 응답 아직 없음';
+  const L = vocLines(q);
   return page([
-    T(1,'head', 12, 4, 552, 34, '고객 만족도 · ' + (q.month || ''), {textColor:3}),
-    T(2,'me', 12, 46, 552, 34, vline('나', me) + d, {textColor:4, isEventCapture:1}),
-    T(3,'team', 12, 84, 552, 34, vline('우리 팀', q.team), {textColor:3}),
-    T(4,'fsg', 12, 122, 552, 34, vline('FSG', q.fsg), {textColor:3}),
-    T(5,'low', 12, 166, 552, 34, lowTxt, {textColor:lows ? 4 : 2}),
+    T(1,'head', 12, 4, 552, 34, '고객 만족도 · ' + (q.month || '') + ' · FSG 전체', {textColor:3}),
+    T(2,'fsg', 12, 46, 552, 34, L.fsg, {textColor:4, isEventCapture:1}),
+    T(3,'teams', 12, 84, 552, 34, L.teams, {textColor:3}),
+    T(4,'tlow', 12, 122, 552, 34, L.tlow, {textColor:3}),
+    T(5,'low', 12, 160, 552, 34, L.lows, {textColor:L.hasLow ? 4 : 2}),
     T(6,'hint', 12, 244, 552, 34, '저점수 = 세 문항 중 하나라도 ' + (q.lowMax || 3) + '점 이하(포털과 같은 기준)', {textColor:1})]);
 }
-/** ⑦ KPI — v.kpi = {label, at, me:{score,gi,total,rep,pm,ins,trank,tn}, fsg:{ftfr,rev,mttr,sc}, tg:{ftfr,rev}} (포털에 올라간 결과 그대로) */
+/** ⑦ KPI — FSG 전체 관리용(380-5). v.kpi = {label(FSG 지표 기간), plabel(1인당 점수 기간), at, fsg:{ftfr,rev,mttr,sc,scP}, tg:{ftfr,rev,mttr}, units:[{s,sc,rev,ftfr}]} */
 const okTxt = ok => ok == null ? '' : ok ? ' 달성' : ' 미달';
+const kpiLines = k => {
+  const s = k.fsg || {}, tg = k.tg || {};
+  const ok = (v, t, low) => v == null || t == null ? null : low ? v <= t : v >= t;
+  return {
+    goal:(k.label || '') + '  FTFR ' + f1(s.ftfr) + '% (목표 ' + (tg.ftfr ?? '–') + ')' + okTxt(ok(s.ftfr, tg.ftfr)),
+    rev:'재방문율 ' + f1(s.rev) + '% (목표 ' + (tg.rev ?? '–') + ')' + okTxt(ok(s.rev, tg.rev, true)),
+    mttr:'MTTR ' + (s.mttr == null ? '–' : f1(s.mttr) + '분') + (tg.mttr != null ? ' (목표 ' + tg.mttr + ')' + okTxt(ok(s.mttr, tg.mttr, true)) : ''),
+    sc:(k.plabel || '') + '  1인당 점수 ' + f1(s.sc) + delta(s.sc, s.scP),
+    units:'사무소별 ' + ((k.units || []).map(u => u.s + ' ' + f1(u.sc)).join(' · ') || '–')};
+};
 export function kpiPage(v){
   const k = v.kpi;
   if(!k) return page([T(1,'head', 12, 4, 552, 34, 'KPI', {textColor:3}),
-    T(2,'none', 12, 60, 552, 120, '아직 올라온 KPI 가 없습니다. 관리자 PC 포털에서 「KPI 다시 올리기」를 하면 보입니다.', {isEventCapture:1})]);   // 0건 실적처럼 보이지 않게
-  const m = k.me, s = k.fsg, tg = k.tg || {};
-  const up = k.at ? (new Date(k.at).getMonth() + 1) + '/' + new Date(k.at).getDate() + ' 올림' : '';
-  const meL = m ? '점수 ' + f1(m.score) + (m.trank ? ' · 팀 ' + m.trank + '/' + m.tn + '위' : '') + ' · 보정 지수 ' + f1(m.gi) + okTxt(m.gi == null ? null : m.gi >= 100) : '개인 KPI 없음(대상 아님 또는 아직 안 올라옴)';
-  const cntL = m ? '처리 ' + m.total + '건 · 수리 ' + m.rep + ' · PM ' + m.pm + ' · 설치 ' + m.ins : '';
-  const ft = s ? 'FTFR ' + f1(s.ftfr) + '% (목표 ' + (tg.ftfr ?? '–') + ')' + okTxt(s.ftfr == null || tg.ftfr == null ? null : s.ftfr >= tg.ftfr) + ' · MTTR ' + (s.mttr == null ? '–' : f1(s.mttr) + '분') : 'FSG KPI 아직 없음';
-  const rv = s ? '재방문율 ' + f1(s.rev) + '% (목표 ' + (tg.rev ?? '–') + ')' + okTxt(s.rev == null || tg.rev == null ? null : s.rev <= tg.rev) : '';
-  // 개인(올해 누적)과 FSG(지난달)는 기간이 달라 줄마다 기간을 붙인다
-  return {containerTotalNum:8, menuObject:{menuItems:MENU}, textObject:[
-    T(1,'head', 12, 2, 552, 30, 'KPI' + (up ? ' · ' + up : ''), {textColor:3}),
-    T(2,'meLab', 12, 34, 552, 30, '나 · ' + (k.meLabel || '기간 –'), {textColor:2}),
-    T(3,'me', 12, 62, 552, 30, meL, {textColor:m ? 4 : 2, isEventCapture:1}),
-    T(4,'cnt', 12, 90, 552, 30, cntL || ' ', {textColor:3}),
-    T(5,'fsgLab', 12, 126, 552, 30, 'FSG · ' + (k.fsgLabel || '기간 –'), {textColor:2}),
-    T(6,'ftfr', 12, 154, 552, 30, ft, {textColor:3}),
-    T(7,'rev', 12, 182, 552, 30, rv || ' ', {textColor:3}),
-    T(8,'hint', 12, 244, 552, 34, 'KPI 대시보드 결과 그대로 · 관리자 PC에서 올린 값', {textColor:1})]};
+    T(2,'none', 12, 60, 552, 120, '아직 올라온 KPI 가 없습니다. 관리자 PC 포털에서 「KPI 다시 올리기」를 하면 보입니다.', {isEventCapture:1})]);   // 0 실적처럼 보이지 않게
+  const up = k.at ? (new Date(k.at).getMonth() + 1) + '/' + new Date(k.at).getDate() + ' 올림' : '', L = kpiLines(k);
+  return page([
+    T(1,'head', 12, 4, 552, 34, 'KPI · FSG 전체' + (up ? ' · ' + up : ''), {textColor:3}),
+    T(2,'goal', 12, 40, 552, 32, L.goal, {textColor:4, isEventCapture:1}),
+    T(3,'rev', 12, 72, 552, 32, L.rev, {textColor:3}),
+    T(7,'mttr', 12, 104, 552, 32, L.mttr, {textColor:3}),
+    T(4,'sc', 12, 144, 552, 32, L.sc, {textColor:3}),
+    T(5,'units', 12, 176, 552, 32, L.units, {textColor:3}),
+    T(6,'hint', 12, 244, 552, 34, 'KPI 대시보드 결과 그대로 · 관리자 PC에서 올린 값', {textColor:1})]);
 }
-
 /** 380-3: 길게 누르기 메뉴 — 실기기는 길게 누르기를 앱에 신호로만 보내므로(SDK) 앱이 직접 목록 화면을 띄운다 */
 export function menuPage(){
   return {containerTotalNum:3, textObject:[
@@ -194,32 +201,35 @@ export function weekChartPage(v){
 }
 export function vocChartPage(v){
   const q = v.voc; if(!q || !(q.trend || []).length) return vocPage(v);
-  const me = q.me || {}, lows = (q.lows || []).slice(0, 2).map(x => x.h + ' ' + x.s + '점').join(' · ');
+  const L = vocLines(q);
   return page2([
-    T(1,'head', 12, 2, 552, 30, '고객 만족도 · ' + (q.month || ''), {textColor:3}),
-    T(2,'me', 12, 32, 552, 30, vline('나', me), {textColor:4, isEventCapture:1}),
-    T(3,'team', 12, 60, 552, 30, vline('우리 팀', q.team), {textColor:3}),
-    T(4,'low', 12, 88, 552, 30, lows ? '최근 저점수  ' + lows : me.n ? '이번 달 내 저점수 없음' : '이번 달 내 응답 아직 없음', {textColor:lows ? 4 : 2})],
-    null, [I(5,'vtrend', 4, 122, 284, 144), I(6,'vlow', 290, 122, 282, 144)]);
+    T(1,'head', 12, 0, 552, 28, '고객 만족도 · ' + (q.month || '') + ' · FSG 전체', {textColor:3}),
+    T(2,'fsg', 12, 27, 552, 28, L.fsg, {textColor:4, isEventCapture:1}),
+    T(3,'teams', 12, 54, 552, 28, L.teams, {textColor:3}),
+    T(7,'tlow', 12, 81, 552, 28, L.tlow, {textColor:3}),
+    T(4,'low', 12, 108, 552, 28, L.lows, {textColor:L.hasLow ? 4 : 2})],
+    null, [I(5,'vtrend', 4, 140, 284, 144), I(6,'vlow', 290, 140, 282, 144)]);
 }
 export function kpiChartPage(v){
-  const k = v.kpi; if(!k || (!k.me && !k.fsg)) return kpiPage(v);
-  const m = k.me, up = k.at ? (new Date(k.at).getMonth() + 1) + '/' + new Date(k.at).getDate() + ' 올림' : '';
+  const k = v.kpi; if(!k) return kpiPage(v);
+  const up = k.at ? (new Date(k.at).getMonth() + 1) + '/' + new Date(k.at).getDate() + ' 올림' : '', L = kpiLines(k);
   return page2([
-    T(1,'head', 12, 2, 552, 30, 'KPI' + (up ? ' · ' + up : '') + ' · 나 ' + (k.meLabel || '–'), {textColor:3}),
-    T(2,'me', 12, 32, 552, 30, m ? '점수 ' + f1(m.score) + (m.trank ? ' · 팀 ' + m.trank + '/' + m.tn + '위' : '') + ' · 보정 지수 ' + f1(m.gi) + okTxt(m.gi == null ? null : m.gi >= 100) : '개인 KPI 없음(대상 아님 또는 아직 안 올라옴)', {textColor:m ? 4 : 2, isEventCapture:1}),
-    T(3,'cnt', 12, 60, 552, 30, m ? '처리 ' + m.total + '건 · 수리 ' + m.rep + ' · PM ' + m.pm + ' · 설치 ' + m.ins : ' ', {textColor:3}),
-    T(4,'fsgLab', 12, 88, 552, 30, 'FSG · ' + (k.fsgLabel || '–') + ' · 세로선 = 목표', {textColor:2})],
-    null, [I(5,'kgoal', 4, 122, 284, 144), I(6,'kscore', 290, 122, 282, 144)]);
+    T(1,'head', 12, 0, 552, 28, 'KPI · FSG 전체' + (up ? ' · ' + up : ''), {textColor:3}),
+    T(2,'goal', 12, 27, 552, 28, L.goal, {textColor:4, isEventCapture:1}),
+    T(3,'rev', 12, 54, 552, 28, L.rev, {textColor:3}),
+    T(7,'mttr', 12, 81, 552, 28, L.mttr, {textColor:3}),
+    T(4,'sc', 12, 108, 552, 28, L.sc, {textColor:3})],
+    null, [I(5,'kgoal', 4, 140, 284, 144), I(6,'kunit', 290, 140, 282, 144)]);
 }
 /** 화면별로 그릴 그래프 — main.js 가 chart.js 로 그려 updateImageRawData 로 보낸다 */
 export function chartsFor(screen, v){
   if(screen === 'week' && (v.week || []).length) return [{id:5, name:'wchart', kind:'bar', o:{w:284, h:92, title:'날짜별 내 일정', labels:v.week.map(d => String(d.day).replace(/^.*\((.)\)$/, '$1')), bars:v.week.map(d => (d.ev || []).length), min:0, fmt:x => x ? String(x) : ''}}];
   if(screen === 'voc' && v.voc && (v.voc.trend || []).length){ const tr = v.voc.trend, lm = v.voc.lowMax || 3;
-    return [{id:5, name:'vtrend', kind:'bar', o:{w:284, h:144, title:'내 평균(막대) · FSG(점선)', labels:tr.map(t => t.m), bars:tr.map(t => t.me), line:tr.map(t => t.fsg), min:Math.min(3.5, Math.floor(Math.min(...tr.map(t => t.me ?? 5), ...tr.map(t => t.fsg ?? 5)) * 2) / 2 - 0.5), max:5, fmt:x => (Math.round(x * 10) / 10).toFixed(1)}},
-            {id:6, name:'vlow', kind:'bar', o:{w:282, h:144, title:'내 저점수 건수' + (tr.every(t => (t.lm || lm) === lm) ? '(≤' + lm + '점)' : '(그 달 기준)'), labels:tr.map(t => t.m), bars:tr.map(t => t.low), min:0, max:Math.max(3, ...tr.map(t => t.low || 0)), fmt:x => String(x)}}]; }
-  if(screen === 'kpi' && v.kpi && (v.kpi.me || v.kpi.fsg)){ const s = v.kpi.fsg || {}, tg = v.kpi.tg || {}, m = v.kpi.me || {};
-    return [{id:5, name:'kgoal', kind:'bullet', o:{w:284, h:144, title:'FSG 목표 대비', items:[{label:'FTFR', value:s.ftfr, target:tg.ftfr, max:100, good:'high', unit:'%'}, {label:'재방문율', value:s.rev, target:tg.rev, max:Math.max(10, (tg.rev || 0) * 2), good:'low', unit:'%'}]}},
-            {id:6, name:'kscore', kind:'bullet', o:{w:282, h:144, title:'나 vs 기준', items:[{label:'보정 지수', value:m.gi, target:100, max:150, good:'high'}, {label:'1인당 점수', value:m.score, target:s.sc, max:Math.max(20, (s.sc || 0) * 2), good:'high'}]}}]; }
+    return [{id:5, name:'vtrend', kind:'bar', o:{w:284, h:144, title:'FSG 평균(6개월)', labels:tr.map(t => t.m), bars:tr.map(t => t.fsg), min:Math.min(3.5, Math.floor(Math.min(...tr.map(t => t.fsg ?? 5)) * 2) / 2 - 0.5), max:5, fmt:x => (Math.round(x * 10) / 10).toFixed(1)}},
+            {id:6, name:'vlow', kind:'bar', o:{w:282, h:144, title:'FSG 저점수 건수' + (tr.every(t => (t.lm || lm) === lm) ? '(≤' + lm + '점)' : '(그 달 기준)'), labels:tr.map(t => t.m), bars:tr.map(t => t.low), min:0, max:Math.max(3, ...tr.map(t => t.low || 0)), fmt:x => String(x)}}]; }
+  if(screen === 'kpi' && v.kpi){ const s = v.kpi.fsg || {}, tg = v.kpi.tg || {}, U = v.kpi.units || [];
+    const g = [{id:5, name:'kgoal', kind:'bullet', o:{w:284, h:144, title:'FSG 목표 대비', items:[{label:'FTFR', value:s.ftfr, target:tg.ftfr, max:100, good:'high', unit:'%'}, {label:'재방문율', value:s.rev, target:tg.rev, max:Math.max(10, (tg.rev || 0) * 2), good:'low', unit:'%'}, {label:'MTTR', value:s.mttr, target:tg.mttr, max:Math.max(120, (tg.mttr || 0) * 2), good:'low', unit:'분'}]}}];
+    if(U.length) g.push({id:6, name:'kunit', kind:'bar', o:{w:282, h:144, title:'사무소별 1인당 점수', labels:U.map(u => u.s), bars:U.map(u => u.sc), min:0, max:Math.max(1, ...U.map(u => u.sc || 0)) * 1.2, fmt:x => (Math.round(x * 10) / 10).toFixed(1)}});
+    return g; }
   return [];
 }

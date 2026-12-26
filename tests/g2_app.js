@@ -35,22 +35,25 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
     eq(/\.slice\(0, 50\)/.test(m)&&/SEEN_KEY = 'fsp-g2-seen'/.test(m),true,'본 요청 id 는 Even 앱 저장소에 최근 50개');
     eq(/POPUP_MS = 6000/.test(m)&&/if\(popupOn && isInput\(ev\)\)\{ closePopup\(\); return; \}/.test(m)&&/화면 전환/.test(m),true,'6초 뒤 또는 누르기·밀기로 닫힘(화면 전환 신호는 무시)'); }
   const BV={week:Array.from({length:7},(_,i)=>({day:'12/'+(28+i)+'(월)',ev:[{c:'설치',h:long,d:'XN-1000'},{c:'평가',h:'테스트의원B',d:'CS-2500'}],wk:['교육 신규 장비(오후)']})),team:{inst:7,off:1,scope:'우리 팀'},
-    voc:{month:'12월(진행 중)',me:{avg:4.86,n:12,low:1},team:{avg:4.7,n:58,low:2},fsg:{avg:4.6,n:231,low:6},prev:{avg:4.7},lows:[{h:long,s:3},{h:'테스트병원G',s:2}]},
-    kpi:{meLabel:'2026년 1~11월',fsgLabel:'2026년 11월',at:now,me:{score:12.3,gi:96,total:58,rep:30,pm:18,ins:6,trank:3,tn:11},fsg:{ftfr:88,rev:4.5,mttr:85,sc:11.8},tg:{ftfr:90,rev:4}}};
+    voc:{month:'12월(진행 중)',lowMax:3,fsg:{avg:4.6,n:231,low:6},prev:{avg:4.4},teams:[{t:'WEST',avg:4.7,n:60,low:2},{t:'EAST',avg:4.5,n:55,low:3},{t:'CENTRAL',avg:4.6,n:58,low:0},{t:'SOUTH',avg:null,n:0,low:0}],lows:[{h:long,t:'EAST',s:3},{h:'테스트병원G',t:'WEST',s:2}]},
+    kpi:{label:'2026년 11월',plabel:'2026년 1~11월',at:now,fsg:{ftfr:88,rev:4.5,mttr:95,sc:11.8,scP:11.5},tg:{ftfr:90,rev:4,mttr:90},units:[{s:'WEST',sc:12.1},{s:'EAST',sc:11.3},{s:'대전',sc:12.6},{s:'광주',sc:10.9},{s:'부산',sc:11.7},{s:'대구',sc:12.2}]}};
   check(V.weekPage(BV),'이번 주(7일·긴 이름)');check(V.weekPage({}),'이번 주(빈 주)');
   check(V.vocPage(BV),'만족도');check(V.vocPage({}),'만족도(자료 없음)');
   check(V.kpiPage(BV),'KPI');check(V.kpiPage({}),'KPI(아직 안 올라옴)');
   eq(V.weekRows(BV).length,20,'이번 주 목록은 20줄까지(목록 제한)');
-  eq(V.kpiPage(BV).textObject.map(t=>t.content).join('|').match(/(달성|미달)/g),['미달','미달','미달'],'달성 판정: 보정 지수 100·FTFR 목표 이상·재방문율 목표 이하(포털과 같은 방향)');
-  eq(V.vocPage(BV).textObject[1].content.includes('▲0.2'),true,'만족도 지난달 대비 ▲▼');
+  eq(V.kpiPage(BV).textObject.map(t=>t.content).join('|').match(/(달성|미달)/g),['미달','미달','미달'],'달성 판정: FTFR 목표 이상·재방문율·MTTR 목표 이하(포털과 같은 방향)');
+  eq(V.vocPage(BV).textObject[1].content.includes('▲0.2'),true,'만족도 FSG 지난달 대비 ▲▼');
+  { const tx=p=>p.textObject.map(t=>t.content).join('|');
+    eq(/(^|\|)나 |우리 팀|내 점수|보정 지수|처리 \d+건/.test(tx(V.vocPage(BV))+tx(V.kpiPage(BV))+tx(V.vocChartPage({...BV,voc:{...BV.voc,trend:[{m:'12월',fsg:4.6,low:6,lm:3}]}}))+tx(V.kpiChartPage(BV))),false,'만족도·KPI 화면에 개인·우리 팀 숫자 없음(FSG 전체 관리용)');
+    eq(/평균 WEST 4\.7 · EAST 4\.5 · CENT 4\.6 · SOUT –/.test(tx(V.vocPage(BV)))&&/저점수 WEST 2 · EAST 3/.test(tx(V.vocPage(BV))),true,'만족도 팀별 평균·저점수(응답 없는 팀은 –)');
+    eq(/사무소별 WEST 12\.1 · EAST 11\.3 · 대전 12\.6/.test(tx(V.kpiPage(BV))),true,'KPI 사무소별 1인당 점수');
+    eq(/2026년 11월 FTFR/.test(tx(V.kpiPage(BV)))&&/2026년 1~11월 1인당 점수 11\.8 ▲0\.3/.test(tx(V.kpiPage(BV))),true,'KPI 지표 기간과 1인당 점수 기간을 줄마다 따로'); }
   { const tx=p=>p.textObject.map(t=>t.content).join('|');
     eq(/0건|응답 0|저점수 없음/.test(tx(V.vocPage({voc:null})))||/처리 0건/.test(tx(V.kpiPage({kpi:null}))),false,'자료 없음은 0건이 아니라 안내로(만족도·KPI)');
     eq(/불러오지 못했습니다/.test(tx(V.vocPage({voc:null})))&&/아직 올라온 KPI 가 없습니다/.test(tx(V.kpiPage({kpi:null}))),true,'자료 없음 안내 문구');
-    eq(/개인 KPI 없음/.test(tx(V.kpiPage({kpi:{fsg:{ftfr:92},tg:{ftfr:90}}})))&&!/처리 0건/.test(tx(V.kpiPage({kpi:{fsg:{ftfr:92},tg:{ftfr:90}}}))),true,'개인 KPI 없으면 개인 실적 숫자 안 보임');
-    eq(/보정 지수 99\.6 미달/.test(tx(V.kpiPage({kpi:{me:{gi:99.6,total:1,rep:0,pm:0,ins:0},tg:{}}}))),true,'보정 지수는 소수 한 자리(99.6 → 미달과 일치)');
-    eq(/2점 이하/.test(tx(V.vocPage({voc:{month:'10월',lowMax:2,me:{n:1}}}))),true,'저점수 기준은 그 달 기준(11월 전 = 2점)');
-    eq(/응답 아직 없음/.test(tx(V.vocPage({voc:{month:'12월',me:{n:0}}}))),true,'내 응답 0건이면 「저점수 없음」 대신 「응답 아직 없음」'); }
-  { const t=V.kpiPage(BV).textObject.map(x=>x.content); eq([t[1],t[4]],['나 · 2026년 1~11월','FSG · 2026년 11월'],'KPI 화면: 개인·FSG 기간을 줄마다 따로 표시'); }
+    eq(/FTFR 89\.6% \(목표 90\) 미달/.test(tx(V.kpiPage({kpi:{fsg:{ftfr:89.6},tg:{ftfr:90}}}))),true,'소수 한 자리(89.6 → 미달과 일치)');
+    eq(/2점 이하/.test(tx(V.vocPage({voc:{month:'10월',lowMax:2,fsg:{n:1}}}))),true,'저점수 기준은 그 달 기준(11월 전 = 2점)');
+    eq(/응답 아직 없음/.test(tx(V.vocPage({voc:{month:'12월',fsg:{n:0}}}))),true,'응답 0건이면 「저점수 없음」 대신 「응답 아직 없음」'); }
   check(V.menuPage(),'앱 메뉴(길게 누르기)');
   eq(V.menuPage().listObject[0].itemContainer.itemName,V.MENU.map(m=>m.itemName),'앱 메뉴 항목 = 안경 메뉴와 같음');
   { const m=G('main.js');
@@ -60,18 +63,20 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
       eq(oe.indexOf('return goBack()')<oe.indexOf('if(popupOn && isInput(ev))'),true,'두 번 누르기(뒤로)가 팝업 처리보다 먼저 — 팝업이면 닫기'); }
     eq(/else if\(id === 4\)\{ if\(screen === 'menu'\) screen = back; refresh\(\); \}/.test(m),true,'새로 고침은 앱 메뉴에서만 이전 화면으로, 그 밖에는 지금 화면 유지');
     eq(/const m = MENU\[ev\.listEvent\.currentSelectItemIndex \|\| 0\]; if\(m\) go\(m\.itemID\)/.test(m),true,'메뉴에서 누르면 그 화면으로'); }
-  { const VT={...BV,voc:{...BV.voc,lowMax:3,trend:[{m:'7월',me:4.6,fsg:4.5,low:1,lm:2},{m:'12월',me:4.9,fsg:4.6,low:2,lm:3}]}};
+  { const VT={...BV,voc:{...BV.voc,lowMax:3,trend:[{m:'7월',fsg:4.5,low:1,lm:2},{m:'12월',fsg:4.6,low:2,lm:3}]}};
     check(V.weekChartPage(VT),'그래프: 이번 주');check(V.vocChartPage(VT),'그래프: 만족도');check(V.kpiChartPage(VT),'그래프: KPI');
     check(V.vocChartPage({voc:{month:'1월',me:{}}}),'그래프: 만족도(추이 없음 → 글자 화면)');check(V.kpiChartPage({kpi:null}),'그래프: KPI(자료 없음 → 안내)');
     const ids=sc=>V.chartsFor(sc,VT).map(g=>g.id+':'+g.name).join(), imgs=p=>(p.imageObject||[]).map(c=>c.containerID+':'+c.containerName).join();
     eq([ids('week')===imgs(V.weekChartPage(VT)),ids('voc')===imgs(V.vocChartPage(VT)),ids('kpi')===imgs(V.kpiChartPage(VT))],[true,true,true],'그릴 그래프 = 화면의 이미지 상자(id·이름 일치)');
     eq(V.chartsFor('voc',VT).every(g=>g.o.w<=288&&g.o.h<=144),true,'그래프 크기 288×144 이하');
-    eq(V.chartsFor('voc',VT)[1].o.title,'내 저점수 건수(그 달 기준)','저점수 기준이 달마다 다르면 「그 달 기준」');
+    eq(V.chartsFor('voc',VT)[1].o.title,'FSG 저점수 건수(그 달 기준)','저점수 기준이 달마다 다르면 「그 달 기준」');
+    eq(V.chartsFor('kpi',VT).map(g=>g.name),['kgoal','kunit'],'KPI 그래프 = FSG 목표 대비·사무소별 1인당 점수');
+    eq(V.chartsFor('kpi',VT)[0].o.items.map(i=>[i.label,i.good]),[['FTFR','high'],['재방문율','low'],['MTTR','low']],'목표 대비 방향(FTFR 높을수록, 재방문율·MTTR 낮을수록)');
     eq(V.chartsFor('voc',{voc:{month:'1월',me:{}}}).length+V.chartsFor('kpi',{kpi:null}).length,0,'자료 없으면 그래프 없음');
     { const C=await import(path.join(__dirname,'..','g2','chart.js'));
-      const low={...VT,voc:{...VT.voc,trend:[{m:'11월',me:3.0,fsg:3.2,low:3,lm:3},{m:'12월',me:4.8,fsg:4.6,low:0,lm:3}]}}, o=V.chartsFor('voc',low)[0].o, [mn,mx]=C.chartRange(o);
+      const low={...VT,voc:{...VT.voc,trend:[{m:'11월',fsg:3.0,low:3,lm:3},{m:'12월',fsg:4.6,low:0,lm:3}]}}, o=V.chartsFor('voc',low)[0].o, [mn,mx]=C.chartRange(o);
       const Y=v=>136-(v-mn)/(mx-mn)*(136-22);
-      eq([mn<3.0,mx>=5,Y(3.0)<=136&&Y(3.0)>=22,Y(3.2)<=136],[true,true,true,true],'만족도 평균 3.0·FSG 3.2 도 그림 안(아래 눈금이 값보다 낮게)');
+      eq([mn<3.0,mx>=5,Y(3.0)<=136&&Y(3.0)>=22],[true,true,true],'FSG 평균 3.0 도 그림 안(아래 눈금이 값보다 낮게)');
       eq(C.chartRange({bars:[2.1],min:3.5,max:5})[0]<=2.1,true,'정한 아래 눈금보다 낮은 값이 오면 범위를 넓힘');
       eq(C.chartRange({bars:[0,0],min:0})[1]>0,true,'값이 모두 0 이어도 범위 0 이 아님'); }
     { const m=G('main.js'), sc=m.slice(m.indexOf('async function showCharts('),m.indexOf('function draw('));
