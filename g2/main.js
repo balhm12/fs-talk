@@ -2,7 +2,7 @@
 // 서버: FS Portal 알림 서버(Apps Script)의 g2code·g2claim·g2view 만 쓴다. Firebase·포털 권한 없음.
 // 토큰은 Even 앱 저장소(fsp-g2-tok)에만 둔다. 화면에 띄우는 것: 오늘·내일 내 일정·근무, 내 Slack 요청(전화번호 가림), 시험용 체크리스트.
 import { waitForEvenAppBridge, OsEventTypeList } from './sdk.js';
-import { pairPage, notePage, todayPage, reqPage, reqDetail, stepPage, DEMO, newRequests, popupPage } from './view.js';
+import { pairPage, notePage, todayPage, reqPage, reqDetail, stepPage, DEMO, newRequests, popupPage, weekPage, vocPage, kpiPage } from './view.js';
 
 export const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbz7izko86Cm1Gz_aLuwirQqjiZKsywJdh_YyjcXIYppHPcYRiyHjKnNBMco2dF3lsk/exec';
 const TOK_KEY = 'fsp-g2-tok', SEEN_KEY = 'fsp-g2-seen', REFRESH_MS = 10 * 60 * 1000, POPUP_MS = 6000;
@@ -20,6 +20,9 @@ async function show(p){
 function draw(){
   if(screen === 'req') return show(reqPage(data, Date.now(), sel));
   if(screen === 'step') return show(stepPage(step));
+  if(screen === 'week') return show(weekPage(data));
+  if(screen === 'voc') return show(vocPage(data));
+  if(screen === 'kpi') return show(kpiPage(data));
   return show(todayPage(data, Date.now()));
 }
 async function refresh(){
@@ -99,6 +102,7 @@ function onEvent(ev){
     else if(id === 2){ screen = 'req'; sel = 0; if(data) draw(); }
     else if(id === 3){ screen = 'step'; step = 0; draw(); }
     else if(id === 4) refresh();
+    else if(id === 5 || id === 6 || id === 7){ screen = id === 5 ? 'week' : id === 6 ? 'voc' : 'kpi'; if(data) draw(); }
     return;
   }
   const t = ev.listEvent || ev.textEvent || ev.sysEvent; if(!t) return;
