@@ -2,11 +2,11 @@
 // 서버: FS Portal 알림 서버(Apps Script)의 g2code·g2claim·g2view 만 쓴다. Firebase·포털 권한 없음.
 // 토큰은 Even 앱 저장소(fsp-g2-tok)에만 둔다. 화면에 띄우는 것: 오늘·내일 내 일정·근무, 내 Slack 요청(전화번호 가림), 시험용 체크리스트.
 import { waitForEvenAppBridge, OsEventTypeList } from './sdk.js';
-import { pairPage, notePage, todayPage, reqPage, reqDetail, stepPage, DEMO, newRequests, popupPage, weekPage, vocPage, kpiPage } from './view.js';
+import { pairPage, notePage, todayPage, reqPage, reqDetail, stepPage, DEMO, newRequests, popupPage, weekPage, vocPage, kpiPage, menuPage, MENU } from './view.js';
 
 export const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbz7izko86Cm1Gz_aLuwirQqjiZKsywJdh_YyjcXIYppHPcYRiyHjKnNBMco2dF3lsk/exec';
 const TOK_KEY = 'fsp-g2-tok', SEEN_KEY = 'fsp-g2-seen', REFRESH_MS = 10 * 60 * 1000, POPUP_MS = 6000;
-let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0, pairGen = 0, popupT = 0, popupOn = false, refGen = 0;
+let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0, pairGen = 0, popupT = 0, popupOn = false, refGen = 0, back = 'today';
 const log = m => { const el = document.getElementById('st'); if(el) el.textContent = m; };
 
 async function api(body){
@@ -18,6 +18,7 @@ async function show(p){
   else await bridge.rebuildPageContainer(p);
 }
 function draw(){
+  if(screen === 'menu') return show(menuPage());
   if(screen === 'req') return show(reqPage(data, Date.now(), sel));
   if(screen === 'step') return show(stepPage(step));
   if(screen === 'week') return show(weekPage(data));
@@ -70,7 +71,7 @@ async function pair(){
   try{ c = await api({type:'g2code'}); }catch(e){ if(gen === pairGen) await show(notePage('연결 안 됨', '휴대폰 인터넷을 확인해 주세요.')); return; }
   if(gen !== pairGen) return;
   if(!c.ok){ await show(notePage('코드를 받지 못함', c.err || '잠시 뒤 다시 열어 주세요.')); return; }
-  await show(pairPage(c.code));
+  screen = 'pair'; await show(pairPage(c.code));
   log('안경에 보이는 코드를 휴대폰 FS Portal 설정 → G2 안경 연결에 넣으세요.');
   // 확인 요청은 한 번에 하나만: 응답이 온 뒤에 다음 확인을 3초 뒤로 예약(느린 응답이 겹치지 않게)
   const tick = async () => {
@@ -93,24 +94,37 @@ function isInput(ev){
   const k = evType(t);
   return [OsEventTypeList.CLICK_EVENT, OsEventTypeList.SCROLL_TOP_EVENT, OsEventTypeList.SCROLL_BOTTOM_EVENT, OsEventTypeList.DOUBLE_CLICK_EVENT, OsEventTypeList.LONG_PRESS_EVENT].indexOf(k) >= 0;
 }
+/* 메뉴 항목 → 화면 (안경 자체 메뉴·앱 메뉴 화면 둘 다 여기로) */
+function go(id){
+  if(id === 1) screen = 'today';
+  else if(id === 2){ screen = 'req'; sel = 0; }
+  else if(id === 3){ screen = 'step'; step = 0; }
+  else if(id === 4){ screen = back; refresh(); }
+  else if(id === 5) screen = 'week';
+  else if(id === 6) screen = 'voc';
+  else if(id === 7) screen = 'kpi';
+  if(data || screen === 'step') draw();
+}
+/* 380-3: 두 번 누르기 = 앱 종료(사용자 요청 「터치 두번이면 종료」) */
+async function quit(){ clearInterval(timer); clearTimeout(pairing); clearTimeout(popupT); try{ await bridge.shutDownPageContainer(0); }catch(e){} }
 function onEvent(ev){
   if(popupOn && isInput(ev)){ closePopup(); return; }   // 팝업 중 누르기·밀기 = 닫기(메뉴 열고 닫힐 때 오는 화면 전환 신호는 무시)
   if(ev.menuItemClickEvent){
     if(popupOn){ popupOn = false; clearTimeout(popupT); }
-    const id = ev.menuItemClickEvent.itemID;
-    if(id === 1){ screen = 'today'; if(data) draw(); }
-    else if(id === 2){ screen = 'req'; sel = 0; if(data) draw(); }
-    else if(id === 3){ screen = 'step'; step = 0; draw(); }
-    else if(id === 4) refresh();
-    else if(id === 5 || id === 6 || id === 7){ screen = id === 5 ? 'week' : id === 6 ? 'voc' : 'kpi'; if(data) draw(); }
-    return;
+    return go(ev.menuItemClickEvent.itemID);
   }
   const t = ev.listEvent || ev.textEvent || ev.sysEvent; if(!t) return;
   // 누르기(CLICK_EVENT = 0)는 기본값이라 빠져서 올 수 있음 → 없으면 누르기로 본다
   const type = evType(t);
   if(!isInput(ev)) return;
+  if(type === OsEventTypeList.DOUBLE_CLICK_EVENT) return quit();
+  // 380-3: 길게 누르기 = 메뉴. 실기기는 길게 누르기를 앱에 신호로만 보내고 메뉴를 스스로 열지 않음 → 앱이 메뉴 화면을 띄운다
+  if(type === OsEventTypeList.LONG_PRESS_EVENT){ if(screen !== 'menu' && screen !== 'pair'){ back = screen; screen = 'menu'; draw(); } return; }
+  if(screen === 'menu'){
+    if(ev.listEvent && type === OsEventTypeList.CLICK_EVENT){ const m = MENU[ev.listEvent.currentSelectItemIndex || 0]; if(m) go(m.itemID); }
+    return;
+  }
   if(screen === 'step'){
-    if(type === OsEventTypeList.DOUBLE_CLICK_EVENT){ screen = 'today'; if(data) draw(); return; }
     if(type === OsEventTypeList.SCROLL_BOTTOM_EVENT || type === OsEventTypeList.CLICK_EVENT){ if(step < DEMO.steps.length - 1){ step++; draw(); } return; }
     if(type === OsEventTypeList.SCROLL_TOP_EVENT){ if(step > 0){ step--; draw(); } return; }
   }

@@ -58,7 +58,7 @@ export function todayPage(v, now){
   return page([
     T(1,'head', 12, 4, 552, 34, v.day + '  오늘 일정 ' + n + '건 · 내 요청 ' + open, {textColor:3}),
     T(4,'tom', 12, 200, 552, 34, '내일 ' + (v.day1 || '') + '  ' + (t1.length ? t1.join(' · ') : '일정 없음'), {textColor:3}),
-    T(5,'hint', 12, 244, 552, 34, '길게 누르기: 메뉴 · ' + hm(v.at || now) + ' 기준, 10분마다 새로 고침', {textColor:1})],
+    T(5,'hint', 12, 244, 552, 34, '길게: 메뉴 · 두 번: 종료 · ' + hm(v.at || now) + ' 기준', {textColor:1})],
     [L(3,'rows', 8, 40, 560, 156, todayRows(v))]);
 }
 /** ③ 내 Slack 요청 */
@@ -93,7 +93,7 @@ export function stepPage(i){
     T(2,'pos', 440, 4, 124, 34, (k + 1) + ' / ' + s.length, {textColor:2}),
     T(3,'step', 12, 52, 552, 40, s[k][0], {textColor:4}),
     T(4,'body', 12, 96, 552, 96, s[k][1], {isEventCapture:1}),
-    T(5,'hint', 12, 206, 552, 34, '아래로: 다음 · 위로: 이전 · 두 번 누르기: 오늘', {textColor:3}),
+    T(5,'hint', 12, 206, 552, 34, '아래로: 다음 · 위로: 이전 · 길게: 메뉴', {textColor:3}),
     T(6,'demo', 12, 244, 552, 34, '시험용 가짜 절차 · 실제 실마리 자료 아님', {textColor:1})]);
 }
 
@@ -126,7 +126,7 @@ export function weekPage(v){
   return page([
     T(1,'head', 12, 4, 552, 34, '이번 주 내 일정 ' + n + '건', {textColor:3}),
     T(4,'team', 12, 206, 552, 34, (t.scope || '우리 팀') + ' 이번 주 설치·이전 ' + (t.inst || 0) + '건' + (t.scope === 'FSG' ? '' : ' · 오늘 휴가 ' + (t.off || 0) + '명'), {textColor:3}),
-    T(5,'hint', 12, 244, 552, 34, '위아래로 넘기기 · 길게 누르기: 메뉴', {textColor:1})],
+    T(5,'hint', 12, 244, 552, 34, '위아래로 넘기기 · 길게: 메뉴 · 두 번: 종료', {textColor:1})],
     [L(3,'rows', 8, 40, 560, 162, weekRows(v))]);
 }
 /** ⑥ 고객 만족도 — v.voc = {month, me:{avg,n,low}, team:{...}, fsg:{...}, prev:{avg}, lows:[{h,s}]} (포털 만족도와 같은 저점수 기준) */
@@ -170,4 +170,12 @@ export function kpiPage(v){
     T(6,'ftfr', 12, 154, 552, 30, ft, {textColor:3}),
     T(7,'rev', 12, 182, 552, 30, rv || ' ', {textColor:3}),
     T(8,'hint', 12, 244, 552, 34, 'KPI 대시보드 결과 그대로 · 관리자 PC에서 올린 값', {textColor:1})]};
+}
+
+/** 380-3: 길게 누르기 메뉴 — 실기기는 길게 누르기를 앱에 신호로만 보내므로(SDK) 앱이 직접 목록 화면을 띄운다 */
+export function menuPage(){
+  return {containerTotalNum:3, textObject:[
+    T(1,'head', 12, 4, 552, 30, '메뉴 — 위아래로 고르고 누르기', {textColor:3}),
+    T(3,'hint', 12, 250, 552, 30, '두 번 누르기: 앱 종료', {textColor:1})],
+    listObject:[L(2,'menu', 8, 38, 560, 208, MENU.map(m => m.itemName))]};
 }
