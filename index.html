@@ -2291,7 +2291,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-26.380";
+const APP_VERSION="2026-12-26.381";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -3577,11 +3577,14 @@ function kpiCompute(){
   return kpiP;
 }
 const kpiPkOf=n=>{const p=rosterList().find(x=>x.name===n);return p?personKey(p.team,p.name):null;};
+const kpiInRoster=n=>{const L=rosterList();return !L.length||L.some(x=>x.name===n);};   // 381: 명단을 못 읽었으면(빈 목록) 거르지 않는다
 async function kpiPublish(manual){
   const btn=document.getElementById("kpiPubBtn");if(btn){btn.disabled=true;btn.textContent="계산 중… (30초 정도)";}
   try{const K=await kpiCompute();const at=Date.now();
     const up={};up["kpisvc"]={at,label:String(K.label),plabel:String(K.plabel),prov:!!K.prov,cur:K.cur,prev:K.prev,tg:K.tg,by:me.name,teams:K.teams||null,fsg:K.fsg||null,plabelP:String(K.plabelP||"")};
     let n=0;Object.entries(K.people).forEach(([nm,v])=>{const pk=kpiPkOf(nm);if(!pk)return;n++;up["kpime/"+pk]=Object.assign({at,label:String(K.plabelP),name:nm},v);});
+    // 381: 이번에 올리지 않은 개인 KPI(명단에서 빠진 퇴사자 등)는 지운다 — 남겨 두면 팀장 「팀 KPI · n명」·1인당 값에 섞인다
+    try{const old=(await R("kpime").once("value")).val()||{};Object.keys(old).forEach(k=>{if(!(("kpime/"+k) in up))up["kpime/"+k]=null;});}catch(e){}
     await R("").update(up);try{localStorage.setItem("fstalk-kpi-pub",String(at));}catch(e){}
     if(manual)toast("KPI를 올렸습니다 — FSG 요약 + 개인 "+n+"명");}
   catch(e){kpiErr=e.message;if(manual)toast("KPI 실패: "+e.message);}
@@ -3652,7 +3655,7 @@ function renderKpi(){
     box.appendChild(g);}
   else box.appendChild(el("div","schmsg","아직 올라온 KPI가 없습니다. 관리자가 KPI 대시보드 기준으로 올리면 보입니다."));
   // 팀장: 우리 팀 / 그룹장: 팀별 비교 (개인 KPI를 모아서 — 같은 기준)
-  const role=myRole(),all=kpiAll?Object.values(kpiAll).filter(r=>r&&r.name):[];
+  const role=myRole(),all=kpiAll?Object.values(kpiAll).filter(r=>r&&r.name&&kpiInRoster(r.name)):[];   // 381: 명단에 없는 사람(퇴사자)의 남은 기록은 빼고 센다
   const inTeam=(r,tu)=>String(r.grp||r.team||"").toUpperCase().startsWith(tu);
   if(role==="lead"&&all.length){const A=kpiAgg(all.filter(r=>inTeam(r,myTeamU())));
     if(A){box.appendChild(el("h3","hsub",me.team+" 팀 KPI · "+A.n+"명"));const g=el("div","kpig");const t=(lab,v,sub)=>{const c=el("div","kpit");c.appendChild(el("small",null,lab));c.appendChild(el("b",null,v));if(sub)c.appendChild(el("span","kgoal",sub));g.appendChild(c);};
@@ -5845,7 +5848,7 @@ function renderTeamPage(){
     c3.appendChild(g);if(low.length){const bt=el("button","btn",vocFuTxt(vs.m)+" 확인·조치");bt.onclick=openVocLow;c3.appendChild(bt);}}
   // 3. 팀원 KPI
   const h4=el("div","tsech");h4.appendChild(icEl("chart","",18));h4.appendChild(el("b",null,"팀원 KPI"));b.appendChild(h4);const c4=el("section","tsec");b.appendChild(c4);
-  const all=kpiAll?Object.values(kpiAll).filter(r=>r&&r.name&&(String(r.team||"").toUpperCase()===TU||String(r.grp||"").toUpperCase()===TU)).sort((a,b)=>(b.score||0)-(a.score||0)):[];
+  const all=kpiAll?Object.values(kpiAll).filter(r=>r&&r.name&&kpiInRoster(r.name)&&(String(r.team||"").toUpperCase()===TU||String(r.grp||"").toUpperCase()===TU)).sort((a,b)=>(b.score||0)-(a.score||0)):[];
   if(!all.length)c4.appendChild(el("div","hsoon","올라온 KPI가 없습니다 (관리자 PC에서 「KPI 다시 올리기」)."));
   else{const tb=el("table","kpt");const hr=el("tr");["이름","KPI 점수","직급 보정","건수","고장","PM","설치","MTTR(분)"].forEach(h=>hr.appendChild(el("th",null,h)));tb.appendChild(hr);
     all.forEach(r=>{const tr=el("tr");[r.name,(+r.score||0).toFixed(1),r.gi==null?"–":(+r.gi).toFixed(1),r.total||0,r.rep||0,r.pm||0,r.ins||0,r.mttr==null?"–":(+r.mttr).toFixed(1)].forEach(v=>tr.appendChild(el("td",null,String(v))));tb.appendChild(tr);});
