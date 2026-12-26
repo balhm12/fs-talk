@@ -1,0 +1,112 @@
+// 380: FS Portal G2 안경 화면 — 안경에 보낼 상자 구성만 만든다(SDK·네트워크 없음, node 로 시험 가능).
+// 화면 576×288, 단색, 한글 한 자 18px·줄 27px(공식 글꼴 측정 기준). 상자 12개·글 상자 8개까지, 입력 받는 상자는 하나.
+export const W = 576, H = 288;
+export const MENU = [{itemName:'오늘', itemID:1}, {itemName:'내 요청', itemID:2}, {itemName:'체크리스트(시험)', itemID:3}, {itemName:'새로 고침', itemID:4}];
+
+/** 대략 글자 폭(px) — 한글·한자 18, 대문자 14, 그 밖의 ASCII 12 (넘치지 않게 넉넉히) */
+export function textWidth(s){
+  let w = 0;
+  for(const ch of String(s||'')){ const c = ch.codePointAt(0); w += c > 0x2E7F ? 18 : (c >= 65 && c <= 90) ? 14 : c < 128 ? 12 : 18; }
+  return w;
+}
+export const bytes = s => new TextEncoder().encode(String(s||'')).length;
+/** 폭(px)·바이트(목록 항목은 63바이트까지 — 시뮬레이터·펌웨어 제한)에 맞게 자르고 넘치면 … */
+export function fit(s, px, maxB){
+  s = String(s||'').replace(/\s+/g, ' ').trim(); maxB = maxB || 999;
+  if(textWidth(s) <= px && bytes(s) <= maxB) return s;
+  let out = '';
+  for(const ch of s){ if(textWidth(out + ch + '…') > px || bytes(out + ch + '…') > maxB) break; out += ch; }
+  return out + '…';
+}
+// 높이 60 이상 상자는 여러 줄(안경이 줄바꿈) — 바이트만 자름, 한 줄 상자는 폭에 맞게 자름
+const T = (id, name, x, y, w, h, content, o) => Object.assign({containerID:id, containerName:name, xPosition:x, yPosition:y, width:w, height:h, content:h >= 60 ? fit(content, 1e9, 999) : fit(content, w - 8), isEventCapture:0, zOrderIndex:id}, o||{});
+const L = (id, name, x, y, w, h, items) => ({containerID:id, containerName:name, xPosition:x, yPosition:y, width:w, height:h, isEventCapture:1, zOrderIndex:id,
+  itemContainer:{itemCount:Math.min(items.length, 20), itemWidth:w, isItemSelectBorderEn:1, itemName:items.slice(0, 20).map(s => fit(s, w - 24, 63))}});
+const page = (text, list) => { const o = {containerTotalNum:text.length + (list ? list.length : 0), textObject:text, menuObject:{menuItems:MENU}}; if(list && list.length) o.listObject = list; return o; };
+const hm = t => { const d = new Date(t); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+export function ago(t, now){
+  if(!t) return '';
+  const m = Math.max(0, Math.round((now - t) / 60000));
+  return m < 60 ? m + '분' : m < 24*60 ? Math.floor(m/60) + '시간' : Math.floor(m/1440) + '일';
+}
+
+/** ① 연결: 안경에 코드 */
+export function pairPage(code, left){
+  const c = String(code||'').replace(/(\d{3})(\d{3})/, '$1 $2');
+  return {containerTotalNum:5, textObject:[
+    T(1,'title', 12, 8, 552, 34, 'FS Portal G2 연결', {textColor:3}),
+    T(2,'how1', 12, 56, 552, 34, '휴대폰 FS Portal → 메뉴 → 설정'),
+    T(3,'how2', 12, 90, 552, 34, '→ 「G2 안경 연결」에 이 코드를 넣으세요'),
+    T(4,'code', 12, 140, 552, 40, code ? '코드  ' + c : '코드를 받는 중…', {isEventCapture:1}),
+    T(5,'foot', 12, 236, 552, 34, left || '5분 동안 쓸 수 있습니다', {textColor:2})]};
+}
+/** 한 줄 안내(오류·불러오는 중) */
+export function notePage(title, line){
+  return page([T(1,'title', 12, 8, 552, 34, title, {textColor:3}), T(2,'line', 12, 60, 552, 120, line, {isEventCapture:1})]);
+}
+/** ② 오늘 — v: 서버 g2view 응답 */
+export function todayRows(v){
+  const rows = [];
+  (v.ev || []).forEach(e => rows.push([e.c, e.d, e.h].filter(Boolean).join('  ')));
+  (v.wk || []).forEach(w => rows.push('근무  ' + w));
+  if(!rows.length) rows.push('오늘 등록된 내 일정이 없습니다');
+  return rows.slice(0, 12);
+}
+export function todayPage(v, now){
+  const n = (v.ev || []).length, open = (v.rq || []).filter(r => r.s !== 'done').length;
+  const t1 = (v.ev1 || []).map(e => e.c + ' ' + (e.h || e.d || '')).concat(v.wk1 || []);
+  return page([
+    T(1,'head', 12, 4, 552, 34, v.day + '  오늘 일정 ' + n + '건 · 내 요청 ' + open, {textColor:3}),
+    T(4,'tom', 12, 200, 552, 34, '내일 ' + (v.day1 || '') + '  ' + (t1.length ? t1.join(' · ') : '일정 없음'), {textColor:3}),
+    T(5,'hint', 12, 244, 552, 34, '길게 누르기: 메뉴 · ' + hm(v.at || now) + ' 기준, 10분마다 새로 고침', {textColor:1})],
+    [L(3,'rows', 8, 40, 560, 156, todayRows(v))]);
+}
+/** ③ 내 Slack 요청 */
+const ST = {doing:'● 진행', 'new':'● 새 요청', done:'○ 완료'};
+export function reqRows(v, now){
+  const rq = v.rq || [];
+  if(!rq.length) return ['진행 중인 내 요청이 없습니다'];
+  return rq.map(r => ST[r.s] + '  ' + [r.h, r.x].filter(Boolean).join(' ') + '  ' + ago(r.t, now));
+}
+export function reqDetail(r){ return r ? [r.h, r.x].filter(Boolean).join(' · ') : ''; }
+export function reqPage(v, now, sel){
+  const rq = v.rq || [], cnt = s => rq.filter(r => r.s === s).length;
+  return page([
+    T(1,'head', 12, 4, 552, 34, '내 요청  진행 ' + cnt('doing') + ' · 새 ' + cnt('new') + ' · 오늘 완료 ' + cnt('done'), {textColor:3}),
+    T(4,'detail', 12, 176, 552, 62, reqDetail(rq[sel || 0]) || '눌러서 고르면 여기에 자세히', {}),
+    T(5,'hint', 12, 244, 552, 34, '보기 전용 · 처리는 휴대폰 FS Portal 에서', {textColor:1})],
+    [L(3,'rows', 8, 40, 560, 130, reqRows(v, now))]);
+}
+/** ④ 조치 체크리스트 — 시험용 가짜 절차(실제 실마리 자료 아님) */
+export const DEMO = {title:'시험 에러 E-101  흡인 압력 이상', steps:[
+  ['전원과 경고 표시 확인', '화면의 에러 번호와 발생 시각을 적는다.'],
+  ['시약·세척액 잔량 확인', '비어 있으면 교체하고 다시 시도한다.'],
+  ['튜브 연결부 누액 확인', '흡인 노즐 아래 연결부를 눌러 새는지 본다. 젖어 있으면 4단계로.'],
+  ['연결부 다시 체결', '손으로 끝까지 돌려 잠근 뒤 물기를 닦는다.'],
+  ['흡인 동작 시험', '서비스 메뉴에서 흡인 시험을 한 번 돌린다.'],
+  ['결과 확인', '같은 에러가 다시 나면 부품 교체를 검토한다.'],
+  ['기록 남기기', '조치 내용을 휴대폰에서 기록한다.']]};
+export function stepPage(i){
+  const s = DEMO.steps, k = Math.max(0, Math.min(s.length - 1, i|0));
+  return page([
+    T(1,'head', 12, 4, 420, 34, DEMO.title, {textColor:3}),
+    T(2,'pos', 440, 4, 124, 34, (k + 1) + ' / ' + s.length, {textColor:2}),
+    T(3,'step', 12, 52, 552, 40, s[k][0], {textColor:4}),
+    T(4,'body', 12, 96, 552, 96, s[k][1], {isEventCapture:1}),
+    T(5,'hint', 12, 206, 552, 34, '아래로: 다음 · 위로: 이전 · 두 번 누르기: 오늘', {textColor:3}),
+    T(6,'demo', 12, 244, 552, 34, '시험용 가짜 절차 · 실제 실마리 자료 아님', {textColor:1})]);
+}
+
+/** 새 요청 팝업 — 앱이 열려 있을 때 새로 고침에서 처음 보는 내 요청(완료 아님)이 생기면 몇 초 띄운다 */
+export function newRequests(rq, seen){
+  const known = new Set(seen || []);
+  return (rq || []).filter(r => r && r.id && r.s !== 'done' && !known.has(r.id));
+}
+export function popupPage(list){
+  const r = list[0] || {}, more = list.length > 1 ? ' · 첫 번째(나머지는 내 요청에서)' : '';
+  return {containerTotalNum:4, textObject:[
+    T(1,'head', 12, 8, 552, 34, '● 새 요청 ' + list.length + '건' + more, {textColor:4}),
+    T(2,'who', 12, 56, 552, 34, r.h || '거래처 정보 없음', {textColor:4}),
+    T(3,'body', 12, 96, 552, 110, r.x || '', {isEventCapture:1}),
+    T(4,'hint', 12, 244, 552, 34, '누르면 닫기 · 몇 초 뒤 저절로 닫힘', {textColor:2})]};
+}

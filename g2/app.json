@@ -1,0 +1,17 @@
+{
+  "package_id": "com.fsportal.today",
+  "edition": "202601",
+  "name": "FS Portal",
+  "version": "0.1.0",
+  "min_app_version": "2.2.10",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "FS Portal 서버에서 오늘 일정과 내 요청 요약을 받기 위해 씁니다.",
+      "whitelist": ["https://script.google.com", "https://script.googleusercontent.com"]
+    }
+  ],
+  "supported_languages": ["ko"]
+}

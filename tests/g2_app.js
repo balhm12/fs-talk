@@ -1,0 +1,71 @@
+// 380: G2 안경 앱(g2/) — 화면 상자 제한(SDK·시뮬레이터 규칙)·접속 주소·보안 범위 정적 확인 (가명 데이터, 네트워크 없음)
+// node tests/g2_app.js
+const fs=require('fs'),path=require('path');
+const G=p=>fs.readFileSync(path.join(__dirname,'..','g2',p),'utf8');
+let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;console.log('✗',m,'\n  got',JSON.stringify(a),'\n  exp',JSON.stringify(b));}else console.log('✓',m);};
+(async()=>{
+  const V=await import(path.join(__dirname,'..','g2','view.js'));
+  const B=s=>Buffer.byteLength(String(s),'utf8');
+  /* SDK README·시뮬레이터 규칙: 상자 1~12개, 글 상자 8개까지, 입력 받는 상자 정확히 1개, zOrderIndex 전부·서로 다름, 메뉴 10개·이름 32바이트, 목록 20개·항목 63바이트, 글 999바이트, 화면 안 */
+  const check=(p,name)=>{
+    const all=[].concat(p.textObject||[],p.listObject||[]);
+    const z=all.map(c=>c.zOrderIndex);
+    const ok=p.containerTotalNum===all.length&&all.length>=1&&all.length<=12&&(p.textObject||[]).length<=8
+      &&all.filter(c=>c.isEventCapture===1).length===1&&z.every(v=>typeof v==='number')&&new Set(z).size===z.length
+      &&new Set(all.map(c=>c.containerID)).size===all.length
+      &&all.every(c=>c.xPosition>=0&&c.yPosition>=0&&c.xPosition+c.width<=576&&c.yPosition+c.height<=288)
+      &&(p.textObject||[]).every(c=>B(c.content)<=999&&(c.textColor===undefined||(c.textColor>=0&&c.textColor<=4)))
+      &&(p.listObject||[]).every(c=>c.itemContainer.itemCount===c.itemContainer.itemName.length&&c.itemContainer.itemCount<=20&&c.itemContainer.itemName.every(s=>B(s)<=63))
+      &&(!p.menuObject||(p.menuObject.menuItems.length<=10&&p.menuObject.menuItems.every(m=>m.itemID&&B(m.itemName)<=32)));
+    eq(ok,true,'상자 규칙 지킴: '+name);
+  };
+  const now=Date.now(), long='아주아주긴거래처이름테스트병원부속의원센터'.repeat(3);
+  const v={day:'12/28(월)',day1:'12/29(화)',at:now,ev:Array.from({length:30},(_,i)=>({c:'설치',h:long+i,d:'XN-1000'})),wk:['교육 신규 장비(오후)'],ev1:[{c:'설치',h:'테스트병원C'}],wk1:['야간'],
+    rq:Array.from({length:25},(_,i)=>({s:['doing','new','done'][i%3],h:long,x:'긴 요청 내용 '.repeat(10),t:now-i*600e3}))};
+  check(V.pairPage('482913'),'연결');check(V.notePage('제목','한 줄 '.repeat(200)),'안내');
+  check(V.todayPage(v,now),'오늘(일정 30건·긴 이름)');check(V.todayPage({day:'1/1(목)',at:now},now),'오늘(빈 날)');
+  check(V.reqPage(v,now,3),'내 요청(25건)');check(V.reqPage({rq:[]},now,0),'내 요청(없음)');
+  V.DEMO.steps.forEach((_,i)=>check(V.stepPage(i),'체크리스트 '+(i+1)));
+  check(V.popupPage([{id:'a',s:'new',h:long,x:'긴 요청 내용 '.repeat(40)},{id:'b',s:'doing',h:'테스트의원B'}]),'새 요청 팝업');
+  eq(V.newRequests([{id:'a',s:'new'},{id:'b',s:'doing'},{id:'c',s:'done'},{s:'new'}],['b']).map(r=>r.id),['a'],'새 요청 = 처음 보는 id·완료 아님');
+  eq(V.popupPage([{id:'a',h:'테스트병원A',x:'부품 회신'},{id:'b'}]).textObject[0].content,'● 새 요청 2건 · 첫 번째(나머지는 내 요청에서)','팝업 제목(건수)');
+  { const m=G('main.js');
+    eq(/Array\.isArray\(seen\) \? newRequests\(rq, seen\) : \[\]/.test(m),true,'처음(본 목록 없음)에는 울리지 않고 기준만 저장');
+    eq(/\.slice\(0, 50\)/.test(m)&&/SEEN_KEY = 'fsp-g2-seen'/.test(m),true,'본 요청 id 는 Even 앱 저장소에 최근 50개');
+    eq(/POPUP_MS = 6000/.test(m)&&/if\(popupOn && isInput\(ev\)\)\{ closePopup\(\); return; \}/.test(m)&&/화면 전환/.test(m),true,'6초 뒤 또는 누르기·밀기로 닫힘(화면 전환 신호는 무시)'); }
+  eq(V.todayRows({}),['오늘 등록된 내 일정이 없습니다'],'일정 없는 날 문구');
+  eq(V.todayRows({ev:[{c:'설치',h:'테스트병원A',d:'XN-1000'}],wk:['야간']}),['설치  XN-1000  테스트병원A','근무  야간'],'오늘 줄 = 종류·장비·거래처명, 근무');
+  eq(V.stepPage(99).textObject.find(c=>c.containerName==='pos').content,'7 / 7','체크리스트 범위 밖은 끝 단계');
+  eq(V.stepPage(0).textObject.some(c=>/시험용 가짜 절차/.test(c.content)),true,'체크리스트는 시험용이라고 표시');
+  eq(V.fit('가'.repeat(40),1e9,63).length<=21,true,'목록 항목은 63바이트(한글 약 20자)에서 자름');
+  /* 공식 글꼴 측정(pretext) 기준 한글 18px — 내 폭 계산은 그보다 크게(넘치지 않게) */
+  eq(V.textWidth('오늘 일정 3건')>=113&&V.textWidth('09:30 설치 XN-1000 (A병원)')>=246,true,'폭 계산이 공식 측정값 이상');
+  eq(V.ago(now-7200e3,now),'2시간','지난 시간 표시');
+  /* 접속 주소·권한 */
+  const main=G('main.js'), html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  eq(/export const NOTIFY_URL = '([^']+)'/.exec(main)[1],/const NOTIFY_URL="([^"]+)"/.exec(html)[1],'안경 앱 서버 주소 = 포털 알림 서버와 같음');
+  const app=JSON.parse(G('app.json'));
+  eq([app.package_id,app.entrypoint,app.min_sdk_version,app.supported_languages],['com.fsportal.today','index.html','0.0.16',['ko']],'app.json 기본 항목');
+  eq(app.permissions.map(p=>p.name),['network'],'권한은 네트워크 하나(마이크·카메라·위치 없음)');
+  eq(app.permissions[0].whitelist,['https://script.google.com','https://script.googleusercontent.com'],'접속 허용 = 알림 서버(Apps Script)만');
+  eq(/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/.test(app.package_id)&&app.name.length<=20,true,'package_id·이름 형식');
+  const types=[...main.matchAll(/type:'(\w+)'/g)].map(m=>m[1]).sort();
+  eq([...new Set(types)],['g2claim','g2code','g2view'],'안경 앱이 부르는 서버 기능은 g2code·g2claim·g2view 뿐');
+  eq(/firebase|idToken|localStorage\.|indexedDB/i.test(main.replace(/^\s*\/\/.*$/mg,'')),false,'Firebase·포털 로그인·브라우저 저장소를 쓰지 않음(토큰은 Even 앱 저장소)');
+  eq(/setLocalStorage\(TOK_KEY/.test(main)&&/REFRESH_MS = 10 \* 60 \* 1000/.test(main),true,'토큰은 Even 앱 저장소, 10분마다 새로 고침');
+  { const pr=main.slice(main.indexOf('async function pair('),main.indexOf('function onEvent('));
+    eq(/setInterval/.test(pr),false,'연결 확인은 겹치지 않게(setInterval 안 씀)');
+    eq(/pairing = setTimeout\(tick, 3000\)/.test(pr)&&/gen !== pairGen/.test(pr)&&/const gen = \+\+pairGen/.test(pr),true,'응답 뒤 다음 확인 예약 + 연결 세대로 오래된 응답 무시'); }
+  eq(/const gen = \+\+refGen/.test(main)&&(main.match(/gen !== refGen/g)||[]).length>=4&&/checkNew\(j\.nw \|\| j\.rq\)/.test(main),true,'겹친 새로 고침은 마지막 것만 반영 · 팝업 감지는 nw(8건 제한과 따로)');
+  eq(JSON.parse(G('package.json')).dependencies['@evenrealities/even_hub_sdk'],'0.0.16','SDK 버전 고정');
+  eq(fs.existsSync(path.join(__dirname,'..','g2','package-lock.json')),true,'잠금 파일 있음(자동 업로드가 같은 버전 설치)');
+  /* 자동 업로드 작업 */
+  const wf=fs.readFileSync(path.join(__dirname,'..','.github','workflows','g2-upload.yml'),'utf8');
+  eq(/pull_request/.test(wf),false,'업로드는 PR 에서 돌지 않음(비밀값 보호)');
+  eq(/branches: \[main\]/.test(wf)&&/paths:[\s\S]*'g2\/\*\*'/.test(wf),true,'main 에 g2/ 가 바뀌어 올라갈 때만');
+  eq(/--password-stdin/.test(wf)&&!/--password [^-]/.test(wf),true,'비밀번호는 표준 입력으로만(명령줄·로그에 남기지 않음)');
+  eq(/persist-credentials: false/.test(wf)&&/permissions:\s*\n\s*contents: read/.test(wf),true,'읽기 권한·자격 증명 저장 안 함');
+  eq(/promote "\$VER" --to beta/.test(wf),true,'베타 채널로만 올림(공개 출시는 사람이 포털에서)');
+  if(fail){console.log('\ng2_app: 실패 '+fail);process.exit(1);}
+  console.log('\ng2_app: 통과');
+})().catch(e=>{console.error(e);process.exit(1);});
