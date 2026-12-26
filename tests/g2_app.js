@@ -65,6 +65,7 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
   eq(/branches: \[main\]/.test(wf)&&/paths:[\s\S]*'g2\/\*\*'/.test(wf),true,'main 에 g2/ 가 바뀌어 올라갈 때만');
   eq(/--password-stdin/.test(wf)&&!/--password [^-]/.test(wf),true,'비밀번호는 표준 입력으로만(명령줄·로그에 남기지 않음)');
   eq(/persist-credentials: false/.test(wf)&&/permissions:\s*\n\s*contents: read/.test(wf),true,'읽기 권한·자격 증명 저장 안 함');
+  eq(/rc=0; npx evenhub upload [^\n]*\|\| rc=\$\?/.test(wf),true,'업로드 실패 코드를 받아 처리(bash -e 에서 멈추지 않음 — 처음엔 3 → 새로 만들기)');
   eq(/promote "\$VER" --to beta/.test(wf),true,'베타 채널로만 올림(공개 출시는 사람이 포털에서)');
   if(fail){console.log('\ng2_app: 실패 '+fail);process.exit(1);}
   console.log('\ng2_app: 통과');

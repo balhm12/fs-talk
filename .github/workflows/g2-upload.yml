@@ -51,7 +51,7 @@ jobs:
           fi
           printf '%s' "$EVENHUB_PASSWORD" | npx evenhub login --email "$EVENHUB_EMAIL" --password-stdin --json > /dev/null || { echo "::error::Even Hub 로그인 실패 — 비밀값을 확인해 주세요"; exit 1; }
           cd build
-          npx evenhub upload fs-portal-g2.ehpk -m "FS Portal G2 $VER (자동 업로드)"; rc=$?
+          rc=0; npx evenhub upload fs-portal-g2.ehpk -m "FS Portal G2 $VER (자동 업로드)" || rc=$?   # bash -e 라도 멈추지 않게(3 = 앱 없음 → 새로 만들기)
           if [ $rc -eq 3 ]; then
             echo "처음 올리는 앱 — 새로 만듭니다"
             npx evenhub create fs-portal-g2.ehpk --name "FS Portal" --tagline "오늘 일정·근무·내 요청 (사내 시범판)" --description "FS Portal 사내 시범판. 오늘·내일 내 일정과 근무, 내가 담당인 Slack 요청을 안경에 보여 줍니다. 승인된 관리자가 휴대폰 포털에서 연결해야 열립니다." || exit 1
