@@ -35,7 +35,7 @@ const schEvents_=()=>[
   {id:'c',category:'install',start:today,end:today,title:'남의 일정',device:'UF-5000',assignee:'테스트9'},
   {id:'d',category:'holiday',start:today,end:today,title:'공휴일'}];
 eval([cst('G2_PAIR_MS'),cst('SCH_TEAMS'),cst('SCH_CATK')].join('\n'));
-eval(['g2Hash_','g2Secret_','g2Hit_','g2Admin_','g2PersonOk_','g2Phone_','g2Code_','g2Link_','g2Claim_','g2Devs_','g2Work_','g2View_','schLabels_','schKey_','schNick_','schMine_','evOn_'].map(pick).join('\n'));
+eval(['g2Hash_','g2Secret_','g2Hit_','g2Admin_','g2PersonOk_','g2Phone_','g2Code_','g2Link_','g2Claim_','g2Devs_','g2Work_','g2View_','g2TeamKey_','g2Week_','g2VocLowMax_','g2VocLow_','g2Voc_','g2Kpi_','schLabels_','schKey_','schNick_','schMine_','evOn_'].map(pick).join('\n'));
 
 const reset=()=>{for(const k in CACHE)delete CACHE[k];DB={talk:{users:{'u-adm':{name:'테스트1',team:'FSS Team',status:'approved'},'u-staff':{name:'테스트2',team:'FS WEST',status:'approved'}},admins:{'u-adm':true},
   slack:{req:{
@@ -75,7 +75,7 @@ eq(schCalls.filter(p=>/^work-schedule\/(west|east|central|south|fsom)\//.test(p)
 eq(v.rq.map(r=>[r.s,r.h,r.x]),[['doing','테스트병원A','부품 회신 부탁 ☎ 로 연락'],['new','테스트의원B','야간 점검 요청']],'내 Slack 요청(담당·멘션)만, 진행 먼저, 지난 완료·남의 요청 제외, 전화번호 지움');
 eq(JSON.stringify(v).includes('010-1234'),false,'응답 어디에도 전화번호 없음');
 eq(v.rq.map(r=>r.id),['r1','r2'],'요청마다 id(새 요청 팝업용 — DB 키)');
-eq(['kpi','voc','msgs'].some(w=>JSON.stringify(Object.keys(v)).includes(w)),false,'KPI·만족도·대화 없음');
+eq(['msgs','text','comment'].some(w=>Object.keys(v).includes(w)),false,'대화 내용 없음(KPI·만족도는 380-2 사용자 요청으로 요약만 포함)');
 eq(typeof DB.talk.g2dev[devs[0]].last,'number','마지막 사용 시각 기록');
 eq(g2View_({token:'f'.repeat(64)}).err,'relink','모르는 토큰 거절');
 eq(g2View_({token:'xyz'}).err,'relink','형식이 틀린 토큰 거절');
@@ -109,7 +109,7 @@ eq(lk,5,'코드 넣기는 10분에 5번까지');
 ['g2code','g2claim','g2view','g2link','g2devs'].forEach(t=>eq(src.includes("req.type === '"+t+"'"),true,'doPost 경로 '+t));
 const rules=JSON.parse(require('fs').readFileSync(__dirname+'/../database.rules.json','utf8')).rules;
 eq([rules['.read'],rules['.write'],rules.talk.g2pair,rules.talk.g2dev],[false,false,undefined,undefined],'g2pair·g2dev 는 규칙이 없어 화면에서 읽기·쓰기 불가(서버만)');
-eq(/^const NOTIFY_VER = 'v104';/m.test(src),true,'서버 버전 v104');
+eq(/^const NOTIFY_VER = 'v10[4-9]';/m.test(src),true,'서버 버전 v104 이상');
 
 /* 7) 근무 칸 해석을 함수로 뺀 것 — 예전 schDay_ 결과와 같음 */
 {
@@ -156,6 +156,46 @@ eq(/^const NOTIFY_VER = 'v104';/m.test(src),true,'서버 버전 v104');
   eq(v.rq.some(r=>r.id==='zz'),false,'진행이 많으면 화면 목록에는 새 요청이 안 들어갈 수 있음');
   eq(v.nw[0].id,'zz','팝업용 목록(nw)에는 최근 것부터 — 새 요청이 맨 앞');
   eq([v.nw.length<=30,v.nw.every(r=>r.s!=='done')],[true,true],'팝업용 목록은 완료 아닌 것 30건까지');
+}
+
+/* 10) 380-2 이번 주·만족도·KPI — 포털에 있는 자료를 그대로, 새로 계산하지 않음 */
+{
+  reset();
+  const ym=today.slice(0,7), pmD=new Date(Date.now()-35*864e5), pym=Utilities.formatDate(pmD,'','yyyy-MM');
+  SCH['voc-dashboard/data']={total:{[ym]:40},recs:[
+    {month:ym,fsr:'테스트1',team:'FSS Team',org:'테스트병원A',ts:today+' 10:00',avg:5,q1:5,q2:5,q3:5,comment:'의견 원문은 보내지 않음'},
+    {month:ym,fsr:'테스트1',team:'FSS Team',org:'테스트의원F 02-111-2222',ts:today+' 11:00',avg:3.67,q1:3,q2:4,q3:4,comment:'불만'},
+    {month:ym,fsr:'테스트9',team:'FSS Team',org:'테스트병원H',ts:today,avg:4,q1:4,q2:4,q3:4},
+    {month:ym,fsr:'테스트8',team:'FS WEST',org:'테스트병원I',ts:today,avg:2,q1:2,q2:2,q3:2},
+    {month:pym,fsr:'테스트1',team:'FSS Team',org:'예전',ts:pym+'-10',avg:4,q1:4,q2:4,q3:4}]};
+  DB.talk.kpime={'FSS Team_테스트1':{at:1,label:'2026년 11월',name:'테스트1',score:12.34,gi:104,total:58,rep:30,pm:18,ins:6,trank:3,tn:11,team:'FSS Team'}};
+  DB.talk.kpisvc={at:2,label:'11월',cur:{ftfr:92.1,rev:3.2,mttr:85.4,total:999},tg:{ftfr:90,rev:4,mttr:90},fsg:{sc:11.8}};
+  const c=g2Code_({});g2Link_({idToken:'tok-adm',code:c.code});const k=g2Claim_({code:c.code,pid:c.pid});
+  schCalls=[];const v=g2View_({token:k.token});
+  eq(v.week.length,7,'이번 주 = 오늘부터 7일');
+  eq(v.week[0].ev.map(e=>e.h),['테스트병원A','테스트의원B ☎'],'이번 주 첫날 = 오늘 내 일정');
+  eq(v.week[1].wk,['야간'],'이번 주 둘째 날 근무 칸');
+  eq([v.wk,v.wk1],[v.week[0].wk,v.week[1].wk],'오늘·내일 근무는 이번 주 값을 다시 씀');
+  eq(schCalls.filter(p=>p.startsWith('work-schedule/fss/')&&p.includes(encodeURIComponent('테스트1'))).length,7,'근무 칸은 7일치 한 번씩만 읽음(오늘·내일 중복 없음)');
+  eq(v.team.scope,'FSG','지원 팀은 FSG 전체 설치 건수');
+  eq(v.voc.me,{avg:4.34,n:2,low:1},'만족도 나: 평균·응답·저점수(세 문항 중 3점 이하)');
+  eq([v.voc.team.n,v.voc.fsg.n,v.voc.fsg.low],[3,4,2],'만족도 우리 팀·FSG');
+  eq(v.voc.prev.avg,4,'지난달 내 평균');
+  eq(v.voc.lows,[{h:'테스트의원F ☎',s:3}],'최근 저점수 = 거래처명·점수(전화번호 지움)');
+  eq(JSON.stringify(v).includes('의견 원문')||JSON.stringify(v).includes('불만'),false,'서술형 의견은 보내지 않음');
+  eq(/^\d+월\(진행 중\)$/.test(v.voc.month),true,'이번 달은 「진행 중」 표시');
+  eq(v.kpi.me,{score:12.34,gi:104,total:58,rep:30,pm:18,ins:6,trank:3,tn:11},'KPI 나 = 포털에 올라간 값 그대로');
+  eq(v.kpi.fsg,{ftfr:92.1,rev:3.2,mttr:85.4,sc:11.8},'KPI FSG = kpisvc 그대로');
+  eq(v.kpi.tg,{ftfr:90,rev:4},'KPI 목표');
+  eq([v.kpi.meLabel,v.kpi.fsgLabel],['2026년 11월','11월'],'개인·FSG 기간을 따로(개인 = kpime.label, FSG = kpisvc.label)');
+  schCalls=[];g2View_({token:k.token});
+  eq(schCalls.filter(p=>p==='voc-dashboard/data').length,0,'만족도는 15분 캐시(10분 새로 고침마다 다시 읽지 않음)');
+  delete DB.talk.kpime;delete DB.talk.kpisvc;
+  eq(g2View_({token:k.token}).kpi,null,'KPI 가 아직 안 올라왔으면 null');
+  DB.talk.kpisvc={at:2,label:'2026년 11월',plabelP:'2026년 1~11월',cur:{ftfr:92},tg:{ftfr:90,rev:4}};
+  { const kk=g2View_({token:k.token}).kpi; eq([kk.meLabel,kk.fsgLabel],['2026년 1~11월','2026년 11월'],'개인 KPI 없을 때도 기간이 섞이지 않음'); }
+  eq(g2View_({token:k.token}).kpi.me,null,'개인 KPI 가 없으면 me = null(0건으로 만들지 않음)');
+  eq(v.voc.lowMax,3,'만족도 저점수 기준(이번 달 = 3점)');
 }
 if(fail){console.log('\ng2: 실패 '+fail);process.exit(1);}
 console.log('\ng2: 통과');

@@ -141,7 +141,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v104';
+const NOTIFY_VER = 'v105';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -274,6 +274,55 @@ function g2Work_(name, team, day){
   }
   return [];
 }
+/** 380-2: 근무일정 팀 키(west·east·central·south·fss·fsom) — 모르면 '' */
+function g2TeamKey_(team){ const tk = String(team||'').toLowerCase().replace(/^fs\s+/,'').replace(/\s+team$/,''); return SCH_TEAMS.indexOf(tk) >= 0 ? tk : ''; }
+/** 380-2: 이번 주(오늘부터 7일) — 날짜별 내 일정·근무 + 우리 팀 설치·이전 건수·오늘 휴가 인원 */
+function g2Week_(name, team, EV, now){
+  const tz = 'Asia/Seoul', fmt = function(x, f){ return Utilities.formatDate(x, tz, f); }, wd = function(x){ return '월화수목금토일'.charAt(+fmt(x, 'u') - 1); };
+  const days = [];
+  for(let i = 0; i < 7; i++){ const d = new Date(now.getTime() + i*864e5), day = fmt(d, 'yyyy-MM-dd');
+    days.push({key:day, day:fmt(d, 'M/d') + '(' + wd(d) + ')', ev:EV.mine.filter(function(e){ return evOn_(e, day); }).slice(0, 6).map(EV.row), wk:g2Work_(name, team, day)}); }
+  const tu = String(team||'').toUpperCase(), field = ['FS WEST','FS EAST','FS CENTRAL','FS SOUTH'].indexOf(tu) >= 0;
+  const d0 = days[0].key, d6 = days[6].key;
+  const inst = EV.all.filter(function(e){ return (e.category === 'install' || e.category === 'relocation') && String(e.start||'') <= d6 && String(e.end||e.start||'') >= d0 && (!field || String(e.team||'').toUpperCase() === tu); }).length;
+  let off = 0; const tk = g2TeamKey_(team);
+  if(tk){ let w = {}; try{ w = schGet_('work-schedule/'+tk+'/'+d0) || {}; }catch(er){}
+    Object.keys(w).forEach(function(nm){ const l = schLabels_(w[nm]); if(['휴가','오전휴가','오후휴가'].indexOf(l[0]) >= 0) off++; }); }
+  return {days:days, team:{inst:inst, off:off, scope:field ? '우리 팀' : 'FSG'}};
+}
+/** 380-2: 고객 만족도 요약 — 포털 vocSummary 와 같은 기준(가장 최근 달, 나 = fsr 이름, 팀 = team, 저점수 = vocLow). 서술형 의견은 보내지 않음. 사람마다 15분 캐시 */
+function g2VocLowMax_(ts){ const d = String(ts||'').slice(0,10); return d.length < 10 || d >= '2026-11-01' ? 3 : 2; }
+function g2VocLow_(r){ return Math.min(+r.q1||5, +r.q2||5, +r.q3||5) <= g2VocLowMax_(r.ts); }
+function g2Voc_(name, team){
+  const ck = 'g2voc:' + g2Hash_(team + '_' + name).slice(0, 16), c = CacheService.getScriptCache();
+  try{ const hit = c.get(ck); if(hit) return JSON.parse(hit); }catch(e){}
+  let D = null; try{ D = schGet_('voc-dashboard/data'); }catch(e){ console.error(e); }
+  if(!D || !Array.isArray(D.recs)) return null;
+  const recs = D.recs.filter(function(r){ return r && /^\d{4}-\d{2}$/.test(r.month||''); });
+  const ms = Object.keys(D.total||{}).concat(recs.map(function(r){ return r.month; })).filter(function(x, i, a){ return /^\d{4}-\d{2}$/.test(x) && a.indexOf(x) === i; }).sort();
+  const m = ms[ms.length-1]; if(!m) return null;
+  const pm = ms[ms.length-2], tu = String(team||'').toUpperCase();
+  const R = recs.filter(function(r){ return r.month === m; }), P = pm ? recs.filter(function(r){ return r.month === pm; }) : [];
+  const sum = function(A){ const v = A.map(function(r){ return +r.avg; }).filter(function(x){ return !isNaN(x); });
+    return {avg:v.length ? Math.round(v.reduce(function(a,b){ return a+b; }, 0) / v.length * 100) / 100 : null, n:A.length, low:A.filter(g2VocLow_).length}; };
+  const mine = function(A){ return A.filter(function(r){ return r.fsr === name; }); }, ours = function(A){ return A.filter(function(r){ return String(r.team||'').toUpperCase() === tu; }); };
+  const lows = mine(R).filter(g2VocLow_).sort(function(a, b){ return String(b.ts||'') < String(a.ts||'') ? -1 : 1; }).slice(0, 2)
+    .map(function(r){ return {h:g2Phone_(r.org).slice(0, 16), s:Math.min(+r.q1||5, +r.q2||5, +r.q3||5)}; });
+  const live = m === Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM');
+  const o = {month:(+m.slice(5)) + '월' + (live ? '(진행 중)' : ''), lowMax:g2VocLowMax_(m + '-01'), me:sum(mine(R)), team:sum(ours(R)), fsg:sum(R), prev:{avg:sum(mine(P)).avg}, lows:lows};
+  try{ c.put(ck, JSON.stringify(o), 900); }catch(e){}
+  return o;
+}
+/** 380-2: KPI — 포털에 올라간 결과(talk/kpime/{팀_이름}·talk/kpisvc) 그대로. 계산하지 않음 */
+function g2Kpi_(p){
+  let M = null, S = null; try{ M = db_('talk/kpime/' + encodeURIComponent(p)); }catch(e){} try{ S = db_('talk/kpisvc'); }catch(e){}
+  if(!M && !S) return null;   // 아직 아무 KPI 도 안 올라옴 → 화면이 「–」와 안내(0건 실적처럼 보이지 않게)
+  const n = function(x){ return x == null || isNaN(+x) ? null : +x; }, cur = (S && S.cur) || {}, tg = (S && S.tg) || {};
+  // 기간이 다르다: 개인 KPI = 올해 누적(M.label·S.plabelP), FSG 서비스 지표 = 마지막으로 다 끝난 달(S.label) — 포털 renderKpi 처럼 따로 보냄
+  return {meLabel:String((M && M.label) || (S && S.plabelP) || '').slice(0, 20), fsgLabel:String((S && S.label) || '').slice(0, 20), at:+((M && M.at) || (S && S.at)) || 0,
+    me:M ? {score:n(M.score), gi:n(M.gi), total:+M.total||0, rep:+M.rep||0, pm:+M.pm||0, ins:+M.ins||0, trank:+M.trank||0, tn:+M.tn||0} : null,   // 개인 KPI 대상이 아니거나 아직 없음 = null
+    fsg:S ? {ftfr:n(cur.ftfr), rev:n(cur.rev), mttr:n(cur.mttr), sc:n((S.fsg||{}).sc)} : null, tg:{ftfr:n(tg.ftfr), rev:n(tg.rev)}};
+}
 /* 안경: 오늘 요약 (토큰마다 10분에 40번) */
 function g2View_(req){
   const tok = String(req.token||''); if(!/^[0-9a-f]{64}$/.test(tok)) return {ok:false,err:'relink',ver:NOTIFY_VER};
@@ -287,9 +336,11 @@ function g2View_(req){
   const tmd = new Date(now.getTime() + 864e5), today = fmt(now, 'yyyy-MM-dd'), tom = fmt(tmd, 'yyyy-MM-dd');
   const wd = function(x){ return '월화수목금토일'.charAt(+fmt(x, 'u') - 1); };
   const nick = schNick_();
-  const EV = schEvents_().filter(function(e){ return e.category !== 'holiday' && schMine_(e, name, nick); });
-  const ev = function(day){ return EV.filter(function(e){ return evOn_(e, day); }).slice(0, 8).map(function(e){
-    return {c:SCH_CATK[e.category] || '일정', h:g2Phone_(e.title).slice(0, 24), d:g2Phone_(e.device).slice(0, 16)}; }); };
+  const ALL = schEvents_().filter(function(e){ return e.category !== 'holiday'; });
+  const row = function(e){ return {c:SCH_CATK[e.category] || '일정', h:g2Phone_(e.title).slice(0, 24), d:g2Phone_(e.device).slice(0, 16)}; };
+  const EV = ALL.filter(function(e){ return schMine_(e, name, nick); });
+  const ev = function(day){ return EV.filter(function(e){ return evOn_(e, day); }).slice(0, 8).map(row); };
+  const W7 = g2Week_(name, team, {mine:EV, all:ALL, row:row}, now);   // 380-2: 이번 주(근무 칸은 여기서 한 번만 읽고 오늘·내일에 다시 씀)
   const t0 = new Date(today + 'T00:00:00+09:00').getTime();
   let rq = [], nw = [];
   try{
@@ -306,7 +357,8 @@ function g2View_(req){
   }catch(e){ console.error(e); }
   try{ dbPatch_('talk/g2dev/'+h, {last:Date.now()}); }catch(e){}
   return {ok:true, name:name, day:fmt(now, 'M/d') + '(' + wd(now) + ')', day1:fmt(tmd, 'M/d') + '(' + wd(tmd) + ')', at:Date.now(),
-    ev:ev(today), wk:g2Work_(name, team, today), ev1:ev(tom), wk1:g2Work_(name, team, tom), rq:rq, nw:nw, ver:NOTIFY_VER};
+    ev:ev(today), wk:W7.days[0].wk, ev1:ev(tom), wk1:W7.days[1].wk, rq:rq, nw:nw,
+    week:W7.days.map(function(d){ return {day:d.day, ev:d.ev, wk:d.wk}; }), team:W7.team, voc:g2Voc_(name, team), kpi:g2Kpi_(p), ver:NOTIFY_VER};
 }
 
 /* ---------- 말로 보내기: 음성 → 글자(Groq Whisper) → (명령이면) 보낼 방·내용 나누기(Groq) ----------

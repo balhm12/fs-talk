@@ -1,7 +1,7 @@
 // 380: FS Portal G2 안경 화면 — 안경에 보낼 상자 구성만 만든다(SDK·네트워크 없음, node 로 시험 가능).
 // 화면 576×288, 단색, 한글 한 자 18px·줄 27px(공식 글꼴 측정 기준). 상자 12개·글 상자 8개까지, 입력 받는 상자는 하나.
 export const W = 576, H = 288;
-export const MENU = [{itemName:'오늘', itemID:1}, {itemName:'내 요청', itemID:2}, {itemName:'체크리스트(시험)', itemID:3}, {itemName:'새로 고침', itemID:4}];
+export const MENU = [{itemName:'오늘', itemID:1}, {itemName:'내 요청', itemID:2}, {itemName:'이번 주', itemID:5}, {itemName:'만족도', itemID:6}, {itemName:'KPI', itemID:7}, {itemName:'체크리스트(시험)', itemID:3}, {itemName:'새로 고침', itemID:4}];
 
 /** 대략 글자 폭(px) — 한글·한자 18, 대문자 14, 그 밖의 ASCII 12 (넘치지 않게 넉넉히) */
 export function textWidth(s){
@@ -109,4 +109,65 @@ export function popupPage(list){
     T(2,'who', 12, 56, 552, 34, r.h || '거래처 정보 없음', {textColor:4}),
     T(3,'body', 12, 96, 552, 110, r.x || '', {isEventCapture:1}),
     T(4,'hint', 12, 244, 552, 34, '누르면 닫기 · 몇 초 뒤 저절로 닫힘', {textColor:2})]};
+}
+
+/* ===== 시범판 B (시안): 이번 주 일정 · 고객 만족도 · KPI ===== */
+/** ⑤ 이번 주 — v.week = [{day:'12/28(월)', ev:[{c,h,d}], wk:[...]}], v.team = {inst, off} */
+export function weekRows(v){
+  const rows = [];
+  (v.week || []).forEach(d => {
+    const items = (d.ev || []).map(e => [e.c, e.d, e.h].filter(Boolean).join(' ')).concat((d.wk || []).map(w => '근무 ' + w));
+    if(items.length) items.forEach(t => rows.push(d.day + '  ' + t));
+  });
+  return rows.length ? rows.slice(0, 20) : ['이번 주 등록된 내 일정이 없습니다'];
+}
+export function weekPage(v){
+  const n = (v.week || []).reduce((a, d) => a + (d.ev || []).length, 0), t = v.team || {};
+  return page([
+    T(1,'head', 12, 4, 552, 34, '이번 주 내 일정 ' + n + '건', {textColor:3}),
+    T(4,'team', 12, 206, 552, 34, (t.scope || '우리 팀') + ' 이번 주 설치·이전 ' + (t.inst || 0) + '건' + (t.scope === 'FSG' ? '' : ' · 오늘 휴가 ' + (t.off || 0) + '명'), {textColor:3}),
+    T(5,'hint', 12, 244, 552, 34, '위아래로 넘기기 · 길게 누르기: 메뉴', {textColor:1})],
+    [L(3,'rows', 8, 40, 560, 162, weekRows(v))]);
+}
+/** ⑥ 고객 만족도 — v.voc = {month, me:{avg,n,low}, team:{...}, fsg:{...}, prev:{avg}, lows:[{h,s}]} (포털 만족도와 같은 저점수 기준) */
+const f1 = x => x == null ? '–' : (Math.round(x * 10) / 10).toFixed(1);
+const vline = (lab, o) => lab + '  평균 ' + f1(o && o.avg) + ' · 응답 ' + ((o && o.n) || 0) + ' · 저점수 ' + ((o && o.low) || 0);
+export function vocPage(v){
+  const q = v.voc;
+  if(!q) return page([T(1,'head', 12, 4, 552, 34, '고객 만족도', {textColor:3}),
+    T(2,'none', 12, 60, 552, 120, '만족도 자료를 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.', {isEventCapture:1})]);   // 자료 없음 ≠ 0건
+  const me = q.me || {}, pv = q.prev || {};
+  const d = me.avg != null && pv.avg != null && Math.abs(me.avg - pv.avg) >= 0.05 ? (me.avg > pv.avg ? ' ▲' : ' ▼') + f1(Math.abs(me.avg - pv.avg)) : '';
+  const lows = (q.lows || []).slice(0, 2).map(x => x.h + ' ' + x.s + '점').join(' · ');
+  const lowTxt = lows ? '최근 저점수  ' + lows : me.n ? '이번 달 내 저점수 없음' : '이번 달 내 응답 아직 없음';
+  return page([
+    T(1,'head', 12, 4, 552, 34, '고객 만족도 · ' + (q.month || ''), {textColor:3}),
+    T(2,'me', 12, 46, 552, 34, vline('나', me) + d, {textColor:4, isEventCapture:1}),
+    T(3,'team', 12, 84, 552, 34, vline('우리 팀', q.team), {textColor:3}),
+    T(4,'fsg', 12, 122, 552, 34, vline('FSG', q.fsg), {textColor:3}),
+    T(5,'low', 12, 166, 552, 34, lowTxt, {textColor:lows ? 4 : 2}),
+    T(6,'hint', 12, 244, 552, 34, '저점수 = 세 문항 중 하나라도 ' + (q.lowMax || 3) + '점 이하(포털과 같은 기준)', {textColor:1})]);
+}
+/** ⑦ KPI — v.kpi = {label, at, me:{score,gi,total,rep,pm,ins,trank,tn}, fsg:{ftfr,rev,mttr,sc}, tg:{ftfr,rev}} (포털에 올라간 결과 그대로) */
+const okTxt = ok => ok == null ? '' : ok ? ' 달성' : ' 미달';
+export function kpiPage(v){
+  const k = v.kpi;
+  if(!k) return page([T(1,'head', 12, 4, 552, 34, 'KPI', {textColor:3}),
+    T(2,'none', 12, 60, 552, 120, '아직 올라온 KPI 가 없습니다. 관리자 PC 포털에서 「KPI 다시 올리기」를 하면 보입니다.', {isEventCapture:1})]);   // 0건 실적처럼 보이지 않게
+  const m = k.me, s = k.fsg, tg = k.tg || {};
+  const up = k.at ? (new Date(k.at).getMonth() + 1) + '/' + new Date(k.at).getDate() + ' 올림' : '';
+  const meL = m ? '점수 ' + f1(m.score) + (m.trank ? ' · 팀 ' + m.trank + '/' + m.tn + '위' : '') + ' · 보정 지수 ' + f1(m.gi) + okTxt(m.gi == null ? null : m.gi >= 100) : '개인 KPI 없음(대상 아님 또는 아직 안 올라옴)';
+  const cntL = m ? '처리 ' + m.total + '건 · 수리 ' + m.rep + ' · PM ' + m.pm + ' · 설치 ' + m.ins : '';
+  const ft = s ? 'FTFR ' + f1(s.ftfr) + '% (목표 ' + (tg.ftfr ?? '–') + ')' + okTxt(s.ftfr == null || tg.ftfr == null ? null : s.ftfr >= tg.ftfr) + ' · MTTR ' + (s.mttr == null ? '–' : f1(s.mttr) + '분') : 'FSG KPI 아직 없음';
+  const rv = s ? '재방문율 ' + f1(s.rev) + '% (목표 ' + (tg.rev ?? '–') + ')' + okTxt(s.rev == null || tg.rev == null ? null : s.rev <= tg.rev) : '';
+  // 개인(올해 누적)과 FSG(지난달)는 기간이 달라 줄마다 기간을 붙인다
+  return {containerTotalNum:8, menuObject:{menuItems:MENU}, textObject:[
+    T(1,'head', 12, 2, 552, 30, 'KPI' + (up ? ' · ' + up : ''), {textColor:3}),
+    T(2,'meLab', 12, 34, 552, 30, '나 · ' + (k.meLabel || '기간 –'), {textColor:2}),
+    T(3,'me', 12, 62, 552, 30, meL, {textColor:m ? 4 : 2, isEventCapture:1}),
+    T(4,'cnt', 12, 90, 552, 30, cntL || ' ', {textColor:3}),
+    T(5,'fsgLab', 12, 126, 552, 30, 'FSG · ' + (k.fsgLabel || '기간 –'), {textColor:2}),
+    T(6,'ftfr', 12, 154, 552, 30, ft, {textColor:3}),
+    T(7,'rev', 12, 182, 552, 30, rv || ' ', {textColor:3}),
+    T(8,'hint', 12, 244, 552, 34, 'KPI 대시보드 결과 그대로 · 관리자 PC에서 올린 값', {textColor:1})]};
 }
