@@ -2291,7 +2291,7 @@ html:not([data-theme=dark]) #hreq :focus-visible{outline:2px solid #fff;outline-
 <script>
 (function(){
 "use strict";
-const APP_VERSION="2026-12-22.379";
+const APP_VERSION="2026-12-26.380";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBbjBmVrsJuuWnT-MWpESlLPxzgG9pkueU",
   authDomain:"fs-talk-fa383.firebaseapp.com",
@@ -2605,6 +2605,30 @@ async function openLinkCode(){
   const drop=()=>{clearInterval(linkTimer);R("linkcodes/"+code).remove().catch(()=>{});};
   x.onclick=()=>{drop();closeProfile();};done.onclick=()=>{drop();closeProfile();};
   clearInterval(linkTimer);linkTimer=setInterval(()=>{const r=Math.max(0,Math.round((end-Date.now())/1000));tm.textContent=r?"남은 시간 "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0"):"시간이 지났습니다. 닫고 다시 만들어 주세요.";if(!r){clearInterval(linkTimer);cd.style.opacity=".35";}},500);
+}
+/* 380: G2 안경(Even Realities) 시범판 — 관리자만. 안경에 뜬 6자리 코드를 넣으면 안경 앱이 읽기 전용 토큰(오늘 요약만)을 받는다. 서버 g2link·g2devs */
+async function g2Call(body){const idToken=await auth.currentUser.getIdToken();const res=await fetch(NOTIFY_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({idToken},body))});return res.json();}
+const g2dt=t=>t?new Date(t).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"–";
+async function openG2Link(){
+  if(!me||!isAdmin)return;
+  const c=$("pCard");c.textContent="";c.classList.remove("wide");
+  const x=el("button","x","×");x.setAttribute("aria-label","닫기");x.onclick=closeProfile;c.appendChild(x);
+  c.appendChild(el("h3",null,"G2 안경 연결"));
+  c.appendChild(el("div","pkhint","안경에서 FS Portal 앱을 열면 6자리 코드가 보입니다. 그 코드를 넣으면 안경이 오늘 일정·근무·내 Slack 요청만 볼 수 있어요(30일, 읽기 전용). 내 안경 화면에 보이는 코드만 넣으세요."));
+  const row=el("div","lnkrow");const lb=el("label","vh","안경에 보이는 코드");lb.htmlFor="g2Code";const inp=el("input");inp.id="g2Code";inp.inputMode="numeric";inp.maxLength=7;inp.placeholder="6자리 코드";inp.autocomplete="off";
+  const go1=el("button","btn pri","연결");go1.type="button";row.append(lb,inp,go1);c.appendChild(row);
+  const msg=el("div","pkhint","");msg.setAttribute("role","status");c.appendChild(msg);
+  c.appendChild(el("h3",null,"연결된 안경"));const list=el("div");c.appendChild(list);
+  const load=async()=>{list.textContent="불러오는 중…";try{const j=await g2Call({type:"g2devs"});if(!j.ok){list.textContent=j.err||"불러오지 못했습니다";return;}
+    list.textContent="";if(!j.list.length){list.appendChild(el("div","pkhint","연결된 안경이 없습니다."));return;}
+    j.list.forEach(d=>{const r=el("div","lnkrow");r.appendChild(el("div",null,(d.ua||"G2")+" · 연결 "+g2dt(d.at)+(d.last?" · 마지막 "+g2dt(d.last):"")+" · 만료 "+g2dt(d.exp)));
+      const b=el("button","btn","해제");b.type="button";b.onclick=async()=>{if(!confirm("이 안경 연결을 해제할까요? 안경에서는 다시 코드를 받아야 합니다."))return;b.disabled=true;try{const k=await g2Call({type:"g2devs",op:"revoke",id:d.id});toast(k.ok?"해제했어요.":(k.err||"해제 실패"));}catch(e){toast("해제 실패: "+e.message);}load();};
+      r.appendChild(b);list.appendChild(r);});}catch(e){list.textContent="불러오지 못했습니다: "+e.message;}};
+  go1.onclick=async()=>{const code=inp.value.replace(/\D/g,"");if(code.length!==6){msg.textContent="안경에 보이는 6자리 숫자를 넣어 주세요.";inp.focus();return;}
+    go1.disabled=true;msg.textContent="연결하는 중…";try{const j=await g2Call({type:"g2link",code});msg.textContent=j.ok?"연결했어요. 몇 초 안에 안경에 오늘 화면이 뜹니다.":(j.err||"연결하지 못했습니다");if(j.ok){inp.value="";setTimeout(load,4000);}}catch(e){msg.textContent="연결하지 못했습니다: "+e.message;}go1.disabled=false;};
+  inp.onkeydown=e=>{if(e.key==="Enter")go1.click();};
+  const done=el("button","btn","닫기");done.type="button";done.onclick=closeProfile;c.appendChild(done);
+  $("pOv").hidden=false;inp.focus();load();
 }
 // 378: 근무일정표 특이사항에 그룹장·부문장이 코멘트를 달 수 있게 — 같은 주소(balhm12.github.io)의 근무일정표가 이 표시를 읽어 「코멘트 달기」를 보인다(화면 표시용, 보안 장치 아님)
 function wsRoleSync(){try{const rr=me&&me.status==="approved"&&me.name?(isTop(me.team)?(me.team==="FSG"?"group":"div"):(isAdmin?"admin":"")):"";if(rr){const v=JSON.stringify({r:rr,n:me.name});if(localStorage.getItem("fstalk-role")!==v)localStorage.setItem("fstalk-role",v);}else if(meLoaded)localStorage.removeItem("fstalk-role");}catch(e){}}
@@ -8452,6 +8476,7 @@ function renderSettings(){
   // 보안
   c=setSec(wrap,"보안");const lc=lockCfg();
   setRow(c,"phone","다른 기기 연결","새 휴대폰·PC·브라우저를 승인 없이 내 계정으로 — 6자리 코드",()=>openLinkCode());
+  if(isAdmin)setRow(c,"phone","G2 안경 연결 (시험)","Even Realities G2에 오늘 일정·근무·내 Slack 요청 — 안경에 보이는 6자리 코드",()=>openG2Link());
   setRow(c,"lock","화면 잠금",lc?"켜짐 · PIN"+(lc.cred?" · 생체 인증":"")+" · "+LOCK_DELAY_LABEL[lc.delay||0]:"꺼짐 · 이 기기에서 PIN(지문·얼굴)으로 잠그기",()=>openLockSettings());
   // 바로가기
   c=setSec(wrap,"바로가기");

@@ -1,0 +1,82 @@
+// 380: FS Portal G2 안경 시범판 — Even 앱(휴대폰) 안에서 돌고, 화면은 안경으로 보낸다.
+// 서버: FS Portal 알림 서버(Apps Script)의 g2code·g2claim·g2view 만 쓴다. Firebase·포털 권한 없음.
+// 토큰은 Even 앱 저장소(fsp-g2-tok)에만 둔다. 화면에 띄우는 것: 오늘·내일 내 일정·근무, 내 Slack 요청(전화번호 가림), 시험용 체크리스트.
+import { waitForEvenAppBridge, OsEventTypeList } from './sdk.js';
+import { pairPage, notePage, todayPage, reqPage, reqDetail, stepPage, DEMO } from './view.js';
+
+export const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbz7izko86Cm1Gz_aLuwirQqjiZKsywJdh_YyjcXIYppHPcYRiyHjKnNBMco2dF3lsk/exec';
+const TOK_KEY = 'fsp-g2-tok', REFRESH_MS = 10 * 60 * 1000;
+let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0;
+const log = m => { const el = document.getElementById('st'); if(el) el.textContent = m; };
+
+async function api(body){
+  const r = await fetch(NOTIFY_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)});
+  return r.json();
+}
+async function show(p){
+  if(!started){ await bridge.createStartUpPageContainer(p); started = true; }
+  else await bridge.rebuildPageContainer(p);
+}
+function draw(){
+  if(screen === 'req') return show(reqPage(data, Date.now(), sel));
+  if(screen === 'step') return show(stepPage(step));
+  return show(todayPage(data, Date.now()));
+}
+async function refresh(){
+  const tok = await bridge.getLocalStorage(TOK_KEY);
+  if(!tok) return pair();
+  let j = null;
+  try{ j = await api({type:'g2view', token:tok}); }catch(e){ log('연결 안 됨: ' + e.message); if(!data) await show(notePage('연결 안 됨', '휴대폰 인터넷을 확인해 주세요. 10분 뒤 다시 시도합니다.')); return; }
+  if(!j.ok){
+    if(j.err === 'relink'){ await bridge.setLocalStorage(TOK_KEY, ''); return pair(); }
+    log(j.err || '오류'); if(!data) await show(notePage('불러오지 못함', j.err || '잠시 뒤 다시 시도합니다.')); return;
+  }
+  data = j; log('마지막 새로 고침 ' + new Date().toLocaleTimeString('ko-KR'));
+  if(screen !== 'step') await draw();
+}
+async function pair(){
+  clearInterval(pairing); data = null;
+  let c = null;
+  try{ c = await api({type:'g2code'}); }catch(e){ await show(notePage('연결 안 됨', '휴대폰 인터넷을 확인해 주세요.')); return; }
+  if(!c.ok){ await show(notePage('코드를 받지 못함', c.err || '잠시 뒤 다시 열어 주세요.')); return; }
+  await show(pairPage(c.code));
+  log('안경에 보이는 코드를 휴대폰 FS Portal 설정 → G2 안경 연결에 넣으세요.');
+  pairing = setInterval(async () => {
+    const left = Math.max(0, Math.round((c.exp - Date.now()) / 1000));
+    if(!left){ clearInterval(pairing); return pair(); }
+    let k = null; try{ k = await api({type:'g2claim', code:c.code, pid:c.pid, ua:'G2'}); }catch(e){ return; }
+    if(k && k.ok && k.token){ clearInterval(pairing); await bridge.setLocalStorage(TOK_KEY, k.token); screen = 'today'; await refresh(); }
+    else if(k && !k.ok){ clearInterval(pairing); return pair(); }
+    else await bridge.textContainerUpgrade({containerID:5, containerName:'foot', content:'남은 시간 ' + Math.floor(left/60) + ':' + String(left%60).padStart(2,'0')});
+  }, 3000);
+}
+function onEvent(ev){
+  if(ev.menuItemClickEvent){
+    const id = ev.menuItemClickEvent.itemID;
+    if(id === 1){ screen = 'today'; if(data) draw(); }
+    else if(id === 2){ screen = 'req'; sel = 0; if(data) draw(); }
+    else if(id === 3){ screen = 'step'; step = 0; draw(); }
+    else if(id === 4) refresh();
+    return;
+  }
+  const t = ev.listEvent || ev.textEvent || ev.sysEvent; if(!t) return;
+  // 누르기(CLICK_EVENT = 0)는 기본값이라 빠져서 올 수 있음 → 없으면 누르기로 본다
+  const type = t.eventType === undefined || t.eventType === null ? OsEventTypeList.CLICK_EVENT : (OsEventTypeList.fromJson ? OsEventTypeList.fromJson(t.eventType) : t.eventType);
+  if(screen === 'step'){
+    if(type === OsEventTypeList.DOUBLE_CLICK_EVENT){ screen = 'today'; if(data) draw(); return; }
+    if(type === OsEventTypeList.SCROLL_BOTTOM_EVENT || type === OsEventTypeList.CLICK_EVENT){ if(step < DEMO.steps.length - 1){ step++; draw(); } return; }
+    if(type === OsEventTypeList.SCROLL_TOP_EVENT){ if(step > 0){ step--; draw(); } return; }
+  }
+  if(screen === 'req' && ev.listEvent && type === OsEventTypeList.CLICK_EVENT && data){
+    sel = ev.listEvent.currentSelectItemIndex || 0;
+    bridge.textContainerUpgrade({containerID:4, containerName:'detail', content:reqDetail((data.rq || [])[sel]) || ' '});
+  }
+}
+async function main(){
+  log('Even 앱과 연결하는 중…');
+  bridge = await waitForEvenAppBridge();
+  bridge.onEvenHubEvent(onEvent);
+  await refresh();
+  clearInterval(timer); timer = setInterval(refresh, REFRESH_MS);
+}
+main().catch(e => log('시작 실패: ' + (e && e.message || e)));

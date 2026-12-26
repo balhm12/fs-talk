@@ -1,0 +1,66 @@
+# 380: G2 안경 앱(g2/) 자동 업로드 — main 에 g2/ 가 바뀌어 올라가면 앱 꾸러미를 만들어 Even Hub 베타 채널에 올린다.
+#  · 비밀값(GitHub Secrets): EVENHUB_EMAIL, EVENHUB_PASSWORD — 없으면 업로드를 건너뛴다(꾸러미만 만들어 확인).
+#  · PR 에서는 돌지 않는다(비밀값은 머지된 main 에서만). 공개 출시(심사)는 하지 않는다 — 베타 채널만.
+#  · 버전 = 0.1.<실행 번호>. 같은 실행을 다시 돌려 이미 올라간 버전이면 올리기를 건너뛰고 베타 지정만 한다.
+name: G2 앱 업로드
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'g2/**'
+      - '.github/workflows/g2-upload.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g2-upload
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: g2
+    env:
+      EVENHUB_EMAIL: ${{ secrets.EVENHUB_EMAIL }}
+      EVENHUB_PASSWORD: ${{ secrets.EVENHUB_PASSWORD }}
+      VER: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 설치·꾸러미 만들기
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          G2_VERSION="$VER" node build.js
+          npx evenhub pack build/app.json build/dist -o build/fs-portal-g2.ehpk
+      - name: Even Hub 베타 채널에 올리기
+        run: |
+          set -uo pipefail
+          if [ -z "$EVENHUB_EMAIL" ] || [ -z "$EVENHUB_PASSWORD" ]; then
+            echo "::notice::EVENHUB_EMAIL·EVENHUB_PASSWORD 비밀값이 없어 업로드를 건너뜁니다(꾸러미는 정상)."; exit 0
+          fi
+          printf '%s' "$EVENHUB_PASSWORD" | npx evenhub login --email "$EVENHUB_EMAIL" --password-stdin --json > /dev/null || { echo "::error::Even Hub 로그인 실패 — 비밀값을 확인해 주세요"; exit 1; }
+          cd build
+          npx evenhub upload fs-portal-g2.ehpk -m "FS Portal G2 $VER (자동 업로드)"; rc=$?
+          if [ $rc -eq 3 ]; then
+            echo "처음 올리는 앱 — 새로 만듭니다"
+            npx evenhub create fs-portal-g2.ehpk --name "FS Portal" --tagline "오늘 일정·근무·내 요청 (사내 시범판)" --description "FS Portal 사내 시범판. 오늘·내일 내 일정과 근무, 내가 담당인 Slack 요청을 안경에 보여 줍니다. 승인된 관리자가 휴대폰 포털에서 연결해야 열립니다." || exit 1
+          elif [ $rc -eq 4 ]; then
+            echo "::notice::$VER 은 이미 올라가 있어 올리기를 건너뜁니다"
+          elif [ $rc -ne 0 ]; then
+            echo "::error::업로드 실패(코드 $rc)"; exit 1
+          fi
+          npx evenhub promote "$VER" --to beta || { echo "::error::베타 채널 지정 실패"; exit 1; }
+          npx evenhub testers add "$EVENHUB_EMAIL" > /dev/null 2>&1 || echo "::notice::시험 인원 등록은 이미 되어 있거나 건너뜀"
+          npx evenhub logout > /dev/null 2>&1 || true
+          echo "::notice::FS Portal G2 $VER 을 베타 채널에 올렸습니다. 휴대폰 Even 앱에서 받으세요."

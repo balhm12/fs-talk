@@ -41,6 +41,6 @@ eq(/const SLK_NM=\{\};/.test(html),true,'화면에도 SLK_NM(빈 표)');
   eq(n,4,'바꾼 글 수(방 글 3 + 요청 1)');
   eq(/!opt\.newOnly && !PR\.SLK_MEN_377\)[^\n]*slkMentionFix377_\(\)[^\n]*setProperty\('SLK_MEN_377'/.test(src),true,'한 번만(SLK_MEN_377) 돌고 결과를 남김');
 }
-eq(/^const NOTIFY_VER = 'v103';/m.test(src),true,'서버 버전 v103');
+eq(/^const NOTIFY_VER = 'v1(0[3-9]|[1-9]\d)';/m.test(src),true,'서버 버전 v103 이상');
 if(fail){console.log('\nslack_mention: 실패 '+fail);process.exit(1);}
 console.log('\nslack_mention: 통과');

@@ -1,0 +1,16 @@
+{
+  "name": "fs-portal-g2",
+  "private": true,
+  "type": "module",
+  "description": "FS Portal G2 안경 시범판 (Even Realities Even Hub 앱)",
+  "scripts": {
+    "build": "node build.js",
+    "pack": "node build.js && evenhub pack build/app.json build/dist -o build/fs-portal-g2.ehpk"
+  },
+  "dependencies": {
+    "@evenrealities/even_hub_sdk": "0.0.16"
+  },
+  "devDependencies": {
+    "@evenrealities/evenhub-cli": "0.3.2"
+  }
+}

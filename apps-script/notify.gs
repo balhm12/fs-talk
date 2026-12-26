@@ -57,6 +57,11 @@ function doPost0_(e){
     if(req.type === 'remind') return out_(remind_(req));
     if(req.type === 'voice') return out_(voice_(req));
     if(req.type === 'link') return out_(link_(req));
+    if(req.type === 'g2code') return out_(g2Code_(req));   // 380: G2 안경 시범판
+    if(req.type === 'g2claim') return out_(g2Claim_(req));
+    if(req.type === 'g2view') return out_(g2View_(req));
+    if(req.type === 'g2link') return out_(g2Link_(req));
+    if(req.type === 'g2devs') return out_(g2Devs_(req));
     if(req.type === 'adminsync') return out_(adminSync_(req));
     if(req.type === 'slack') return out_(slackAct_(req));
     if(req.type === 'slackSend') return out_(slackSend_(req));
@@ -136,7 +141,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v103';
+const NOTIFY_VER = 'v104';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -185,6 +190,119 @@ function link_(req){
   if(db_('talk/admins/'+String(lc.uid||'')) === true) dbPut_('talk/admins/'+uid, true);   // v20: 관리자 기기에서 만든 코드면 새 기기도 관리자
   dbDelete_('talk/linkcodes/'+code);   // 한 번 쓰면 끝
   return {ok:true,name:src.name,team:src.team,ver:NOTIFY_VER};
+}
+
+/* ---------- 380: G2 안경(Even Realities) 시범판 — 관리자 한 명용 ----------
+ * 안경 앱에는 Firebase 권한을 주지 않는다. 안경에 뜬 6자리 코드를 휴대폰 포털(관리자)에서 넣으면
+ * 안경 앱이 「읽기 전용 G2 토큰」을 받고, 그 토큰으로 오늘 요약(내 일정·근무·내 Slack 요청)만 받는다.
+ *  - talk/g2pair/{코드} = {h:짝 비밀값 해시, exp, p?:팀_이름, uid?}  — 5분, 한 번만 (규칙상 화면에서 읽기·쓰기 불가, 서버만)
+ *  - talk/g2dev/{토큰 해시} = {p:팀_이름, at, exp, by, ua}         — 30일. 토큰 원문은 저장하지 않음
+ *  - 요약에는 거래처명이 들어가고(사용자 결정 2026-12-26) 전화번호는 지운다. KPI·만족도·대화는 넣지 않는다.
+ *  - 토큰을 쓸 때마다 그 사람이 지금도 승인된 관리자인지 다시 확인(아니면 토큰 삭제) */
+const G2_PAIR_MS = 5*60*1000, G2_TOK_MS = 30*864e5;
+function g2Hash_(s){ return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8).map(function(b){ return ('0'+(b & 255).toString(16)).slice(-2); }).join(''); }
+function g2Secret_(){ return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g,''); }
+function g2Hit_(k, max, sec){ const c = CacheService.getScriptCache(), n = +(c.get(k)||0); if(n >= max) return false; c.put(k, String(n+1), sec); return true; }
+function g2Admin_(uid){ const u = db_('talk/users/'+uid); return (u && u.status === 'approved' && db_('talk/admins/'+uid) === true) ? u : null; }
+/** 이 사람(팀_이름)이 지금도 승인된 관리자 기기를 하나라도 갖고 있는지 */
+function g2PersonOk_(p){
+  const users = db_('talk/users') || {}, admins = db_('talk/admins') || {};
+  return Object.keys(admins).some(function(id){ const u = users[id]; return admins[id] === true && u && u.status === 'approved' && (u.team + '_' + u.name) === p; });
+}
+function g2Phone_(s){ return String(s||'').replace(/(\+?82[-.\s]?)?0\d{1,2}[-.\s)]{0,2}\d{3,4}[-.\s]?\d{4}/g,'☎').replace(/\b1[5-9]\d{2}[-.\s]?\d{4}\b/g,'☎'); }
+/* 안경: 코드 받기(로그인 없음 — 전체 10분에 20번) */
+function g2Code_(req){
+  if(!g2Hit_('g2c:all', 20, 600)) return {ok:false,err:'잠시 뒤 다시 해 주세요',ver:NOTIFY_VER};
+  const pid = g2Secret_(), now = Date.now(), exp = now + G2_PAIR_MS;
+  const cur = db_('talk/g2pair') || {};   // 쓰지 않고 지난 코드는 여기서 지움(10분에 최대 20개라 작음)
+  Object.keys(cur).forEach(function(k){ if(!cur[k] || !(+cur[k].exp > now - 60000)){ dbDelete_('talk/g2pair/'+k); delete cur[k]; } });
+  for(let i = 0; i < 5; i++){
+    const code = String(100000 + Math.floor(Math.random()*900000));
+    if(cur[code]) continue;
+    dbPut_('talk/g2pair/'+code, {h:g2Hash_(pid), exp:exp});
+    return {ok:true,code:code,pid:pid,exp:exp,ver:NOTIFY_VER};
+  }
+  return {ok:false,err:'코드를 만들지 못했습니다',ver:NOTIFY_VER};
+}
+/* 포털(관리자): 안경에 뜬 코드 넣기 */
+function g2Link_(req){
+  const uid = verifyUser_(String(req.idToken||'')); if(!uid) return {ok:false,err:'auth',ver:NOTIFY_VER};
+  const me = g2Admin_(uid); if(!me) return {ok:false,err:'G2 시범판은 관리자만 연결할 수 있습니다',ver:NOTIFY_VER};
+  if(!g2Hit_('g2l:'+uid, 5, 600)) return {ok:false,err:'시도가 너무 많습니다. 10분 뒤 다시 해 주세요',ver:NOTIFY_VER};
+  const code = String(req.code||'').replace(/\D/g,'');
+  if(!/^\d{6}$/.test(code)) return {ok:false,err:'안경에 보이는 6자리 숫자를 넣어 주세요',ver:NOTIFY_VER};
+  const pr = db_('talk/g2pair/'+code);
+  if(!pr || !(+pr.exp > Date.now()) || pr.p) return {ok:false,err:'코드가 맞지 않거나 시간이 지났습니다. 안경 앱을 다시 열어 새 코드를 받아 주세요',ver:NOTIFY_VER};
+  dbPatch_('talk/g2pair/'+code, {p:me.team + '_' + me.name, uid:uid});
+  return {ok:true,ver:NOTIFY_VER};
+}
+/* 안경: 연결됐는지 확인 → 됐으면 토큰 한 번 발급 */
+function g2Claim_(req){
+  if(!g2Hit_('g2k:all', 600, 600)) return {ok:false,err:'잠시 뒤 다시 해 주세요',ver:NOTIFY_VER};
+  const code = String(req.code||'').replace(/\D/g,''), pid = String(req.pid||'');
+  if(!/^\d{6}$/.test(code) || !/^[0-9a-f]{64}$/.test(pid)) return {ok:false,err:'bad request',ver:NOTIFY_VER};
+  const pr = db_('talk/g2pair/'+code);
+  if(!pr || pr.h !== g2Hash_(pid)) return {ok:false,err:'expired',ver:NOTIFY_VER};
+  if(!pr.p){ if(!(+pr.exp > Date.now())){ dbDelete_('talk/g2pair/'+code); return {ok:false,err:'expired',ver:NOTIFY_VER}; } return {ok:true,wait:true,ver:NOTIFY_VER}; }
+  const tok = g2Secret_(), now = Date.now();
+  dbPut_('talk/g2dev/'+g2Hash_(tok), {p:String(pr.p), at:now, exp:now + G2_TOK_MS, by:String(pr.uid||''), ua:String(req.ua||'').slice(0,120)});
+  dbDelete_('talk/g2pair/'+code);
+  return {ok:true,token:tok,name:String(pr.p).split('_').slice(1).join('_'),exp:now + G2_TOK_MS,ver:NOTIFY_VER};
+}
+/* 포털(관리자): 내 G2 연결 목록·해제 */
+function g2Devs_(req){
+  const uid = verifyUser_(String(req.idToken||'')); if(!uid) return {ok:false,err:'auth',ver:NOTIFY_VER};
+  const me = g2Admin_(uid); if(!me) return {ok:false,err:'관리자만',ver:NOTIFY_VER};
+  const p = me.team + '_' + me.name, all = db_('talk/g2dev') || {};
+  const mine = Object.keys(all).filter(function(h){ return all[h] && all[h].p === p; });
+  const id = String(req.id||'');
+  if(req.op === 'revoke'){
+    const hit = mine.filter(function(h){ return id === 'all' || h.slice(0,12) === id; });
+    hit.forEach(function(h){ dbDelete_('talk/g2dev/'+h); });
+    return {ok:true,removed:hit.length,ver:NOTIFY_VER};
+  }
+  return {ok:true,list:mine.map(function(h){ const d = all[h]; return {id:h.slice(0,12), at:+d.at||0, exp:+d.exp||0, last:+d.last||0, ua:String(d.ua||'')}; }),ver:NOTIFY_VER};
+}
+/** 근무일정 한 사람·하루 칸 → 문구 (팀을 알면 그 팀만, 모르면 여섯 팀을 차례로) */
+function g2Work_(name, team, day){
+  const tk = String(team||'').toLowerCase().replace(/^fs\s+/,'').replace(/\s+team$/,'');
+  const order = SCH_TEAMS.indexOf(tk) >= 0 ? [tk] : SCH_TEAMS;
+  for(let i = 0; i < order.length; i++){
+    let e = null; try{ e = schGet_('work-schedule/'+order[i]+'/'+day+'/'+encodeURIComponent(name)); }catch(er){ console.error(er); }
+    if(e) return schLabels_(e);
+  }
+  return [];
+}
+/* 안경: 오늘 요약 (토큰마다 10분에 40번) */
+function g2View_(req){
+  const tok = String(req.token||''); if(!/^[0-9a-f]{64}$/.test(tok)) return {ok:false,err:'relink',ver:NOTIFY_VER};
+  const h = g2Hash_(tok);
+  if(!g2Hit_('g2v:'+h.slice(0,16), 40, 600)) return {ok:false,err:'잠시 뒤 다시 해 주세요',ver:NOTIFY_VER};
+  const d = db_('talk/g2dev/'+h);
+  if(!d || !(+d.exp > Date.now())){ if(d) dbDelete_('talk/g2dev/'+h); return {ok:false,err:'relink',ver:NOTIFY_VER}; }
+  const p = String(d.p||''); if(!g2PersonOk_(p)){ dbDelete_('talk/g2dev/'+h); return {ok:false,err:'relink',ver:NOTIFY_VER}; }
+  const team = p.split('_')[0], name = p.split('_').slice(1).join('_');
+  const tz = 'Asia/Seoul', now = new Date(), fmt = function(x, f){ return Utilities.formatDate(x, tz, f); };
+  const tmd = new Date(now.getTime() + 864e5), today = fmt(now, 'yyyy-MM-dd'), tom = fmt(tmd, 'yyyy-MM-dd');
+  const wd = function(x){ return '월화수목금토일'.charAt(+fmt(x, 'u') - 1); };
+  const nick = schNick_();
+  const EV = schEvents_().filter(function(e){ return e.category !== 'holiday' && schMine_(e, name, nick); });
+  const ev = function(day){ return EV.filter(function(e){ return evOn_(e, day); }).slice(0, 8).map(function(e){
+    return {c:SCH_CATK[e.category] || '일정', h:g2Phone_(e.title).slice(0, 24), d:String(e.device||'').slice(0, 16)}; }); };
+  const t0 = new Date(today + 'T00:00:00+09:00').getTime();
+  let rq = [];
+  try{
+    const all = dbQuery_('talk/slack/req', 'orderBy="at"&startAt=' + (Date.now() - 14*864e5)) || {};
+    rq = Object.keys(all).map(function(k){ return all[k]; }).filter(function(r){
+      return r && (r.who === name || r.mention === name) && (r.st !== 'done' || +r.doneAt >= t0); })
+      .sort(function(a, b){ const o = {doing:0, 'new':1, done:2}; return ((o[a.st] === undefined ? 1 : o[a.st]) - (o[b.st] === undefined ? 1 : o[b.st])) || (+b.at - +a.at); })
+      .slice(0, 8).map(function(r){ const f = r.f || {};
+        return {s:r.st === 'done' ? 'done' : r.st === 'doing' ? 'doing' : 'new', h:g2Phone_(f.hosp || '').slice(0, 20),
+          x:g2Phone_(String(f.req || f.sym || r.t || '').replace(/\s+/g, ' ')).slice(0, 40), t:+(r.st === 'done' ? r.doneAt : (r.whoAt || r.at)) || 0}; });
+  }catch(e){ console.error(e); }
+  try{ dbPatch_('talk/g2dev/'+h, {last:Date.now()}); }catch(e){}
+  return {ok:true, name:name, day:fmt(now, 'M/d') + '(' + wd(now) + ')', day1:fmt(tmd, 'M/d') + '(' + wd(tmd) + ')', at:Date.now(),
+    ev:ev(today), wk:g2Work_(name, team, today), ev1:ev(tom), wk1:g2Work_(name, team, tom), rq:rq, ver:NOTIFY_VER};
 }
 
 /* ---------- 말로 보내기: 음성 → 글자(Groq Whisper) → (명령이면) 보낼 방·내용 나누기(Groq) ----------
@@ -855,6 +973,24 @@ function acadKpiReq_(req){
   const r = acadKpiPush_(); r.ver = NOTIFY_VER; return r;
 }
 function schKey_(v){ return String(v||'').split(':')[0].trim(); }
+/** 380: 근무일정 한 칸(한 사람·하루) → 문구 목록 — schDay_ 와 G2 요약이 같이 씀(전에는 schDay_ 안에 있던 그대로) */
+function schLabels_(e){
+  const out = [];
+  if(!e || typeof e !== 'object') return out;
+  const add = function(s){ out.push(s); };
+  const n = schKey_(e.night); if(n && n!=='OFF') add(n);
+  const wk = schKey_(e.weekend); if(wk) add(wk==='전화' ? '전화대기' : wk);
+  const sl = ['am1','am2','pm1','pm2'].map(function(k){ return schKey_(e[k]); });
+  if(sl.indexOf('휴가')>=0) add('휴가'); else if(sl.indexOf('오전휴가')>=0) add('오전휴가'); else if(sl.indexOf('오후휴가')>=0) add('오후휴가');
+  // v19: 개인 일정 — 교육·회의·내근·DP와 세부 내용(「회의:팀장회의」), 반나절이면 (오전)/(오후)
+  const pl = {};
+  ['am1','am2','pm1','pm2'].forEach(function(k, j){ const v = String(e[k]||'').trim(), k0 = schKey_(v);
+    if(!k0 || ['ON','휴가','오전휴가','오후휴가'].indexOf(k0) >= 0) return;   // v22: 휴가 외 모든 칸(당직·OFF·그 밖에 적힌 값 포함)
+    const d = v.indexOf(':') >= 0 ? v.slice(v.indexOf(':')+1).trim().slice(0,20) : '', lab = (k0==='OFF'?'휴무(OFF)':k0) + (d ? ' ' + d : '');
+    (pl[lab] = pl[lab] || {}); pl[lab][j < 2 ? 'am' : 'pm'] = 1; });
+  Object.keys(pl).forEach(function(lab){ const h = pl[lab]; add(lab + (h.am && h.pm ? '' : h.am ? '(오전)' : '(오후)')); });
+  return out;
+}
 /** 그날 사람별 근무 → {이름:[문구…]} */
 function schDay_(day){
   const out = {};
@@ -863,17 +999,7 @@ function schDay_(day){
     let w = {}; try{ w = schGet_('work-schedule/'+t+'/'+day) || {}; }catch(e){ console.error(e); }
     Object.keys(w).forEach(function(nm){
       const e = w[nm]; if(!e || typeof e !== 'object') return;
-      const n = schKey_(e.night); if(n && n!=='OFF') add(nm, n);
-      const wk = schKey_(e.weekend); if(wk) add(nm, wk==='전화' ? '전화대기' : wk);
-      const sl = ['am1','am2','pm1','pm2'].map(function(k){ return schKey_(e[k]); });
-      if(sl.indexOf('휴가')>=0) add(nm,'휴가'); else if(sl.indexOf('오전휴가')>=0) add(nm,'오전휴가'); else if(sl.indexOf('오후휴가')>=0) add(nm,'오후휴가');
-      // v19: 개인 일정 — 교육·회의·내근·DP와 세부 내용(「회의:팀장회의」), 반나절이면 (오전)/(오후)
-      const pl = {};
-      ['am1','am2','pm1','pm2'].forEach(function(k, j){ const v = String(e[k]||'').trim(), k0 = schKey_(v);
-        if(!k0 || ['ON','휴가','오전휴가','오후휴가'].indexOf(k0) >= 0) return;   // v22: 휴가 외 모든 칸(당직·OFF·그 밖에 적힌 값 포함)
-        const d = v.indexOf(':') >= 0 ? v.slice(v.indexOf(':')+1).trim().slice(0,20) : '', lab = (k0==='OFF'?'휴무(OFF)':k0) + (d ? ' ' + d : '');
-        (pl[lab] = pl[lab] || {}); pl[lab][j < 2 ? 'am' : 'pm'] = 1; });
-      Object.keys(pl).forEach(function(lab){ const h = pl[lab]; add(nm, lab + (h.am && h.pm ? '' : h.am ? '(오전)' : '(오후)')); });
+      schLabels_(e).forEach(function(s){ add(nm, s); });
     });
   });
   return out;
@@ -896,6 +1022,16 @@ function schEvents_(){
   return base.filter(function(e){ return e && !del[e.id]; }).map(function(e){ return edited[e.id] || e; })
     .concat(vals(custom).filter(function(e){ return !del[e.id]; }));
 }
+/** 380: 근무일정 별명표 {이름:별명} — 아침 브리핑·G2 요약이 같이 씀 */
+function schNick_(){
+  let troster = {}; try{ troster = schGet_('work-schedule/teamRoster') || {}; }catch(e){}
+  const nick = {}; Object.keys(troster).forEach(function(tk){ const t = troster[tk] || {};
+    Object.keys(t).forEach(function(k){ const m = t[k]; if(m && m.name) nick[m.name] = String(m.nickname||'').trim(); }); });
+  return nick;
+}
+/** 380: 설치일정 한 건이 이 사람 담당인지(담당자 칸에 이름 또는 별명) — 예전 아침 브리핑 안의 mine 그대로 */
+function schMine_(e, name, nick){ const a = String(e.assignee||''); if(!a) return false; if(a.indexOf(name) >= 0) return true;
+  const nn = nick[name]; return !!nn && new RegExp('(^|[^A-Za-z])' + nn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^A-Za-z]|$)', 'i').test(a); }
 function evOn_(e, day){ const s = String(e.start||''), en = String(e.end||e.start||''); return s && s <= day && day <= en; }
 function morningDigest(){ const t0 = Date.now(); try{ return morningDigest0_(); } finally { statAdd_(Date.now() - t0 || 1); } }
 function morningDigest0_(){
@@ -908,11 +1044,8 @@ function morningDigest0_(){
   const D0 = schDay_(today), D1 = schDay_(tom);
   const EV = schEvents_().filter(function(e){ return e.category !== 'holiday'; });
   const E0 = EV.filter(function(e){ return evOn_(e, today); }), E1 = EV.filter(function(e){ return evOn_(e, tom); });
-  let troster = {}; try{ troster = schGet_('work-schedule/teamRoster') || {}; }catch(e){}
-  const nick = {}; Object.keys(troster).forEach(function(tk){ const t = troster[tk] || {};
-    Object.keys(t).forEach(function(k){ const m = t[k]; if(m && m.name) nick[m.name] = String(m.nickname||'').trim(); }); });
-  const mine = function(e, name){ const a = String(e.assignee||''); if(!a) return false; if(a.indexOf(name) >= 0) return true;
-    const nn = nick[name]; return !!nn && new RegExp('(^|[^A-Za-z])' + nn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^A-Za-z]|$)', 'i').test(a); };
+  const nick = schNick_();
+  const mine = function(e, name){ return schMine_(e, name, nick); };
   const lbl = function(e){ return (SCH_CATK[e.category] || '일정') + ' ' + String(e.title||'').slice(0, 14) + (e.device ? '(' + String(e.device).slice(0, 10) + ')' : ''); };
   const FIELD = ['FS WEST','FS EAST','FS CENTRAL','FS SOUTH'];
   const users = db_('talk/users') || {}, tokens = db_('talk/tokens') || {}, mute = db_('talk/mute') || {}, prefs = db_('talk/prefs') || {};
