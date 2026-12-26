@@ -3583,8 +3583,9 @@ async function kpiPublish(manual){
   try{const K=await kpiCompute();const at=Date.now();
     const up={};up["kpisvc"]={at,label:String(K.label),plabel:String(K.plabel),prov:!!K.prov,cur:K.cur,prev:K.prev,tg:K.tg,by:me.name,teams:K.teams||null,fsg:K.fsg||null,plabelP:String(K.plabelP||"")};
     let n=0;Object.entries(K.people).forEach(([nm,v])=>{const pk=kpiPkOf(nm);if(!pk)return;n++;up["kpime/"+pk]=Object.assign({at,label:String(K.plabelP),name:nm},v);});
-    // 381: 이번에 올리지 않은 개인 KPI(명단에서 빠진 퇴사자 등)는 지운다 — 남겨 두면 팀장 「팀 KPI · n명」·1인당 값에 섞인다
-    try{const old=(await R("kpime").once("value")).val()||{};Object.keys(old).forEach(k=>{if(!(("kpime/"+k) in up))up["kpime/"+k]=null;});}catch(e){}
+    // 381: 명단에서 빠진 사람(퇴사자 등)의 개인 KPI 는 지운다 — 남겨 두면 팀장 「팀 KPI · n명」·1인당 값에 섞인다.
+    //      명단을 정상으로 읽었을 때만, 그리고 명단에 없는 키만 지운다(명단을 못 읽어 빈 목록이면 아무것도 지우지 않음)
+    try{const L=rosterList();if(L.length){const keep=new Set(L.map(p=>personKey(p.team,p.name)));const old=(await R("kpime").once("value")).val()||{};Object.keys(old).forEach(k=>{if(!keep.has(k)&&!(("kpime/"+k) in up))up["kpime/"+k]=null;});}}catch(e){}
     await R("").update(up);try{localStorage.setItem("fstalk-kpi-pub",String(at));}catch(e){}
     if(manual)toast("KPI를 올렸습니다 — FSG 요약 + 개인 "+n+"명");}
   catch(e){kpiErr=e.message;if(manual)toast("KPI 실패: "+e.message);}
