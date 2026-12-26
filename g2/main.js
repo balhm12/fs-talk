@@ -2,11 +2,13 @@
 // 서버: FS Portal 알림 서버(Apps Script)의 g2code·g2claim·g2view 만 쓴다. Firebase·포털 권한 없음.
 // 토큰은 Even 앱 저장소(fsp-g2-tok)에만 둔다. 화면에 띄우는 것: 오늘·내일 내 일정·근무, 내 Slack 요청(전화번호 가림), 시험용 체크리스트.
 import { waitForEvenAppBridge, OsEventTypeList } from './sdk.js';
+import { barChart, bulletChart, pngBytes } from './chart.js';
+import { weekChartPage, vocChartPage, kpiChartPage, chartsFor } from './view.js';
 import { pairPage, notePage, todayPage, reqPage, reqDetail, stepPage, DEMO, newRequests, popupPage, weekPage, vocPage, kpiPage, menuPage, MENU } from './view.js';
 
 export const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbz7izko86Cm1Gz_aLuwirQqjiZKsywJdh_YyjcXIYppHPcYRiyHjKnNBMco2dF3lsk/exec';
 const TOK_KEY = 'fsp-g2-tok', SEEN_KEY = 'fsp-g2-seen', REFRESH_MS = 10 * 60 * 1000, POPUP_MS = 6000;
-let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0, pairGen = 0, popupT = 0, popupOn = false, refGen = 0, back = 'today';
+let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0, pairGen = 0, popupT = 0, popupOn = false, refGen = 0, back = 'today', hist = [], drawGen = 0;
 const log = m => { const el = document.getElementById('st'); if(el) el.textContent = m; };
 
 async function api(body){
@@ -17,13 +19,23 @@ async function show(p){
   if(!started){ await bridge.createStartUpPageContainer(p); started = true; }
   else await bridge.rebuildPageContainer(p);
 }
+/* 380-4: 그래프 화면 — 글자 화면을 띄운 뒤 그래프를 그려 이미지 상자에 보낸다(그사이 화면이 바뀌면 보내지 않음) */
+async function showCharts(sc, gen){
+  const pg = sc === 'week' ? weekChartPage(data) : sc === 'voc' ? vocChartPage(data) : kpiChartPage(data);
+  await show(pg);
+  for(const g of chartsFor(sc, data)){
+    if(gen !== drawGen) return;
+    try{ const c = g.kind === 'bullet' ? bulletChart(g.o) : barChart(g.o), bytes = await pngBytes(c);
+      if(gen !== drawGen) return;   // 그리는(PNG 만드는) 사이에 화면이 바뀌었으면 보내지 않음 — 같은 화면을 다시 열어도 예전 그림은 버림
+      await bridge.updateImageRawData({containerID:g.id, containerName:g.name, imageData:bytes}); }catch(e){ log('그래프를 그리지 못했습니다: ' + e.message); }
+  }
+}
 function draw(){
+  const gen = ++drawGen;   // 화면을 그릴 때마다 세대 번호 — 늦게 끝난 그래프는 버린다
   if(screen === 'menu') return show(menuPage());
   if(screen === 'req') return show(reqPage(data, Date.now(), sel));
   if(screen === 'step') return show(stepPage(step));
-  if(screen === 'week') return show(weekPage(data));
-  if(screen === 'voc') return show(vocPage(data));
-  if(screen === 'kpi') return show(kpiPage(data));
+  if(screen === 'week' || screen === 'voc' || screen === 'kpi') return showCharts(screen, gen);
   return show(todayPage(data, Date.now()));
 }
 async function refresh(){
@@ -96,6 +108,7 @@ function isInput(ev){
 }
 /* 메뉴 항목 → 화면 (안경 자체 메뉴·앱 메뉴 화면 둘 다 여기로) */
 function go(id){
+  const from = screen === 'menu' ? back : screen;   // 뒤로 가기용: 메뉴를 거쳐 왔으면 메뉴 전 화면
   if(id === 1) screen = 'today';
   else if(id === 2){ screen = 'req'; sel = 0; }
   else if(id === 3){ screen = 'step'; step = 0; }
@@ -103,13 +116,23 @@ function go(id){
   else if(id === 5) screen = 'week';
   else if(id === 6) screen = 'voc';
   else if(id === 7) screen = 'kpi';
+  if(screen !== from && from && from !== 'pair'){ hist.push(from); if(hist.length > 10) hist.shift(); }
   if(data || screen === 'step') draw();
 }
-/* 380-3: 두 번 누르기 = 앱 종료(사용자 요청 「터치 두번이면 종료」) */
+/* 380-4: 두 번 누르기 = 뒤로 가기(사용자 요청 「뒤로가기를 두번 터치로」). 메뉴·팝업은 닫기, 다른 화면은 직전 화면, 「오늘」에서는 앱 종료 */
+function goBack(){
+  if(popupOn){ closePopup(); return; }
+  if(screen === 'menu'){ screen = back || 'today'; if(data || screen === 'step') draw(); return; }
+  if(screen === 'today' || screen === 'pair') return quit();
+  let prev = hist.pop(); while(prev === screen && hist.length) prev = hist.pop();
+  screen = prev && prev !== screen ? prev : 'today';
+  if(data || screen === 'step') draw();
+}
+/* 앱 종료 — 「오늘」 화면에서 두 번 누르기(380-4 부터 두 번 누르기 = 뒤로 가기) */
 async function quit(){ clearInterval(timer); clearTimeout(pairing); clearTimeout(popupT); try{ await bridge.shutDownPageContainer(0); }catch(e){} }
 function onEvent(ev){
   const t0 = ev.listEvent || ev.textEvent || ev.sysEvent;
-  if(t0 && isInput(ev) && evType(t0) === OsEventTypeList.DOUBLE_CLICK_EVENT) return quit();   // 두 번 누르기 = 종료(팝업이 떠 있어도)
+  if(t0 && isInput(ev) && evType(t0) === OsEventTypeList.DOUBLE_CLICK_EVENT) return goBack();   // 두 번 누르기 = 뒤로 가기(팝업·메뉴 닫기, 「오늘」에서는 종료)
   if(popupOn && isInput(ev)){ closePopup(); return; }   // 팝업 중 누르기·밀기 = 닫기(메뉴 열고 닫힐 때 오는 화면 전환 신호는 무시)
   if(ev.menuItemClickEvent){
     if(popupOn){ popupOn = false; clearTimeout(popupT); }
@@ -119,7 +142,6 @@ function onEvent(ev){
   // 누르기(CLICK_EVENT = 0)는 기본값이라 빠져서 올 수 있음 → 없으면 누르기로 본다
   const type = evType(t);
   if(!isInput(ev)) return;
-  if(type === OsEventTypeList.DOUBLE_CLICK_EVENT) return quit();
   // 380-3: 길게 누르기 = 메뉴. 실기기는 길게 누르기를 앱에 신호로만 보내고 메뉴를 스스로 열지 않음 → 앱이 메뉴 화면을 띄운다
   if(type === OsEventTypeList.LONG_PRESS_EVENT){ if(screen !== 'menu' && screen !== 'pair'){ back = screen; screen = 'menu'; draw(); } return; }
   if(screen === 'menu'){

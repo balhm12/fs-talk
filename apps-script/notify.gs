@@ -141,7 +141,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v105';
+const NOTIFY_VER = 'v106';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -309,7 +309,10 @@ function g2Voc_(name, team){
   const lows = mine(R).filter(g2VocLow_).sort(function(a, b){ return String(b.ts||'') < String(a.ts||'') ? -1 : 1; }).slice(0, 2)
     .map(function(r){ return {h:g2Phone_(r.org).slice(0, 16), s:Math.min(+r.q1||5, +r.q2||5, +r.q3||5)}; });
   const live = m === Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM');
-  const o = {month:(+m.slice(5)) + '월' + (live ? '(진행 중)' : ''), lowMax:g2VocLowMax_(m + '-01'), me:sum(mine(R)), team:sum(ours(R)), fsg:sum(R), prev:{avg:sum(mine(P)).avg}, lows:lows};
+  // 380-4: 그래프용 최근 6개월(가장 최근 달 포함) — 내 평균·FSG 평균·내 저점수 건수, 같은 기준
+  const trend = ms.slice(-6).map(function(mm){ const A = recs.filter(function(r){ return r.month === mm; }), me6 = sum(mine(A)), all6 = sum(A);
+    return {m:(+mm.slice(5)) + '월', me:me6.avg, fsg:all6.avg, low:me6.low, lm:g2VocLowMax_(mm + '-01')}; });
+  const o = {month:(+m.slice(5)) + '월' + (live ? '(진행 중)' : ''), lowMax:g2VocLowMax_(m + '-01'), trend:trend, me:sum(mine(R)), team:sum(ours(R)), fsg:sum(R), prev:{avg:sum(mine(P)).avg}, lows:lows};
   try{ c.put(ck, JSON.stringify(o), 900); }catch(e){}
   return o;
 }

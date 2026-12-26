@@ -109,7 +109,7 @@ eq(lk,5,'코드 넣기는 10분에 5번까지');
 ['g2code','g2claim','g2view','g2link','g2devs'].forEach(t=>eq(src.includes("req.type === '"+t+"'"),true,'doPost 경로 '+t));
 const rules=JSON.parse(require('fs').readFileSync(__dirname+'/../database.rules.json','utf8')).rules;
 eq([rules['.read'],rules['.write'],rules.talk.g2pair,rules.talk.g2dev],[false,false,undefined,undefined],'g2pair·g2dev 는 규칙이 없어 화면에서 읽기·쓰기 불가(서버만)');
-eq(/^const NOTIFY_VER = 'v10[4-9]';/m.test(src),true,'서버 버전 v104 이상');
+eq(/^const NOTIFY_VER = 'v1(0[4-9]|[1-9]\d)';/m.test(src),true,'서버 버전 v104 이상');
 
 /* 7) 근무 칸 해석을 함수로 뺀 것 — 예전 schDay_ 결과와 같음 */
 {
@@ -181,6 +181,8 @@ eq(/^const NOTIFY_VER = 'v10[4-9]';/m.test(src),true,'서버 버전 v104 이상'
   eq(v.voc.me,{avg:4.34,n:2,low:1},'만족도 나: 평균·응답·저점수(세 문항 중 3점 이하)');
   eq([v.voc.team.n,v.voc.fsg.n,v.voc.fsg.low],[3,4,2],'만족도 우리 팀·FSG');
   eq(v.voc.prev.avg,4,'지난달 내 평균');
+  eq(v.voc.trend.map(t=>[t.me,t.fsg,t.low]),[[4,4,0],[4.34,3.67,1]],'그래프용 월별 추이(지난달·이번 달): 내 평균·FSG 평균·내 저점수');
+  eq(v.voc.trend.every(t=>t.lm===3||t.lm===2),true,'추이마다 그 달 저점수 기준');
   eq(v.voc.lows,[{h:'테스트의원F ☎',s:3}],'최근 저점수 = 거래처명·점수(전화번호 지움)');
   eq(JSON.stringify(v).includes('의견 원문')||JSON.stringify(v).includes('불만'),false,'서술형 의견은 보내지 않음');
   eq(/^\d+월\(진행 중\)$/.test(v.voc.month),true,'이번 달은 「진행 중」 표시');
