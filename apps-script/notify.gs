@@ -318,7 +318,8 @@ function g2Kpi_(p){
   let M = null, S = null; try{ M = db_('talk/kpime/' + encodeURIComponent(p)); }catch(e){} try{ S = db_('talk/kpisvc'); }catch(e){}
   if(!M && !S) return null;   // 아직 아무 KPI 도 안 올라옴 → 화면이 「–」와 안내(0건 실적처럼 보이지 않게)
   const n = function(x){ return x == null || isNaN(+x) ? null : +x; }, cur = (S && S.cur) || {}, tg = (S && S.tg) || {};
-  return {label:String((M && M.label) || (S && (S.plabelP || S.label)) || '').slice(0, 20), at:+((M && M.at) || (S && S.at)) || 0,
+  // 기간이 다르다: 개인 KPI = 올해 누적(M.label·S.plabelP), FSG 서비스 지표 = 마지막으로 다 끝난 달(S.label) — 포털 renderKpi 처럼 따로 보냄
+  return {meLabel:String((M && M.label) || (S && S.plabelP) || '').slice(0, 20), fsgLabel:String((S && S.label) || '').slice(0, 20), at:+((M && M.at) || (S && S.at)) || 0,
     me:M ? {score:n(M.score), gi:n(M.gi), total:+M.total||0, rep:+M.rep||0, pm:+M.pm||0, ins:+M.ins||0, trank:+M.trank||0, tn:+M.tn||0} : null,   // 개인 KPI 대상이 아니거나 아직 없음 = null
     fsg:S ? {ftfr:n(cur.ftfr), rev:n(cur.rev), mttr:n(cur.mttr), sc:n((S.fsg||{}).sc)} : null, tg:{ftfr:n(tg.ftfr), rev:n(tg.rev)}};
 }

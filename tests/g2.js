@@ -187,11 +187,13 @@ eq(/^const NOTIFY_VER = 'v10[4-9]';/m.test(src),true,'서버 버전 v104 이상'
   eq(v.kpi.me,{score:12.34,gi:104,total:58,rep:30,pm:18,ins:6,trank:3,tn:11},'KPI 나 = 포털에 올라간 값 그대로');
   eq(v.kpi.fsg,{ftfr:92.1,rev:3.2,mttr:85.4,sc:11.8},'KPI FSG = kpisvc 그대로');
   eq(v.kpi.tg,{ftfr:90,rev:4},'KPI 목표');
+  eq([v.kpi.meLabel,v.kpi.fsgLabel],['2026년 11월','11월'],'개인·FSG 기간을 따로(개인 = kpime.label, FSG = kpisvc.label)');
   schCalls=[];g2View_({token:k.token});
   eq(schCalls.filter(p=>p==='voc-dashboard/data').length,0,'만족도는 15분 캐시(10분 새로 고침마다 다시 읽지 않음)');
   delete DB.talk.kpime;delete DB.talk.kpisvc;
   eq(g2View_({token:k.token}).kpi,null,'KPI 가 아직 안 올라왔으면 null');
-  DB.talk.kpisvc={at:2,cur:{ftfr:92},tg:{ftfr:90,rev:4}};
+  DB.talk.kpisvc={at:2,label:'2026년 11월',plabelP:'2026년 1~11월',cur:{ftfr:92},tg:{ftfr:90,rev:4}};
+  { const kk=g2View_({token:k.token}).kpi; eq([kk.meLabel,kk.fsgLabel],['2026년 1~11월','2026년 11월'],'개인 KPI 없을 때도 기간이 섞이지 않음'); }
   eq(g2View_({token:k.token}).kpi.me,null,'개인 KPI 가 없으면 me = null(0건으로 만들지 않음)');
   eq(v.voc.lowMax,3,'만족도 저점수 기준(이번 달 = 3점)');
 }

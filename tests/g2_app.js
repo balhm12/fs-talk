@@ -35,7 +35,7 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
     eq(/POPUP_MS = 6000/.test(m)&&/if\(popupOn && isInput\(ev\)\)\{ closePopup\(\); return; \}/.test(m)&&/화면 전환/.test(m),true,'6초 뒤 또는 누르기·밀기로 닫힘(화면 전환 신호는 무시)'); }
   const BV={week:Array.from({length:7},(_,i)=>({day:'12/'+(28+i)+'(월)',ev:[{c:'설치',h:long,d:'XN-1000'},{c:'평가',h:'테스트의원B',d:'CS-2500'}],wk:['교육 신규 장비(오후)']})),team:{inst:7,off:1,scope:'우리 팀'},
     voc:{month:'12월(진행 중)',me:{avg:4.86,n:12,low:1},team:{avg:4.7,n:58,low:2},fsg:{avg:4.6,n:231,low:6},prev:{avg:4.7},lows:[{h:long,s:3},{h:'테스트병원G',s:2}]},
-    kpi:{label:'2026년 11월',at:now,me:{score:12.3,gi:96,total:58,rep:30,pm:18,ins:6,trank:3,tn:11},fsg:{ftfr:88,rev:4.5,mttr:85,sc:11.8},tg:{ftfr:90,rev:4}}};
+    kpi:{meLabel:'2026년 1~11월',fsgLabel:'2026년 11월',at:now,me:{score:12.3,gi:96,total:58,rep:30,pm:18,ins:6,trank:3,tn:11},fsg:{ftfr:88,rev:4.5,mttr:85,sc:11.8},tg:{ftfr:90,rev:4}}};
   check(V.weekPage(BV),'이번 주(7일·긴 이름)');check(V.weekPage({}),'이번 주(빈 주)');
   check(V.vocPage(BV),'만족도');check(V.vocPage({}),'만족도(자료 없음)');
   check(V.kpiPage(BV),'KPI');check(V.kpiPage({}),'KPI(아직 안 올라옴)');
@@ -49,6 +49,7 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
     eq(/보정 지수 99\.6 미달/.test(tx(V.kpiPage({kpi:{me:{gi:99.6,total:1,rep:0,pm:0,ins:0},tg:{}}}))),true,'보정 지수는 소수 한 자리(99.6 → 미달과 일치)');
     eq(/2점 이하/.test(tx(V.vocPage({voc:{month:'10월',lowMax:2,me:{n:1}}}))),true,'저점수 기준은 그 달 기준(11월 전 = 2점)');
     eq(/응답 아직 없음/.test(tx(V.vocPage({voc:{month:'12월',me:{n:0}}}))),true,'내 응답 0건이면 「저점수 없음」 대신 「응답 아직 없음」'); }
+  { const t=V.kpiPage(BV).textObject.map(x=>x.content); eq([t[1],t[4]],['나 · 2026년 1~11월','FSG · 2026년 11월'],'KPI 화면: 개인·FSG 기간을 줄마다 따로 표시'); }
   eq(V.MENU.length<=10&&V.MENU.map(m=>m.itemID).sort().join()==='1,2,3,4,5,6,7',true,'메뉴 7개(10개 이하)');
   eq(V.todayRows({}),['오늘 등록된 내 일정이 없습니다'],'일정 없는 날 문구');
   eq(V.todayRows({ev:[{c:'설치',h:'테스트병원A',d:'XN-1000'}],wk:['야간']}),['설치  XN-1000  테스트병원A','근무  야간'],'오늘 줄 = 종류·장비·거래처명, 근무');

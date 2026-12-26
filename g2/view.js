@@ -156,15 +156,18 @@ export function kpiPage(v){
     T(2,'none', 12, 60, 552, 120, '아직 올라온 KPI 가 없습니다. 관리자 PC 포털에서 「KPI 다시 올리기」를 하면 보입니다.', {isEventCapture:1})]);   // 0건 실적처럼 보이지 않게
   const m = k.me, s = k.fsg, tg = k.tg || {};
   const up = k.at ? (new Date(k.at).getMonth() + 1) + '/' + new Date(k.at).getDate() + ' 올림' : '';
-  const meL = m ? '내 점수 ' + f1(m.score) + (m.trank ? ' · 팀 ' + m.trank + '/' + m.tn + '위' : '') + ' · 보정 지수 ' + f1(m.gi) + okTxt(m.gi == null ? null : m.gi >= 100) : '개인 KPI 없음(대상 아님 또는 아직 안 올라옴)';
-  const cntL = m ? '처리 ' + m.total + '건 · 수리 ' + m.rep + ' · PM ' + m.pm + ' · 설치 ' + m.ins : '–';
-  const ft = s ? 'FSG FTFR ' + f1(s.ftfr) + '% (목표 ' + (tg.ftfr ?? '–') + ')' + okTxt(s.ftfr == null || tg.ftfr == null ? null : s.ftfr >= tg.ftfr) : 'FSG KPI 아직 없음';
-  const rv = s ? '재방문율 ' + f1(s.rev) + '% (목표 ' + (tg.rev ?? '–') + ')' + okTxt(s.rev == null || tg.rev == null ? null : s.rev <= tg.rev) + ' · MTTR ' + (s.mttr == null ? '–' : f1(s.mttr) + '분') : '–';
-  return page([
-    T(1,'head', 12, 4, 552, 34, 'KPI · ' + (k.label || '') + (up ? ' (' + up + ')' : ''), {textColor:3}),
-    T(2,'me', 12, 46, 552, 34, meL, {textColor:m ? 4 : 2, isEventCapture:1}),
-    T(3,'cnt', 12, 84, 552, 34, cntL, {textColor:3}),
-    T(4,'ftfr', 12, 128, 552, 34, ft, {textColor:3}),
-    T(5,'rev', 12, 166, 552, 34, rv, {textColor:3}),
-    T(6,'hint', 12, 244, 552, 34, 'KPI 대시보드 결과 그대로 · 관리자 PC에서 올린 값', {textColor:1})]);
+  const meL = m ? '점수 ' + f1(m.score) + (m.trank ? ' · 팀 ' + m.trank + '/' + m.tn + '위' : '') + ' · 보정 지수 ' + f1(m.gi) + okTxt(m.gi == null ? null : m.gi >= 100) : '개인 KPI 없음(대상 아님 또는 아직 안 올라옴)';
+  const cntL = m ? '처리 ' + m.total + '건 · 수리 ' + m.rep + ' · PM ' + m.pm + ' · 설치 ' + m.ins : '';
+  const ft = s ? 'FTFR ' + f1(s.ftfr) + '% (목표 ' + (tg.ftfr ?? '–') + ')' + okTxt(s.ftfr == null || tg.ftfr == null ? null : s.ftfr >= tg.ftfr) + ' · MTTR ' + (s.mttr == null ? '–' : f1(s.mttr) + '분') : 'FSG KPI 아직 없음';
+  const rv = s ? '재방문율 ' + f1(s.rev) + '% (목표 ' + (tg.rev ?? '–') + ')' + okTxt(s.rev == null || tg.rev == null ? null : s.rev <= tg.rev) : '';
+  // 개인(올해 누적)과 FSG(지난달)는 기간이 달라 줄마다 기간을 붙인다
+  return {containerTotalNum:8, menuObject:{menuItems:MENU}, textObject:[
+    T(1,'head', 12, 2, 552, 30, 'KPI' + (up ? ' · ' + up : ''), {textColor:3}),
+    T(2,'meLab', 12, 34, 552, 30, '나 · ' + (k.meLabel || '기간 –'), {textColor:2}),
+    T(3,'me', 12, 62, 552, 30, meL, {textColor:m ? 4 : 2, isEventCapture:1}),
+    T(4,'cnt', 12, 90, 552, 30, cntL || ' ', {textColor:3}),
+    T(5,'fsgLab', 12, 126, 552, 30, 'FSG · ' + (k.fsgLabel || '기간 –'), {textColor:2}),
+    T(6,'ftfr', 12, 154, 552, 30, ft, {textColor:3}),
+    T(7,'rev', 12, 182, 552, 30, rv || ' ', {textColor:3}),
+    T(8,'hint', 12, 244, 552, 34, 'KPI 대시보드 결과 그대로 · 관리자 PC에서 올린 값', {textColor:1})]};
 }
