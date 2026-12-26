@@ -55,6 +55,9 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
   { const m=G('main.js');
     eq(/type === OsEventTypeList\.LONG_PRESS_EVENT\)\{ if\(screen !== 'menu' && screen !== 'pair'\)\{ back = screen; screen = 'menu'; draw\(\); \}/.test(m),true,'길게 누르기 → 앱이 메뉴 화면을 띄움(실기기는 신호만 보냄)');
     eq(/type === OsEventTypeList\.DOUBLE_CLICK_EVENT\) return quit\(\)/.test(m)&&/shutDownPageContainer\(0\)/.test(m),true,'두 번 누르기 → 앱 종료');
+    { const oe=m.slice(m.indexOf('function onEvent('));
+      eq(oe.indexOf('return quit()')<oe.indexOf('if(popupOn && isInput(ev))'),true,'두 번 누르기 종료가 팝업 닫기보다 먼저(팝업 중에도 한 번에 종료)'); }
+    eq(/else if\(id === 4\)\{ if\(screen === 'menu'\) screen = back; refresh\(\); \}/.test(m),true,'새로 고침은 앱 메뉴에서만 이전 화면으로, 그 밖에는 지금 화면 유지');
     eq(/const m = MENU\[ev\.listEvent\.currentSelectItemIndex \|\| 0\]; if\(m\) go\(m\.itemID\)/.test(m),true,'메뉴에서 누르면 그 화면으로'); }
   eq(V.MENU.length<=10&&V.MENU.map(m=>m.itemID).sort().join()==='1,2,3,4,5,6,7',true,'메뉴 7개(10개 이하)');
   eq(V.todayRows({}),['오늘 등록된 내 일정이 없습니다'],'일정 없는 날 문구');

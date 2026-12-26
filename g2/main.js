@@ -99,7 +99,7 @@ function go(id){
   if(id === 1) screen = 'today';
   else if(id === 2){ screen = 'req'; sel = 0; }
   else if(id === 3){ screen = 'step'; step = 0; }
-  else if(id === 4){ screen = back; refresh(); }
+  else if(id === 4){ if(screen === 'menu') screen = back; refresh(); }   // 새로 고침: 앱 메뉴에서 골랐을 때만 이전 화면으로, 그 밖에는 지금 화면 그대로
   else if(id === 5) screen = 'week';
   else if(id === 6) screen = 'voc';
   else if(id === 7) screen = 'kpi';
@@ -108,6 +108,8 @@ function go(id){
 /* 380-3: 두 번 누르기 = 앱 종료(사용자 요청 「터치 두번이면 종료」) */
 async function quit(){ clearInterval(timer); clearTimeout(pairing); clearTimeout(popupT); try{ await bridge.shutDownPageContainer(0); }catch(e){} }
 function onEvent(ev){
+  const t0 = ev.listEvent || ev.textEvent || ev.sysEvent;
+  if(t0 && isInput(ev) && evType(t0) === OsEventTypeList.DOUBLE_CLICK_EVENT) return quit();   // 두 번 누르기 = 종료(팝업이 떠 있어도)
   if(popupOn && isInput(ev)){ closePopup(); return; }   // 팝업 중 누르기·밀기 = 닫기(메뉴 열고 닫힐 때 오는 화면 전환 신호는 무시)
   if(ev.menuItemClickEvent){
     if(popupOn){ popupOn = false; clearTimeout(popupT); }
