@@ -141,7 +141,7 @@ function doPost0_(e){
   }
 }
 
-const NOTIFY_VER = 'v106';
+const NOTIFY_VER = 'v107';
 
 /** 본문의 @이름 → 언급된 사람 이름 목록 (등록된 사용자 이름 중 긴 이름 우선) */
 function mentions_(text, users){
@@ -290,41 +290,44 @@ function g2Week_(name, team, EV, now){
     Object.keys(w).forEach(function(nm){ const l = schLabels_(w[nm]); if(['휴가','오전휴가','오후휴가'].indexOf(l[0]) >= 0) off++; }); }
   return {days:days, team:{inst:inst, off:off, scope:field ? '우리 팀' : 'FSG'}};
 }
-/** 380-2: 고객 만족도 요약 — 포털 vocSummary 와 같은 기준(가장 최근 달, 나 = fsr 이름, 팀 = team, 저점수 = vocLow). 서술형 의견은 보내지 않음. 사람마다 15분 캐시 */
+/** 380-5: 고객 만족도 — FSG 전체 관리용(사용자 결정 「전체적인 것만, FSS 팀으로 관리」). 개인·우리 팀 숫자는 보내지 않음.
+ *  포털 vocSummary 와 같은 기준(가장 최근 달, 저점수 = 세 문항 중 그 달 기준 이하). 팀별 = 현장 4팀, 최근 저점수 = 거래처명·팀·점수(서술형·직원 이름 없음). 15분 캐시 */
 function g2VocLowMax_(ts){ const d = String(ts||'').slice(0,10); return d.length < 10 || d >= '2026-11-01' ? 3 : 2; }
 function g2VocLow_(r){ return Math.min(+r.q1||5, +r.q2||5, +r.q3||5) <= g2VocLowMax_(r.ts); }
-function g2Voc_(name, team){
-  const ck = 'g2voc:' + g2Hash_(team + '_' + name).slice(0, 16), c = CacheService.getScriptCache();
+const G2_FIELD = ['FS WEST','FS EAST','FS CENTRAL','FS SOUTH'];
+function g2Voc_(){
+  const ck = 'g2voc:fsg', c = CacheService.getScriptCache();
   try{ const hit = c.get(ck); if(hit) return JSON.parse(hit); }catch(e){}
   let D = null; try{ D = schGet_('voc-dashboard/data'); }catch(e){ console.error(e); }
   if(!D || !Array.isArray(D.recs)) return null;
   const recs = D.recs.filter(function(r){ return r && /^\d{4}-\d{2}$/.test(r.month||''); });
   const ms = Object.keys(D.total||{}).concat(recs.map(function(r){ return r.month; })).filter(function(x, i, a){ return /^\d{4}-\d{2}$/.test(x) && a.indexOf(x) === i; }).sort();
   const m = ms[ms.length-1]; if(!m) return null;
-  const pm = ms[ms.length-2], tu = String(team||'').toUpperCase();
+  const pm = ms[ms.length-2];
   const R = recs.filter(function(r){ return r.month === m; }), P = pm ? recs.filter(function(r){ return r.month === pm; }) : [];
   const sum = function(A){ const v = A.map(function(r){ return +r.avg; }).filter(function(x){ return !isNaN(x); });
     return {avg:v.length ? Math.round(v.reduce(function(a,b){ return a+b; }, 0) / v.length * 100) / 100 : null, n:A.length, low:A.filter(g2VocLow_).length}; };
-  const mine = function(A){ return A.filter(function(r){ return r.fsr === name; }); }, ours = function(A){ return A.filter(function(r){ return String(r.team||'').toUpperCase() === tu; }); };
-  const lows = mine(R).filter(g2VocLow_).sort(function(a, b){ return String(b.ts||'') < String(a.ts||'') ? -1 : 1; }).slice(0, 2)
-    .map(function(r){ return {h:g2Phone_(r.org).slice(0, 16), s:Math.min(+r.q1||5, +r.q2||5, +r.q3||5)}; });
+  const teamOf = function(A, t){ return A.filter(function(r){ return String(r.team||'').toUpperCase() === t; }); };
+  const teams = G2_FIELD.map(function(t){ const x = sum(teamOf(R, t)); return {t:t.replace(/^FS\s+/,''), avg:x.avg, n:x.n, low:x.low}; });
+  const lows = R.filter(g2VocLow_).sort(function(a, b){ return String(b.ts||'') < String(a.ts||'') ? -1 : 1; }).slice(0, 3)
+    .map(function(r){ return {h:g2Phone_(r.org).slice(0, 14), t:String(r.team||'').replace(/^FS\s+/i,'').slice(0, 8), s:Math.min(+r.q1||5, +r.q2||5, +r.q3||5)}; });
   const live = m === Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM');
-  // 380-4: 그래프용 최근 6개월(가장 최근 달 포함) — 내 평균·FSG 평균·내 저점수 건수, 같은 기준
-  const trend = ms.slice(-6).map(function(mm){ const A = recs.filter(function(r){ return r.month === mm; }), me6 = sum(mine(A)), all6 = sum(A);
-    return {m:(+mm.slice(5)) + '월', me:me6.avg, fsg:all6.avg, low:me6.low, lm:g2VocLowMax_(mm + '-01')}; });
-  const o = {month:(+m.slice(5)) + '월' + (live ? '(진행 중)' : ''), lowMax:g2VocLowMax_(m + '-01'), trend:trend, me:sum(mine(R)), team:sum(ours(R)), fsg:sum(R), prev:{avg:sum(mine(P)).avg}, lows:lows};
+  const trend = ms.slice(-6).map(function(mm){ const x = sum(recs.filter(function(r){ return r.month === mm; }));
+    return {m:(+mm.slice(5)) + '월', fsg:x.avg, low:x.low, lm:g2VocLowMax_(mm + '-01')}; });
+  const o = {month:(+m.slice(5)) + '월' + (live ? '(진행 중)' : ''), lowMax:g2VocLowMax_(m + '-01'), fsg:sum(R), prev:{avg:sum(P).avg}, teams:teams, lows:lows, trend:trend};
   try{ c.put(ck, JSON.stringify(o), 900); }catch(e){}
   return o;
 }
-/** 380-2: KPI — 포털에 올라간 결과(talk/kpime/{팀_이름}·talk/kpisvc) 그대로. 계산하지 않음 */
-function g2Kpi_(p){
-  let M = null, S = null; try{ M = db_('talk/kpime/' + encodeURIComponent(p)); }catch(e){} try{ S = db_('talk/kpisvc'); }catch(e){}
-  if(!M && !S) return null;   // 아직 아무 KPI 도 안 올라옴 → 화면이 「–」와 안내(0건 실적처럼 보이지 않게)
-  const n = function(x){ return x == null || isNaN(+x) ? null : +x; }, cur = (S && S.cur) || {}, tg = (S && S.tg) || {};
-  // 기간이 다르다: 개인 KPI = 올해 누적(M.label·S.plabelP), FSG 서비스 지표 = 마지막으로 다 끝난 달(S.label) — 포털 renderKpi 처럼 따로 보냄
-  return {meLabel:String((M && M.label) || (S && S.plabelP) || '').slice(0, 20), fsgLabel:String((S && S.label) || '').slice(0, 20), at:+((M && M.at) || (S && S.at)) || 0,
-    me:M ? {score:n(M.score), gi:n(M.gi), total:+M.total||0, rep:+M.rep||0, pm:+M.pm||0, ins:+M.ins||0, trank:+M.trank||0, tn:+M.tn||0} : null,   // 개인 KPI 대상이 아니거나 아직 없음 = null
-    fsg:S ? {ftfr:n(cur.ftfr), rev:n(cur.rev), mttr:n(cur.mttr), sc:n((S.fsg||{}).sc)} : null, tg:{ftfr:n(tg.ftfr), rev:n(tg.rev)}};
+/** 380-5: KPI — FSG 전체 관리용. talk/kpisvc 그대로(새로 계산하지 않음): FSG 지표·목표, 사무소별 1인당 점수·재방문율·FTFR(포털 KPI 카드의 사무소 기준 — 4팀 중 사무소로 나뉜 팀은 사무소). 개인 KPI 는 보내지 않음 */
+function g2Kpi_(){
+  let S = null; try{ S = db_('talk/kpisvc'); }catch(e){}
+  if(!S) return null;   // 아직 안 올라옴 → 화면 안내(0 으로 만들지 않음)
+  const n = function(x){ return x == null || isNaN(+x) ? null : +x; }, cur = S.cur || {}, tg = S.tg || {}, F = S.fsg || {};
+  const T = Array.isArray(S.teams) ? S.teams : [];
+  const units = T.filter(function(r){ return r && !T.some(function(x){ return x && x.p === r.k; }); }).slice(0, 8)
+    .map(function(r){ return {s:String(r.s || r.k || '').replace(/^FS\s*/,'').split(' ').pop().slice(0, 6), sc:n(r.sc), rev:n(r.rev), ftfr:n(r.ftfr)}; });
+  return {label:String(S.label || '').slice(0, 20), plabel:String(S.plabelP || '').slice(0, 20), at:+S.at || 0,
+    fsg:{ftfr:n(cur.ftfr), rev:n(cur.rev), mttr:n(cur.mttr), sc:n(F.sc), scP:n(F.scP)}, tg:{ftfr:n(tg.ftfr), rev:n(tg.rev), mttr:n(tg.mttr)}, units:units};
 }
 /* 안경: 오늘 요약 (토큰마다 10분에 40번) */
 function g2View_(req){
@@ -361,7 +364,7 @@ function g2View_(req){
   try{ dbPatch_('talk/g2dev/'+h, {last:Date.now()}); }catch(e){}
   return {ok:true, name:name, day:fmt(now, 'M/d') + '(' + wd(now) + ')', day1:fmt(tmd, 'M/d') + '(' + wd(tmd) + ')', at:Date.now(),
     ev:ev(today), wk:W7.days[0].wk, ev1:ev(tom), wk1:W7.days[1].wk, rq:rq, nw:nw,
-    week:W7.days.map(function(d){ return {day:d.day, ev:d.ev, wk:d.wk}; }), team:W7.team, voc:g2Voc_(name, team), kpi:g2Kpi_(p), ver:NOTIFY_VER};
+    week:W7.days.map(function(d){ return {day:d.day, ev:d.ev, wk:d.wk}; }), team:W7.team, voc:g2Voc_(), kpi:g2Kpi_(), ver:NOTIFY_VER};
 }
 
 /* ---------- 말로 보내기: 음성 → 글자(Groq Whisper) → (명령이면) 보낼 방·내용 나누기(Groq) ----------
