@@ -56,6 +56,7 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
   { const pr=main.slice(main.indexOf('async function pair('),main.indexOf('function onEvent('));
     eq(/setInterval/.test(pr),false,'연결 확인은 겹치지 않게(setInterval 안 씀)');
     eq(/pairing = setTimeout\(tick, 3000\)/.test(pr)&&/gen !== pairGen/.test(pr)&&/const gen = \+\+pairGen/.test(pr),true,'응답 뒤 다음 확인 예약 + 연결 세대로 오래된 응답 무시'); }
+  eq(/const gen = \+\+refGen/.test(main)&&(main.match(/gen !== refGen/g)||[]).length>=4&&/checkNew\(j\.nw \|\| j\.rq\)/.test(main),true,'겹친 새로 고침은 마지막 것만 반영 · 팝업 감지는 nw(8건 제한과 따로)');
   eq(JSON.parse(G('package.json')).dependencies['@evenrealities/even_hub_sdk'],'0.0.16','SDK 버전 고정');
   eq(fs.existsSync(path.join(__dirname,'..','g2','package-lock.json')),true,'잠금 파일 있음(자동 업로드가 같은 버전 설치)');
   /* 자동 업로드 작업 */

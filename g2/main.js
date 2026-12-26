@@ -6,7 +6,7 @@ import { pairPage, notePage, todayPage, reqPage, reqDetail, stepPage, DEMO, newR
 
 export const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbz7izko86Cm1Gz_aLuwirQqjiZKsywJdh_YyjcXIYppHPcYRiyHjKnNBMco2dF3lsk/exec';
 const TOK_KEY = 'fsp-g2-tok', SEEN_KEY = 'fsp-g2-seen', REFRESH_MS = 10 * 60 * 1000, POPUP_MS = 6000;
-let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0, pairGen = 0, popupT = 0, popupOn = false;
+let bridge = null, started = false, screen = 'today', data = null, step = 0, sel = 0, timer = 0, pairing = 0, pairGen = 0, popupT = 0, popupOn = false, refGen = 0;
 const log = m => { const el = document.getElementById('st'); if(el) el.textContent = m; };
 
 async function api(body){
@@ -23,16 +23,20 @@ function draw(){
   return show(todayPage(data, Date.now()));
 }
 async function refresh(){
+  const gen = ++refGen;   // 새로 고침이 겹치면 마지막에 시작한 것만 화면·본 목록에 반영(늦게 온 예전 응답은 버림)
   const tok = await bridge.getLocalStorage(TOK_KEY);
+  if(gen !== refGen) return;
   if(!tok) return pair();
   let j = null;
-  try{ j = await api({type:'g2view', token:tok}); }catch(e){ log('연결 안 됨: ' + e.message); if(!data) await show(notePage('연결 안 됨', '휴대폰 인터넷을 확인해 주세요. 10분 뒤 다시 시도합니다.')); return; }
+  try{ j = await api({type:'g2view', token:tok}); }catch(e){ if(gen !== refGen) return; log('연결 안 됨: ' + e.message); if(!data) await show(notePage('연결 안 됨', '휴대폰 인터넷을 확인해 주세요. 10분 뒤 다시 시도합니다.')); return; }
+  if(gen !== refGen) return;
   if(!j.ok){
     if(j.err === 'relink'){ await bridge.setLocalStorage(TOK_KEY, ''); await bridge.setLocalStorage(SEEN_KEY, ''); return pair(); }
     log(j.err || '오류'); if(!data) await show(notePage('불러오지 못함', j.err || '잠시 뒤 다시 시도합니다.')); return;
   }
   data = j; log('마지막 새로 고침 ' + new Date().toLocaleTimeString('ko-KR'));
-  const fresh = await checkNew(j.rq);
+  const fresh = await checkNew(j.nw || j.rq);
+  if(gen !== refGen) return;
   if(fresh.length) return popup(fresh);
   if(screen !== 'step' && !popupOn) await draw();
 }

@@ -144,5 +144,18 @@ eq(/^const NOTIFY_VER = 'v104';/m.test(src),true,'서버 버전 v104');
   eq(JSON.stringify(v2).includes('9999'),false,'근무 칸 자유 입력의 전화번호도 지움');
   eq(v2.wk,['회의 거래처 ☎(오전)'],'근무 문구는 남기고 번호만 ☎');
 }
+
+/* 9) Codex 재검토(204a453) 반영 — 팝업 감지는 화면 8건 제한과 따로 */
+{
+  reset();
+  for(let i=0;i<10;i++) DB.talk.slack.req['d'+i]={at:Date.now()-(20+i)*60e3,st:'doing',who:'테스트1',f:{hosp:'진행'+i}};
+  DB.talk.slack.req.zz={at:Date.now()-60e3,st:'new',mention:'테스트1',f:{hosp:'테스트병원N',req:'새 요청'}};
+  const c=g2Code_({});g2Link_({idToken:'tok-adm',code:c.code});const k=g2Claim_({code:c.code,pid:c.pid});
+  const v=g2View_({token:k.token});
+  eq(v.rq.length,8,'화면 목록은 8건');
+  eq(v.rq.some(r=>r.id==='zz'),false,'진행이 많으면 화면 목록에는 새 요청이 안 들어갈 수 있음');
+  eq(v.nw[0].id,'zz','팝업용 목록(nw)에는 최근 것부터 — 새 요청이 맨 앞');
+  eq([v.nw.length<=30,v.nw.every(r=>r.s!=='done')],[true,true],'팝업용 목록은 완료 아닌 것 30건까지');
+}
 if(fail){console.log('\ng2: 실패 '+fail);process.exit(1);}
 console.log('\ng2: 통과');

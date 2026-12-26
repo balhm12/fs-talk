@@ -291,19 +291,22 @@ function g2View_(req){
   const ev = function(day){ return EV.filter(function(e){ return evOn_(e, day); }).slice(0, 8).map(function(e){
     return {c:SCH_CATK[e.category] || '일정', h:g2Phone_(e.title).slice(0, 24), d:g2Phone_(e.device).slice(0, 16)}; }); };
   const t0 = new Date(today + 'T00:00:00+09:00').getTime();
-  let rq = [];
+  let rq = [], nw = [];
   try{
     const all = dbQuery_('talk/slack/req', 'orderBy="at"&startAt=' + (Date.now() - 14*864e5)) || {};
+    const one = function(r){ const f = r.f || {};
+      return {id:String(r._k||'').slice(0, 40), s:r.st === 'done' ? 'done' : r.st === 'doing' ? 'doing' : 'new', h:g2Phone_(f.hosp || '').slice(0, 20),
+        x:g2Phone_(String(f.req || f.sym || r.t || '').replace(/\s+/g, ' ')).slice(0, 40), t:+(r.st === 'done' ? r.doneAt : (r.whoAt || r.at)) || 0}; };
     rq = Object.keys(all).map(function(k){ const r = all[k]; if(r && typeof r === 'object') r._k = k; return r; }).filter(function(r){
       return r && (r.who === name || r.mention === name) && (r.st !== 'done' || +r.doneAt >= t0); })
-      .sort(function(a, b){ const o = {doing:0, 'new':1, done:2}; return ((o[a.st] === undefined ? 1 : o[a.st]) - (o[b.st] === undefined ? 1 : o[b.st])) || (+b.at - +a.at); })
-      .slice(0, 8).map(function(r){ const f = r.f || {};
-        return {id:String(r._k||'').slice(0, 40), s:r.st === 'done' ? 'done' : r.st === 'doing' ? 'doing' : 'new', h:g2Phone_(f.hosp || '').slice(0, 20),
-          x:g2Phone_(String(f.req || f.sym || r.t || '').replace(/\s+/g, ' ')).slice(0, 40), t:+(r.st === 'done' ? r.doneAt : (r.whoAt || r.at)) || 0}; });
+      .sort(function(a, b){ const o = {doing:0, 'new':1, done:2}; return ((o[a.st] === undefined ? 1 : o[a.st]) - (o[b.st] === undefined ? 1 : o[b.st])) || (+b.at - +a.at); });
+    // 새 요청 팝업용: 화면 목록(8건)과 따로, 완료 아닌 내 요청 전부(최근 것부터 30건) — 진행이 많아도 새 요청을 놓치지 않게
+    nw = rq.filter(function(r){ return r.st !== 'done'; }).slice().sort(function(a, b){ return +b.at - +a.at; }).slice(0, 30).map(one);
+    rq = rq.slice(0, 8).map(one);
   }catch(e){ console.error(e); }
   try{ dbPatch_('talk/g2dev/'+h, {last:Date.now()}); }catch(e){}
   return {ok:true, name:name, day:fmt(now, 'M/d') + '(' + wd(now) + ')', day1:fmt(tmd, 'M/d') + '(' + wd(tmd) + ')', at:Date.now(),
-    ev:ev(today), wk:g2Work_(name, team, today), ev1:ev(tom), wk1:g2Work_(name, team, tom), rq:rq, ver:NOTIFY_VER};
+    ev:ev(today), wk:g2Work_(name, team, today), ev1:ev(tom), wk1:g2Work_(name, team, tom), rq:rq, nw:nw, ver:NOTIFY_VER};
 }
 
 /* ---------- 말로 보내기: 음성 → 글자(Groq Whisper) → (명령이면) 보낼 방·내용 나누기(Groq) ----------
