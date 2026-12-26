@@ -74,6 +74,7 @@ eq([v.wk,v.wk1],[['교육 신규 장비'],['야간']],'근무일정 칸(오늘 �
 eq(schCalls.filter(p=>/^work-schedule\/(west|east|central|south|fsom)\//.test(p)).length,0,'근무일정은 내 팀(fss) 칸만 읽음');
 eq(v.rq.map(r=>[r.s,r.h,r.x]),[['doing','테스트병원A','부품 회신 부탁 ☎ 로 연락'],['new','테스트의원B','야간 점검 요청']],'내 Slack 요청(담당·멘션)만, 진행 먼저, 지난 완료·남의 요청 제외, 전화번호 지움');
 eq(JSON.stringify(v).includes('010-1234'),false,'응답 어디에도 전화번호 없음');
+eq(v.rq.map(r=>r.id),['r1','r2'],'요청마다 id(새 요청 팝업용 — DB 키)');
 eq(['kpi','voc','msgs'].some(w=>JSON.stringify(Object.keys(v)).includes(w)),false,'KPI·만족도·대화 없음');
 eq(typeof DB.talk.g2dev[devs[0]].last,'number','마지막 사용 시각 기록');
 eq(g2View_({token:'f'.repeat(64)}).err,'relink','모르는 토큰 거절');

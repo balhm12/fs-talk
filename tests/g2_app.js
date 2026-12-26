@@ -26,6 +26,13 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
   check(V.todayPage(v,now),'오늘(일정 30건·긴 이름)');check(V.todayPage({day:'1/1(목)',at:now},now),'오늘(빈 날)');
   check(V.reqPage(v,now,3),'내 요청(25건)');check(V.reqPage({rq:[]},now,0),'내 요청(없음)');
   V.DEMO.steps.forEach((_,i)=>check(V.stepPage(i),'체크리스트 '+(i+1)));
+  check(V.popupPage([{id:'a',s:'new',h:long,x:'긴 요청 내용 '.repeat(40)},{id:'b',s:'doing',h:'테스트의원B'}]),'새 요청 팝업');
+  eq(V.newRequests([{id:'a',s:'new'},{id:'b',s:'doing'},{id:'c',s:'done'},{s:'new'}],['b']).map(r=>r.id),['a'],'새 요청 = 처음 보는 id·완료 아님');
+  eq(V.popupPage([{id:'a',h:'테스트병원A',x:'부품 회신'},{id:'b'}]).textObject[0].content,'● 새 요청 2건 · 첫 번째(나머지는 내 요청에서)','팝업 제목(건수)');
+  { const m=G('main.js');
+    eq(/Array\.isArray\(seen\) \? newRequests\(rq, seen\) : \[\]/.test(m),true,'처음(본 목록 없음)에는 울리지 않고 기준만 저장');
+    eq(/\.slice\(0, 50\)/.test(m)&&/SEEN_KEY = 'fsp-g2-seen'/.test(m),true,'본 요청 id 는 Even 앱 저장소에 최근 50개');
+    eq(/POPUP_MS = 6000/.test(m)&&/if\(popupOn && isInput\(ev\)\)\{ closePopup\(\); return; \}/.test(m)&&/화면 전환/.test(m),true,'6초 뒤 또는 누르기·밀기로 닫힘(화면 전환 신호는 무시)'); }
   eq(V.todayRows({}),['오늘 등록된 내 일정이 없습니다'],'일정 없는 날 문구');
   eq(V.todayRows({ev:[{c:'설치',h:'테스트병원A',d:'XN-1000'}],wk:['야간']}),['설치  XN-1000  테스트병원A','근무  야간'],'오늘 줄 = 종류·장비·거래처명, 근무');
   eq(V.stepPage(99).textObject.find(c=>c.containerName==='pos').content,'7 / 7','체크리스트 범위 밖은 끝 단계');

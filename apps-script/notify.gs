@@ -294,11 +294,11 @@ function g2View_(req){
   let rq = [];
   try{
     const all = dbQuery_('talk/slack/req', 'orderBy="at"&startAt=' + (Date.now() - 14*864e5)) || {};
-    rq = Object.keys(all).map(function(k){ return all[k]; }).filter(function(r){
+    rq = Object.keys(all).map(function(k){ const r = all[k]; if(r && typeof r === 'object') r._k = k; return r; }).filter(function(r){
       return r && (r.who === name || r.mention === name) && (r.st !== 'done' || +r.doneAt >= t0); })
       .sort(function(a, b){ const o = {doing:0, 'new':1, done:2}; return ((o[a.st] === undefined ? 1 : o[a.st]) - (o[b.st] === undefined ? 1 : o[b.st])) || (+b.at - +a.at); })
       .slice(0, 8).map(function(r){ const f = r.f || {};
-        return {s:r.st === 'done' ? 'done' : r.st === 'doing' ? 'doing' : 'new', h:g2Phone_(f.hosp || '').slice(0, 20),
+        return {id:String(r._k||'').slice(0, 40), s:r.st === 'done' ? 'done' : r.st === 'doing' ? 'doing' : 'new', h:g2Phone_(f.hosp || '').slice(0, 20),
           x:g2Phone_(String(f.req || f.sym || r.t || '').replace(/\s+/g, ' ')).slice(0, 40), t:+(r.st === 'done' ? r.doneAt : (r.whoAt || r.at)) || 0}; });
   }catch(e){ console.error(e); }
   try{ dbPatch_('talk/g2dev/'+h, {last:Date.now()}); }catch(e){}

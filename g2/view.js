@@ -96,3 +96,17 @@ export function stepPage(i){
     T(5,'hint', 12, 206, 552, 34, '아래로: 다음 · 위로: 이전 · 두 번 누르기: 오늘', {textColor:3}),
     T(6,'demo', 12, 244, 552, 34, '시험용 가짜 절차 · 실제 실마리 자료 아님', {textColor:1})]);
 }
+
+/** 새 요청 팝업 — 앱이 열려 있을 때 새로 고침에서 처음 보는 내 요청(완료 아님)이 생기면 몇 초 띄운다 */
+export function newRequests(rq, seen){
+  const known = new Set(seen || []);
+  return (rq || []).filter(r => r && r.id && r.s !== 'done' && !known.has(r.id));
+}
+export function popupPage(list){
+  const r = list[0] || {}, more = list.length > 1 ? ' · 첫 번째(나머지는 내 요청에서)' : '';
+  return {containerTotalNum:4, textObject:[
+    T(1,'head', 12, 8, 552, 34, '● 새 요청 ' + list.length + '건' + more, {textColor:4}),
+    T(2,'who', 12, 56, 552, 34, r.h || '거래처 정보 없음', {textColor:4}),
+    T(3,'body', 12, 96, 552, 110, r.x || '', {isEventCapture:1}),
+    T(4,'hint', 12, 244, 552, 34, '누르면 닫기 · 몇 초 뒤 저절로 닫힘', {textColor:2})]};
+}
