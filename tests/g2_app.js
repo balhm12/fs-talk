@@ -68,6 +68,12 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
     eq(V.chartsFor('voc',VT).every(g=>g.o.w<=288&&g.o.h<=144),true,'그래프 크기 288×144 이하');
     eq(V.chartsFor('voc',VT)[1].o.title,'내 저점수 건수(그 달 기준)','저점수 기준이 달마다 다르면 「그 달 기준」');
     eq(V.chartsFor('voc',{voc:{month:'1월',me:{}}}).length+V.chartsFor('kpi',{kpi:null}).length,0,'자료 없으면 그래프 없음');
+    { const C=await import(path.join(__dirname,'..','g2','chart.js'));
+      const low={...VT,voc:{...VT.voc,trend:[{m:'11월',me:3.0,fsg:3.2,low:3,lm:3},{m:'12월',me:4.8,fsg:4.6,low:0,lm:3}]}}, o=V.chartsFor('voc',low)[0].o, [mn,mx]=C.chartRange(o);
+      const Y=v=>136-(v-mn)/(mx-mn)*(136-22);
+      eq([mn<3.0,mx>=5,Y(3.0)<=136&&Y(3.0)>=22,Y(3.2)<=136],[true,true,true,true],'만족도 평균 3.0·FSG 3.2 도 그림 안(아래 눈금이 값보다 낮게)');
+      eq(C.chartRange({bars:[2.1],min:3.5,max:5})[0]<=2.1,true,'정한 아래 눈금보다 낮은 값이 오면 범위를 넓힘');
+      eq(C.chartRange({bars:[0,0],min:0})[1]>0,true,'값이 모두 0 이어도 범위 0 이 아님'); }
     eq(/'chart\.js'/.test(G('build.js')),true,'꾸러미에 chart.js 포함');
     eq(/c\.toBlob\(r, 'image\/png'\)/.test(G('chart.js'))&&/updateImageRawData\(\{containerID:g\.id/.test(G('main.js')),true,'캔버스 → PNG → 이미지 상자'); }
   eq(V.MENU.length<=10&&V.MENU.map(m=>m.itemID).sort().join()==='1,2,3,4,5,6,7',true,'메뉴 7개(10개 이하)');

@@ -3,12 +3,17 @@
 const G = {bg:'#000', fg:'#fff', mid:'#9a9a9a', dim:'#555', font:'"Noto Sans KR","Malgun Gothic",sans-serif'};
 function canvas(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = G.bg; x.fillRect(0, 0, w, h); x.textBaseline = 'middle'; return [c, x]; }
 const txt = (x, s, px, py, size, color, align) => { x.font = (size || 14) + 'px ' + G.font; x.fillStyle = color || G.fg; x.textAlign = align || 'left'; x.fillText(String(s), px, py); };
+/** 그래프 세로 범위 — 정한 min·max 가 있어도 실제 값이 그 밖이면 넓혀서 모든 값이 그림 안에 들어오게(낮은 만족도가 사라지지 않게) */
+export function chartRange(o){
+  const vals = (o.bars || []).concat(o.line || []).filter(v => v != null && !isNaN(v));
+  const min = Math.min(o.min ?? 0, ...vals), max = Math.max(o.max ?? 1, ...vals);
+  return [min, max > min ? max : min + 1];
+}
 /** 막대(+선) — labels·bars(숫자 또는 null), line(같은 길이, 선택), min·max, title, fmt */
 export function barChart(o){
   const w = o.w || 280, h = o.h || 140, [c, x] = canvas(w, h);
   const top = o.title ? 22 : 6, bot = h - 20, left = 6, right = w - 6, n = (o.labels || []).length || 1;
-  const vals = (o.bars || []).concat(o.line || []).filter(v => v != null);
-  const min = o.min ?? Math.min(0, ...vals), max = o.max ?? Math.max(1, ...vals), Y = v => bot - (v - min) / (max - min || 1) * (bot - top);
+  const [min, max] = chartRange(o), Y = v => bot - (v - min) / (max - min || 1) * (bot - top);
   if(o.title) txt(x, o.title, left, 10, 13, G.mid);
   x.strokeStyle = G.dim; x.lineWidth = 1; x.beginPath(); x.moveTo(left, bot + .5); x.lineTo(right, bot + .5); x.stroke();
   const step = (right - left) / n, bw = Math.max(4, step * .55);

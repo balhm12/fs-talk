@@ -216,7 +216,7 @@ export function kpiChartPage(v){
 export function chartsFor(screen, v){
   if(screen === 'week' && (v.week || []).length) return [{id:5, name:'wchart', kind:'bar', o:{w:284, h:92, title:'날짜별 내 일정', labels:v.week.map(d => String(d.day).replace(/^.*\((.)\)$/, '$1')), bars:v.week.map(d => (d.ev || []).length), min:0, fmt:x => x ? String(x) : ''}}];
   if(screen === 'voc' && v.voc && (v.voc.trend || []).length){ const tr = v.voc.trend, lm = v.voc.lowMax || 3;
-    return [{id:5, name:'vtrend', kind:'bar', o:{w:284, h:144, title:'내 평균(막대) · FSG(점선)', labels:tr.map(t => t.m), bars:tr.map(t => t.me), line:tr.map(t => t.fsg), min:3.5, max:5, fmt:x => (Math.round(x * 10) / 10).toFixed(1)}},
+    return [{id:5, name:'vtrend', kind:'bar', o:{w:284, h:144, title:'내 평균(막대) · FSG(점선)', labels:tr.map(t => t.m), bars:tr.map(t => t.me), line:tr.map(t => t.fsg), min:Math.min(3.5, Math.floor(Math.min(...tr.map(t => t.me ?? 5), ...tr.map(t => t.fsg ?? 5)) * 2) / 2 - 0.5), max:5, fmt:x => (Math.round(x * 10) / 10).toFixed(1)}},
             {id:6, name:'vlow', kind:'bar', o:{w:282, h:144, title:'내 저점수 건수' + (tr.every(t => (t.lm || lm) === lm) ? '(≤' + lm + '점)' : '(그 달 기준)'), labels:tr.map(t => t.m), bars:tr.map(t => t.low), min:0, max:Math.max(3, ...tr.map(t => t.low || 0)), fmt:x => String(x)}}]; }
   if(screen === 'kpi' && v.kpi && (v.kpi.me || v.kpi.fsg)){ const s = v.kpi.fsg || {}, tg = v.kpi.tg || {}, m = v.kpi.me || {};
     return [{id:5, name:'kgoal', kind:'bullet', o:{w:284, h:144, title:'FSG 목표 대비', items:[{label:'FTFR', value:s.ftfr, target:tg.ftfr, max:100, good:'high', unit:'%'}, {label:'재방문율', value:s.rev, target:tg.rev, max:Math.max(10, (tg.rev || 0) * 2), good:'low', unit:'%'}]}},
