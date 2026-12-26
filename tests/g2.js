@@ -191,6 +191,9 @@ eq(/^const NOTIFY_VER = 'v10[4-9]';/m.test(src),true,'서버 버전 v104 이상'
   eq(schCalls.filter(p=>p==='voc-dashboard/data').length,0,'만족도는 15분 캐시(10분 새로 고침마다 다시 읽지 않음)');
   delete DB.talk.kpime;delete DB.talk.kpisvc;
   eq(g2View_({token:k.token}).kpi,null,'KPI 가 아직 안 올라왔으면 null');
+  DB.talk.kpisvc={at:2,cur:{ftfr:92},tg:{ftfr:90,rev:4}};
+  eq(g2View_({token:k.token}).kpi.me,null,'개인 KPI 가 없으면 me = null(0건으로 만들지 않음)');
+  eq(v.voc.lowMax,3,'만족도 저점수 기준(이번 달 = 3점)');
 }
 if(fail){console.log('\ng2: 실패 '+fail);process.exit(1);}
 console.log('\ng2: 통과');

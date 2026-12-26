@@ -133,27 +133,38 @@ export function weekPage(v){
 const f1 = x => x == null ? '–' : (Math.round(x * 10) / 10).toFixed(1);
 const vline = (lab, o) => lab + '  평균 ' + f1(o && o.avg) + ' · 응답 ' + ((o && o.n) || 0) + ' · 저점수 ' + ((o && o.low) || 0);
 export function vocPage(v){
-  const q = v.voc || {}, me = q.me || {}, pv = q.prev || {};
+  const q = v.voc;
+  if(!q) return page([T(1,'head', 12, 4, 552, 34, '고객 만족도', {textColor:3}),
+    T(2,'none', 12, 60, 552, 120, '만족도 자료를 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.', {isEventCapture:1})]);   // 자료 없음 ≠ 0건
+  const me = q.me || {}, pv = q.prev || {};
   const d = me.avg != null && pv.avg != null && Math.abs(me.avg - pv.avg) >= 0.05 ? (me.avg > pv.avg ? ' ▲' : ' ▼') + f1(Math.abs(me.avg - pv.avg)) : '';
   const lows = (q.lows || []).slice(0, 2).map(x => x.h + ' ' + x.s + '점').join(' · ');
+  const lowTxt = lows ? '최근 저점수  ' + lows : me.n ? '이번 달 내 저점수 없음' : '이번 달 내 응답 아직 없음';
   return page([
     T(1,'head', 12, 4, 552, 34, '고객 만족도 · ' + (q.month || ''), {textColor:3}),
     T(2,'me', 12, 46, 552, 34, vline('나', me) + d, {textColor:4, isEventCapture:1}),
     T(3,'team', 12, 84, 552, 34, vline('우리 팀', q.team), {textColor:3}),
     T(4,'fsg', 12, 122, 552, 34, vline('FSG', q.fsg), {textColor:3}),
-    T(5,'low', 12, 166, 552, 34, lows ? '최근 저점수  ' + lows : '이번 달 내 저점수 없음', {textColor:lows ? 4 : 2}),
-    T(6,'hint', 12, 244, 552, 34, '저점수 = 세 문항 중 하나라도 3점 이하(포털과 같은 기준)', {textColor:1})]);
+    T(5,'low', 12, 166, 552, 34, lowTxt, {textColor:lows ? 4 : 2}),
+    T(6,'hint', 12, 244, 552, 34, '저점수 = 세 문항 중 하나라도 ' + (q.lowMax || 3) + '점 이하(포털과 같은 기준)', {textColor:1})]);
 }
 /** ⑦ KPI — v.kpi = {label, at, me:{score,gi,total,rep,pm,ins,trank,tn}, fsg:{ftfr,rev,mttr,sc}, tg:{ftfr,rev}} (포털에 올라간 결과 그대로) */
 const okTxt = ok => ok == null ? '' : ok ? ' 달성' : ' 미달';
 export function kpiPage(v){
-  const k = v.kpi || {}, m = k.me || {}, s = k.fsg || {}, tg = k.tg || {};
+  const k = v.kpi;
+  if(!k) return page([T(1,'head', 12, 4, 552, 34, 'KPI', {textColor:3}),
+    T(2,'none', 12, 60, 552, 120, '아직 올라온 KPI 가 없습니다. 관리자 PC 포털에서 「KPI 다시 올리기」를 하면 보입니다.', {isEventCapture:1})]);   // 0건 실적처럼 보이지 않게
+  const m = k.me, s = k.fsg, tg = k.tg || {};
   const up = k.at ? (new Date(k.at).getMonth() + 1) + '/' + new Date(k.at).getDate() + ' 올림' : '';
+  const meL = m ? '내 점수 ' + f1(m.score) + (m.trank ? ' · 팀 ' + m.trank + '/' + m.tn + '위' : '') + ' · 보정 지수 ' + f1(m.gi) + okTxt(m.gi == null ? null : m.gi >= 100) : '개인 KPI 없음(대상 아님 또는 아직 안 올라옴)';
+  const cntL = m ? '처리 ' + m.total + '건 · 수리 ' + m.rep + ' · PM ' + m.pm + ' · 설치 ' + m.ins : '–';
+  const ft = s ? 'FSG FTFR ' + f1(s.ftfr) + '% (목표 ' + (tg.ftfr ?? '–') + ')' + okTxt(s.ftfr == null || tg.ftfr == null ? null : s.ftfr >= tg.ftfr) : 'FSG KPI 아직 없음';
+  const rv = s ? '재방문율 ' + f1(s.rev) + '% (목표 ' + (tg.rev ?? '–') + ')' + okTxt(s.rev == null || tg.rev == null ? null : s.rev <= tg.rev) + ' · MTTR ' + (s.mttr == null ? '–' : f1(s.mttr) + '분') : '–';
   return page([
     T(1,'head', 12, 4, 552, 34, 'KPI · ' + (k.label || '') + (up ? ' (' + up + ')' : ''), {textColor:3}),
-    T(2,'me', 12, 46, 552, 34, '내 점수 ' + f1(m.score) + (m.trank ? ' · 팀 ' + m.trank + '/' + m.tn + '위' : '') + ' · 보정 지수 ' + (m.gi == null ? '–' : Math.round(m.gi)) + okTxt(m.gi == null ? null : m.gi >= 100), {textColor:4, isEventCapture:1}),
-    T(3,'cnt', 12, 84, 552, 34, '처리 ' + (m.total || 0) + '건 · 수리 ' + (m.rep || 0) + ' · PM ' + (m.pm || 0) + ' · 설치 ' + (m.ins || 0), {textColor:3}),
-    T(4,'ftfr', 12, 128, 552, 34, 'FSG FTFR ' + f1(s.ftfr) + '% (목표 ' + (tg.ftfr ?? '–') + ')' + okTxt(s.ftfr == null || tg.ftfr == null ? null : s.ftfr >= tg.ftfr), {textColor:3}),
-    T(5,'rev', 12, 166, 552, 34, '재방문율 ' + f1(s.rev) + '% (목표 ' + (tg.rev ?? '–') + ')' + okTxt(s.rev == null || tg.rev == null ? null : s.rev <= tg.rev) + ' · MTTR ' + (s.mttr == null ? '–' : f1(s.mttr) + '분'), {textColor:3}),
+    T(2,'me', 12, 46, 552, 34, meL, {textColor:m ? 4 : 2, isEventCapture:1}),
+    T(3,'cnt', 12, 84, 552, 34, cntL, {textColor:3}),
+    T(4,'ftfr', 12, 128, 552, 34, ft, {textColor:3}),
+    T(5,'rev', 12, 166, 552, 34, rv, {textColor:3}),
     T(6,'hint', 12, 244, 552, 34, 'KPI 대시보드 결과 그대로 · 관리자 PC에서 올린 값', {textColor:1})]);
 }

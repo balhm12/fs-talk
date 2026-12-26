@@ -309,18 +309,18 @@ function g2Voc_(name, team){
   const lows = mine(R).filter(g2VocLow_).sort(function(a, b){ return String(b.ts||'') < String(a.ts||'') ? -1 : 1; }).slice(0, 2)
     .map(function(r){ return {h:g2Phone_(r.org).slice(0, 16), s:Math.min(+r.q1||5, +r.q2||5, +r.q3||5)}; });
   const live = m === Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM');
-  const o = {month:(+m.slice(5)) + '월' + (live ? '(진행 중)' : ''), me:sum(mine(R)), team:sum(ours(R)), fsg:sum(R), prev:{avg:sum(mine(P)).avg}, lows:lows};
+  const o = {month:(+m.slice(5)) + '월' + (live ? '(진행 중)' : ''), lowMax:g2VocLowMax_(m + '-01'), me:sum(mine(R)), team:sum(ours(R)), fsg:sum(R), prev:{avg:sum(mine(P)).avg}, lows:lows};
   try{ c.put(ck, JSON.stringify(o), 900); }catch(e){}
   return o;
 }
 /** 380-2: KPI — 포털에 올라간 결과(talk/kpime/{팀_이름}·talk/kpisvc) 그대로. 계산하지 않음 */
 function g2Kpi_(p){
   let M = null, S = null; try{ M = db_('talk/kpime/' + encodeURIComponent(p)); }catch(e){} try{ S = db_('talk/kpisvc'); }catch(e){}
-  if(!M && !S) return null; M = M || {}; S = S || {};
-  const n = function(x){ return x == null || isNaN(+x) ? null : +x; }, cur = S.cur || {}, tg = S.tg || {};
-  return {label:String(M.label || S.plabelP || S.label || '').slice(0, 20), at:+(M.at || S.at) || 0,
-    me:{score:n(M.score), gi:n(M.gi), total:+M.total||0, rep:+M.rep||0, pm:+M.pm||0, ins:+M.ins||0, trank:+M.trank||0, tn:+M.tn||0},
-    fsg:{ftfr:n(cur.ftfr), rev:n(cur.rev), mttr:n(cur.mttr), sc:n((S.fsg||{}).sc)}, tg:{ftfr:n(tg.ftfr), rev:n(tg.rev)}};
+  if(!M && !S) return null;   // 아직 아무 KPI 도 안 올라옴 → 화면이 「–」와 안내(0건 실적처럼 보이지 않게)
+  const n = function(x){ return x == null || isNaN(+x) ? null : +x; }, cur = (S && S.cur) || {}, tg = (S && S.tg) || {};
+  return {label:String((M && M.label) || (S && (S.plabelP || S.label)) || '').slice(0, 20), at:+((M && M.at) || (S && S.at)) || 0,
+    me:M ? {score:n(M.score), gi:n(M.gi), total:+M.total||0, rep:+M.rep||0, pm:+M.pm||0, ins:+M.ins||0, trank:+M.trank||0, tn:+M.tn||0} : null,   // 개인 KPI 대상이 아니거나 아직 없음 = null
+    fsg:S ? {ftfr:n(cur.ftfr), rev:n(cur.rev), mttr:n(cur.mttr), sc:n((S.fsg||{}).sc)} : null, tg:{ftfr:n(tg.ftfr), rev:n(tg.rev)}};
 }
 /* 안경: 오늘 요약 (토큰마다 10분에 40번) */
 function g2View_(req){

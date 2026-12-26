@@ -42,6 +42,13 @@ let fail=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){fail++;c
   eq(V.weekRows(BV).length,20,'이번 주 목록은 20줄까지(목록 제한)');
   eq(V.kpiPage(BV).textObject.map(t=>t.content).join('|').match(/(달성|미달)/g),['미달','미달','미달'],'달성 판정: 보정 지수 100·FTFR 목표 이상·재방문율 목표 이하(포털과 같은 방향)');
   eq(V.vocPage(BV).textObject[1].content.includes('▲0.2'),true,'만족도 지난달 대비 ▲▼');
+  { const tx=p=>p.textObject.map(t=>t.content).join('|');
+    eq(/0건|응답 0|저점수 없음/.test(tx(V.vocPage({voc:null})))||/처리 0건/.test(tx(V.kpiPage({kpi:null}))),false,'자료 없음은 0건이 아니라 안내로(만족도·KPI)');
+    eq(/불러오지 못했습니다/.test(tx(V.vocPage({voc:null})))&&/아직 올라온 KPI 가 없습니다/.test(tx(V.kpiPage({kpi:null}))),true,'자료 없음 안내 문구');
+    eq(/개인 KPI 없음/.test(tx(V.kpiPage({kpi:{fsg:{ftfr:92},tg:{ftfr:90}}})))&&!/처리 0건/.test(tx(V.kpiPage({kpi:{fsg:{ftfr:92},tg:{ftfr:90}}}))),true,'개인 KPI 없으면 개인 실적 숫자 안 보임');
+    eq(/보정 지수 99\.6 미달/.test(tx(V.kpiPage({kpi:{me:{gi:99.6,total:1,rep:0,pm:0,ins:0},tg:{}}}))),true,'보정 지수는 소수 한 자리(99.6 → 미달과 일치)');
+    eq(/2점 이하/.test(tx(V.vocPage({voc:{month:'10월',lowMax:2,me:{n:1}}}))),true,'저점수 기준은 그 달 기준(11월 전 = 2점)');
+    eq(/응답 아직 없음/.test(tx(V.vocPage({voc:{month:'12월',me:{n:0}}}))),true,'내 응답 0건이면 「저점수 없음」 대신 「응답 아직 없음」'); }
   eq(V.MENU.length<=10&&V.MENU.map(m=>m.itemID).sort().join()==='1,2,3,4,5,6,7',true,'메뉴 7개(10개 이하)');
   eq(V.todayRows({}),['오늘 등록된 내 일정이 없습니다'],'일정 없는 날 문구');
   eq(V.todayRows({ev:[{c:'설치',h:'테스트병원A',d:'XN-1000'}],wk:['야간']}),['설치  XN-1000  테스트병원A','근무  야간'],'오늘 줄 = 종류·장비·거래처명, 근무');
